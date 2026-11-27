@@ -8,9 +8,10 @@ use PhpPgAdmin\DDD\ValueObjects\Role;
 use PhpPgAdmin\Website\{AlterRole, CreateRole};
 use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{NameZero, PageBody, RunningServer, TestEnvironment};
+use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(AlterRole::class, 'buildHtmlBody')]
+#[CoversMethod(AlterRole::class, 'handlePostRequest')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
 final class AlterRoleTest extends TestCase
 {
@@ -140,12 +141,73 @@ final class AlterRoleTest extends TestCase
         );
     }
 
+    public function testAnAlterWithAPasswordThatDoesNotMatchItsConfirmationLeavesTheRoleAsItIs(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, 'CONNECTION LIMIT 3');
+        $_POST = [
+            'formConnLimit' => '7',
+            Role::FORM_ID_NAME => $role,
+            Role::FORM_ID_PASSWORD => 'Entered password',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'Entered confirmation',
+        ];
+
+        self::assertNull(PageRedirect::afterPost(AlterRole::class));
+        self::assertSame(3, RunningServer::connection()->getRole($role)?->ConnectionLimit);
+    }
+
     public function testAfterAFailedAlterThePageSaysItFailed(): void
     {
         // PostgreSQL cannot alter a role that does not exist.
         $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
 
         self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
+    }
+
+    public function testAfterAFailedAlterThePageStillShowsTheErrorOfPostgreSql(): void
+    {
+        $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
+
+        $errors = PageBody::query(PageBody::afterPost(AlterRole::class), './/pre[@class="error"]');
+
+        self::assertCount(1, $errors);
+        // The error names the role in every language.
+        self::assertStringContainsString(self::MISSING_ROLE, $errors[0]->textContent);
+    }
+
+    public function testAnAlterWithAPasswordThatMatchesItsConfirmationLeadsToTheRolesWithAMessage(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        $_POST = [
+            Role::FORM_ID_NAME => $role,
+            Role::FORM_ID_PASSWORD => 'Entered password',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'Entered password',
+        ];
+
+        self::assertSame(
+            ['roles.php', ['message' => 'Role altered.', 'server' => RunningServer::id(), 'subject' => 'server']],
+            PageRedirect::afterPost(AlterRole::class),
+        );
+    }
+
+    public function testAnAlterGivesTheRoleTheSelectedMemberships(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $_POST = [
+            'adminmembers' => [$adminMember],
+            'memberof' => [$group],
+            'members' => [$member],
+            Role::FORM_ID_NAME => $role,
+        ];
+
+        PageRedirect::afterPost(AlterRole::class);
+
+        $connection = RunningServer::connection();
+        self::assertSame([$group], $connection->getMemberOf($role));
+        self::assertSame([$member], $connection->getMembers($role));
+        self::assertSame([$adminMember], $connection->getMembers($role, onlyAdminMembers: true));
     }
 
     #[\Override]

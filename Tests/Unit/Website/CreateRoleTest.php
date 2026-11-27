@@ -12,6 +12,7 @@ use Tests\Support\PageBody;
 
 #[CoversMethod(CreateRole::class, 'buildHtmlBody')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
+#[CoversMethod(CreateRole::class, 'handlePostRequest')]
 final class CreateRoleTest extends TestCase
 {
     private const SERVER_ID = '127.0.0.1:5432:allow';
@@ -99,6 +100,32 @@ final class CreateRoleTest extends TestCase
 
         self::assertSame(
             ['You must give a name for the role.'],
+            PageBody::messages(PageBody::afterPost(CreateRole::class)),
+        );
+    }
+
+    public function testAPasswordWithoutAConfirmationDoesNotMatchIt(): void
+    {
+        $_POST = [
+            Role::FORM_ID_NAME => 'auditor',
+            Role::FORM_ID_PASSWORD => 'Entered password',
+        ];
+
+        self::assertSame(
+            ['Password does not match confirmation.'],
+            PageBody::messages(PageBody::afterPost(CreateRole::class)),
+        );
+    }
+
+    public function testAConfirmationWithoutAPasswordDoesNotMatchIt(): void
+    {
+        $_POST = [
+            Role::FORM_ID_NAME => 'auditor',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'Entered confirmation',
+        ];
+
+        self::assertSame(
+            ['Password does not match confirmation.'],
             PageBody::messages(PageBody::afterPost(CreateRole::class)),
         );
     }

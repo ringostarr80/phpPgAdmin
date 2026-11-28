@@ -8,10 +8,11 @@ use PhpPgAdmin\DDD\ValueObjects\Role;
 use PhpPgAdmin\Website\CreateRole;
 use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\PageBody;
+use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(CreateRole::class, 'buildHtmlBody')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
+#[CoversMethod(CreateRole::class, 'buildUrlAfterCancel')]
 #[CoversMethod(CreateRole::class, 'handlePostRequest')]
 final class CreateRoleTest extends TestCase
 {
@@ -127,6 +128,24 @@ final class CreateRoleTest extends TestCase
         self::assertSame(
             ['Password does not match confirmation.'],
             PageBody::messages(PageBody::afterPost(CreateRole::class)),
+        );
+    }
+
+    #[TestWith(['auditor'])]
+    #[TestWith([''])]
+    public function testCancelLeadsBackToTheRolesWithoutAMessageWhetherOrNotTheFormIsFilledIn(string $name): void
+    {
+        $_POST = [
+            'cancel' => 'Cancel',
+            'server' => self::SERVER_ID,
+            Role::FORM_ID_NAME => $name,
+            Role::FORM_ID_PASSWORD => 'Entered password',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'Entered password',
+        ];
+
+        self::assertSame(
+            ['roles.php', ['server' => self::SERVER_ID, 'subject' => 'server']],
+            PageRedirect::afterPost(CreateRole::class),
         );
     }
 

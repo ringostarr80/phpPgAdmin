@@ -35,3 +35,22 @@ test('Alter Role > posting the form runs no create first', async ({ page }) => {
   await page.goto(`/roles.php?${serverParams()}`);
   await expect(page.getByRole('link', { name: ROLE, exact: true })).toHaveCount(0);
 });
+
+test('Alter Role > Cancel leads back to the roles without altering the role', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+    form: { formConnLimit: '3', name: ROLE },
+  });
+  expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+
+  await page.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await page.locator('#formConnLimit').fill('7');
+  await page.locator('input[name="cancel"]').click();
+
+  await expect(page).toHaveURL(/\/roles\.php\?/);
+  await expect(page.locator('p.message')).toHaveCount(0);
+  await page.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(page.locator('#formConnLimit')).toHaveValue('3');
+});

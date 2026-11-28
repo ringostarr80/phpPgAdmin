@@ -78,6 +78,12 @@ class CreateRole extends Website
      */
     protected function handlePostRequest(): ?string
     {
+        $urlAfterCancel = self::buildUrlAfterCancel();
+
+        if (!is_null($urlAfterCancel)) {
+            return $urlAfterCancel;
+        }
+
         $roleFromForm = DTORole::createFromFormRequest();
 
         if ($roleFromForm->Name === '') {
@@ -154,6 +160,23 @@ class CreateRole extends Website
         }
 
         return null;
+    }
+
+    /**
+     * Cancel leads back to the roles without a change, like in the legacy roles.php, even when the form was filled in.
+     *
+     * @return ?string The roles, or null when the form was not cancelled.
+     */
+    protected static function buildUrlAfterCancel(): ?string
+    {
+        if (is_null(RequestParameter::getString('cancel'))) {
+            return null;
+        }
+
+        return 'roles.php?' . http_build_query([
+            'server' => RequestParameter::getString('server') ?? '',
+            'subject' => 'server',
+        ]);
     }
 
     protected static function buildCreateOrEditFormParagraphButtonsTable(

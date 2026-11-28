@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Website;
 
-use PhpPgAdmin\Website\AlterRole;
+use PhpPgAdmin\DDD\ValueObjects\Role;
+use PhpPgAdmin\Website\{AlterRole, CreateRole};
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\PageBody;
+use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(AlterRole::class, 'buildHtmlBody')]
+#[CoversMethod(AlterRole::class, 'handlePostRequest')]
+#[CoversMethod(CreateRole::class, 'buildUrlAfterCancel')]
 final class AlterRoleTest extends TestCase
 {
     private const SERVER_ID = '127.0.0.1:5432:allow';
@@ -47,6 +50,24 @@ final class AlterRoleTest extends TestCase
         self::assertSame(
             [['action', 'save_create'], ['server', self::SERVER_ID]],
             PageBody::hiddenFields(self::form()),
+        );
+    }
+
+    public function testCancelLeadsBackToTheRolesWithoutAMessage(): void
+    {
+        // With a changed connection limit and a new password, which get past the checks of an alter.
+        $_POST = [
+            'cancel' => 'Cancel',
+            'formConnLimit' => '7',
+            'server' => self::SERVER_ID,
+            Role::FORM_ID_NAME => 'auditor',
+            Role::FORM_ID_PASSWORD => 'Entered password',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'Entered password',
+        ];
+
+        self::assertSame(
+            ['roles.php', ['server' => self::SERVER_ID, 'subject' => 'server']],
+            PageRedirect::afterPost(AlterRole::class),
         );
     }
 

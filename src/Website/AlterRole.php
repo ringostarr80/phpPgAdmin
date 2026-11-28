@@ -69,6 +69,12 @@ final class AlterRole extends CreateRole
     #[\Override]
     protected function handlePostRequest(): ?string
     {
+        $urlAfterCancel = self::buildUrlAfterCancel();
+
+        if (!is_null($urlAfterCancel)) {
+            return $urlAfterCancel;
+        }
+
         $roleFromForm = DTORole::createFromFormRequest();
 
         $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';

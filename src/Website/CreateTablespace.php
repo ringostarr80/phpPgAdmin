@@ -19,7 +19,7 @@ class CreateTablespace extends Website
         parent::__construct();
 
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->handlePostRequest();
+            self::redirectTo($this->handlePostRequest());
         }
     }
 
@@ -82,9 +82,12 @@ class CreateTablespace extends Website
 
     /**
      * The constructor runs it for a posted form. It is protected, so the alter page, which inherits the constructor,
-     * handles its form with its own method and does not create a tablespace.
+     * handles its form with its own method and does not create a tablespace. It leaves leading to the next page to the
+     * constructor, whose die would end the tests.
+     *
+     * @return ?string The page to lead to, or null to show this page again.
      */
-    protected function handlePostRequest(): void
+    protected function handlePostRequest(): ?string
     {
         // Blanks around a typed name are mostly slips, although PostgreSQL would keep them. The name of an existing
         // tablespace, which the alter page shows, keeps them.
@@ -94,7 +97,7 @@ class CreateTablespace extends Website
         if ($name === '') {
             $this->message = _('You must give a name for your tablespace.');
 
-            return;
+            return null;
         }
 
         $entered = DTOTablespace::createFromFormRequest();
@@ -110,28 +113,28 @@ class CreateTablespace extends Website
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (is_null($db)) {
-            return;
+            return null;
         }
 
         try {
             $db->createTablespace(tablespace: $tablespace);
 
-            if (!headers_sent()) {
-                $redirectUrl = 'tablespaces.php';
-                $redirectUrlParams = [
-                    'message' => _('Tablespace created.'),
-                    'server' => $serverId,
-                    'subject' => 'server',
-                ];
-                header('Location: ' . $redirectUrl . '?' . http_build_query($redirectUrlParams));
-                die;
-            }
+            $redirectUrl = 'tablespaces.php';
+            $redirectUrlParams = [
+                'message' => _('Tablespace created.'),
+                'server' => $serverId,
+                'subject' => 'server',
+            ];
+
+            return $redirectUrl . '?' . http_build_query($redirectUrlParams);
         } catch (\PDOException $e) {
             $this->message = _('Tablespace creation failed.');
             $this->pdoException = $e;
         } catch (\Throwable) {
             $this->message = _('Tablespace creation failed.');
         }
+
+        return null;
     }
 
     protected static function buildCreateOrEditFormParagraphButtonsTable(

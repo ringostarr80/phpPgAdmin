@@ -78,9 +78,11 @@ final class AlterTablespace extends CreateTablespace
 
     /**
      * The constructor inherited from the create page runs it in place of the create.
+     *
+     * @return ?string The page to lead to, or null to show this page again.
      */
     #[\Override]
-    protected function handlePostRequest(): void
+    protected function handlePostRequest(): ?string
     {
         $serverId = RequestParameter::getString('server') ?? '';
         $serverSession = Logins::serverSession($serverId, Config::getServers());
@@ -88,7 +90,7 @@ final class AlterTablespace extends CreateTablespace
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (is_null($db)) {
-            return;
+            return null;
         }
 
         try {
@@ -96,22 +98,22 @@ final class AlterTablespace extends CreateTablespace
             $tablespaceFromForm = DTOTablespace::createFromFormRequest();
             $db->updateTablespace($tablespaceFromForm, $tablespaceName);
 
-            if (!headers_sent()) {
-                $redirectUrl = 'tablespaces.php';
-                $redirectUrlParams = [
-                    'message' => _('Tablespace altered.'),
-                    'server' => $serverId,
-                    'subject' => 'server',
-                ];
-                header('Location: ' . $redirectUrl . '?' . http_build_query($redirectUrlParams));
-                die;
-            }
+            $redirectUrl = 'tablespaces.php';
+            $redirectUrlParams = [
+                'message' => _('Tablespace altered.'),
+                'server' => $serverId,
+                'subject' => 'server',
+            ];
+
+            return $redirectUrl . '?' . http_build_query($redirectUrlParams);
         } catch (\PDOException $e) {
             $this->message = _('Tablespace alteration failed.');
             $this->pdoException = $e;
         } catch (\Throwable) {
             $this->message = _('Tablespace alteration failed.');
         }
+
+        return null;
     }
 
     /**

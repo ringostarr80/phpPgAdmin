@@ -38,3 +38,16 @@ test('Alter Tablespace > the form keeps the line break the entered comment start
   await expect(page.locator('p.message')).toHaveText('Tablespace alteration failed.');
   await expect(page.locator(COMMENT_FIELD)).toHaveValue('\nEntered comment');
 });
+
+test('Alter Tablespace > Cancel leads back to the tablespaces without a message', async ({ page }) => {
+  await login(page);
+  await page.goto(alterTablespaceUrl());
+
+  // A blank name keeps pg_default as it is, even if the form were carried out as an alter.
+  await page.locator(NAME_FIELD).fill(' ');
+  await page.locator(COMMENT_FIELD).fill('Entered comment');
+  await page.locator('input[name="cancel"]').click();
+
+  await expect(page).toHaveURL(/\/tablespaces\.php\?/);
+  await expect(page.locator('p.message')).toHaveCount(0);
+});

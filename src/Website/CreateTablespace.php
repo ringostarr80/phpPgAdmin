@@ -89,6 +89,12 @@ class CreateTablespace extends Website
      */
     protected function handlePostRequest(): ?string
     {
+        $urlAfterCancel = self::buildUrlAfterCancel();
+
+        if (!is_null($urlAfterCancel)) {
+            return $urlAfterCancel;
+        }
+
         // Blanks around a typed name are mostly slips, although PostgreSQL would keep them. The name of an existing
         // tablespace, which the alter page shows, keeps them.
         $name = trim(RequestParameter::getString(Tablespace::FORM_ID_NAME) ?? '');
@@ -135,6 +141,24 @@ class CreateTablespace extends Website
         }
 
         return null;
+    }
+
+    /**
+     * Cancel leads back to the tablespaces without a change, like in the legacy tablespaces.php, even when the form was
+     * filled in.
+     *
+     * @return ?string The tablespaces, or null when the form was not cancelled.
+     */
+    protected static function buildUrlAfterCancel(): ?string
+    {
+        if (is_null(RequestParameter::getString('cancel'))) {
+            return null;
+        }
+
+        return 'tablespaces.php?' . http_build_query([
+            'server' => RequestParameter::getString('server') ?? '',
+            'subject' => 'server',
+        ]);
     }
 
     protected static function buildCreateOrEditFormParagraphButtonsTable(

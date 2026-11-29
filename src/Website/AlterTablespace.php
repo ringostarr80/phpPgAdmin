@@ -84,6 +84,12 @@ final class AlterTablespace extends CreateTablespace
     #[\Override]
     protected function handlePostRequest(): ?string
     {
+        $urlAfterCancel = self::buildUrlAfterCancel();
+
+        if (!is_null($urlAfterCancel)) {
+            return $urlAfterCancel;
+        }
+
         $serverId = RequestParameter::getString('server') ?? '';
         $serverSession = Logins::serverSession($serverId, Config::getServers());
 

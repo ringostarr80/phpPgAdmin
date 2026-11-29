@@ -8,10 +8,12 @@ use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Website\{AlterTablespace, CreateTablespace};
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\PageBody;
+use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(AlterTablespace::class, 'buildHtmlBody')]
+#[CoversMethod(AlterTablespace::class, 'handlePostRequest')]
 #[CoversMethod(CreateTablespace::class, 'buildCreateOrEditTablespaceTable')]
+#[CoversMethod(CreateTablespace::class, 'buildUrlAfterCancel')]
 final class AlterTablespaceTest extends TestCase
 {
     private const SERVER_ID = '127.0.0.1:5432:allow';
@@ -49,6 +51,22 @@ final class AlterTablespaceTest extends TestCase
         self::assertSame('post', $form->getAttribute('method'));
         // PostgreSQL cannot move a tablespace.
         self::assertTrue(PageBody::field($form, Tablespace::FORM_ID_LOCATION)->hasAttribute('readonly'));
+    }
+
+    public function testCancelLeadsBackToTheTablespacesWithoutAMessage(): void
+    {
+        $_POST = [
+            'cancel' => 'Cancel',
+            'server' => self::SERVER_ID,
+            'tablespace' => 'archive',
+            Tablespace::FORM_ID_COMMENT => 'Entered comment',
+            Tablespace::FORM_ID_NAME => 'archive',
+        ];
+
+        self::assertSame(
+            ['tablespaces.php', ['server' => self::SERVER_ID, 'subject' => 'server']],
+            PageRedirect::afterPost(AlterTablespace::class),
+        );
     }
 
     public function testTheHiddenFieldsOfTheFormAreTheActionTheServerAndTheTablespace(): void

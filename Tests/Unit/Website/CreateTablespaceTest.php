@@ -7,12 +7,13 @@ namespace Tests\Unit\Website;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Website\CreateTablespace;
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\PageBody;
+use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(CreateTablespace::class, 'buildCreateOrEditTablespaceTable')]
 #[CoversMethod(CreateTablespace::class, 'buildHtmlBody')]
+#[CoversMethod(CreateTablespace::class, 'buildUrlAfterCancel')]
 #[CoversMethod(CreateTablespace::class, 'handlePostRequest')]
 final class CreateTablespaceTest extends TestCase
 {
@@ -157,6 +158,24 @@ final class CreateTablespaceTest extends TestCase
         self::postTheForm(name: '0');
 
         self::assertSame([], PageBody::messages(PageBody::afterPost(CreateTablespace::class)));
+    }
+
+    #[TestWith(['archive'])]
+    #[TestWith([''])]
+    public function testCancelLeadsBackToTheTablespacesWithoutAMessageWhetherOrNotTheFormIsFilledIn(string $name): void
+    {
+        $_POST = [
+            'cancel' => 'Cancel',
+            'server' => self::SERVER_ID,
+            Tablespace::FORM_ID_COMMENT => 'Old data',
+            Tablespace::FORM_ID_LOCATION => '/srv/archive',
+            Tablespace::FORM_ID_NAME => $name,
+        ];
+
+        self::assertSame(
+            ['tablespaces.php', ['server' => self::SERVER_ID, 'subject' => 'server']],
+            PageRedirect::afterPost(CreateTablespace::class),
+        );
     }
 
     public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void

@@ -207,6 +207,15 @@ final class SqlEdit extends Website
         };
     }
 
+    /**
+     * The SQL window, which the top bar opens as a window of its own.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
+
     private function appendFindPart(\DOMElement $element): void
     {
         $dom = $element->ownerDocument;

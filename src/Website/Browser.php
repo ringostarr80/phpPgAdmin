@@ -116,4 +116,13 @@ final class Browser extends Website
 
         return $head;
     }
+
+    /**
+     * The browser tree, which has a frame of its own.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
 }

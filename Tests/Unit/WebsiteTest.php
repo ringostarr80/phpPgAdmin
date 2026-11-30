@@ -19,6 +19,7 @@ use PhpPgAdmin\Website\{
     DropDb,
     DropRole,
     DropTablespace,
+    Exception,
     History,
     HistoryClear,
     HistoryDelete,
@@ -38,6 +39,7 @@ use PHPUnit\Framework\Attributes\{CoversMethod, DataProvider};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\PageBody;
 
+#[CoversMethod(Website::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(Website::class, 'buildHtmlDocument')]
 #[CoversMethod(Website::class, 'buildHtmlHead')]
 #[CoversMethod(Website::class, 'requiresServerLogin')]
@@ -45,6 +47,7 @@ use Tests\Support\PageBody;
 #[CoversMethod(AllDb::class, 'title')]
 #[CoversMethod(AllDbExport::class, 'title')]
 #[CoversMethod(AlterDb::class, 'title')]
+#[CoversMethod(Browser::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(Browser::class, 'requiresServerLogin')]
 #[CoversMethod(CreateDb::class, 'title')]
 #[CoversMethod(CreateRole::class, 'title')]
@@ -52,9 +55,14 @@ use Tests\Support\PageBody;
 #[CoversMethod(DropDb::class, 'title')]
 #[CoversMethod(DropRole::class, 'title')]
 #[CoversMethod(DropTablespace::class, 'title')]
+#[CoversMethod(Exception::class, 'belongsInTheDetailFrame')]
+#[CoversMethod(History::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(History::class, 'title')]
+#[CoversMethod(HistoryClear::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(HistoryClear::class, 'title')]
+#[CoversMethod(HistoryDelete::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(HistoryDelete::class, 'title')]
+#[CoversMethod(Index::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(Index::class, 'buildHtmlHead')]
 #[CoversMethod(Index::class, 'requiresServerLogin')]
 #[CoversMethod(Intro::class, 'requiresServerLogin')]
@@ -63,13 +71,20 @@ use Tests\Support\PageBody;
 #[CoversMethod(Login::class, 'title')]
 #[CoversMethod(Redirect::class, 'requiresServerLogin')]
 #[CoversMethod(Roles::class, 'title')]
+#[CoversMethod(ServerLogout::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(ServerLogout::class, 'requiresServerLogin')]
 #[CoversMethod(Servers::class, 'requiresServerLogin')]
 #[CoversMethod(Servers::class, 'title')]
+#[CoversMethod(SqlEdit::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(SqlEdit::class, 'title')]
 #[CoversMethod(Tablespaces::class, 'title')]
 final class WebsiteTest extends TestCase
 {
+    /**
+     * The script that reloads a page of the detail frame inside the frames when it was opened on its own.
+     */
+    private const DETAIL_FRAME_SCRIPT = ['script', ['src' => 'js/detailframe.js', 'type' => 'text/javascript']];
+
     public function testDocument(): void
     {
         $dom = self::page()->buildHtmlDocument();
@@ -115,6 +130,8 @@ final class WebsiteTest extends TestCase
                         'type' => 'image/png',
                     ],
                 ],
+                // First, so a page that was opened on its own is reloaded before the other scripts run.
+                self::DETAIL_FRAME_SCRIPT,
                 ['script', ['src' => 'libraries/js/jquery-3.7.1.min.js', 'type' => 'text/javascript']],
             ],
             self::childElements(self::head(self::page())),
@@ -144,15 +161,34 @@ final class WebsiteTest extends TestCase
 
     public function testThePageOfTheFramesAddsTheScriptOfItsSeparatorToTheHead(): void
     {
-        $elements = self::childElements(self::head(self::pageOf(Index::class)));
+        // Without the script that reloads a page inside the frames, as it would reload the frames themselves.
+        $elementsOfAllPages = array_values(array_filter(
+            self::childElements(self::head(self::page())),
+            static fn (array $element): bool => $element !== self::DETAIL_FRAME_SCRIPT,
+        ));
 
         self::assertSame(
-            [
-                ...self::childElements(self::head(self::page())),
-                ['script', ['src' => 'js/main.js', 'type' => 'text/javascript']],
-            ],
-            $elements,
+            [...$elementsOfAllPages, ['script', ['src' => 'js/main.js', 'type' => 'text/javascript']]],
+            self::childElements(self::head(self::pageOf(Index::class))),
         );
+    }
+
+    /**
+     * @param class-string<Website> $page
+     */
+    #[DataProvider('pagesOfTheDetailFrame')]
+    public function testAPageOfTheDetailFrameReloadsItselfInsideTheFramesWhenOpenedOnItsOwn(string $page): void
+    {
+        self::assertContains(self::DETAIL_FRAME_SCRIPT, self::childElements(self::head(self::pageOf($page))));
+    }
+
+    /**
+     * @param class-string<Website> $page
+     */
+    #[DataProvider('pagesOutsideTheDetailFrame')]
+    public function testAPageOutsideTheDetailFrameStaysInTheWindowItWasOpenedIn(string $page): void
+    {
+        self::assertNotContains(self::DETAIL_FRAME_SCRIPT, self::childElements(self::head(self::pageOf($page))));
     }
 
     public function testTheTitleOfTheWindowEndsWithTheTitleOfThePage(): void
@@ -320,6 +356,63 @@ final class WebsiteTest extends TestCase
             Redirect::class,
             ServerLogout::class,
             Servers::class,
+        ];
+
+        foreach ($pages as $page) {
+            yield $page => [$page];
+        }
+    }
+
+    /**
+     * The pages that the browser tree and the links of the pages open in the detail frame. Not DbExport,
+     * HistoryDownload and Redirect, which send a file or lead to another page instead.
+     *
+     * @return iterable<string, array{class-string<Website>}>
+     */
+    public static function pagesOfTheDetailFrame(): iterable
+    {
+        $pages = [
+            AllDb::class,
+            AllDbExport::class,
+            AlterDb::class,
+            AlterRole::class,
+            AlterTablespace::class,
+            CreateDb::class,
+            CreateRole::class,
+            CreateTablespace::class,
+            DropDb::class,
+            DropRole::class,
+            DropTablespace::class,
+            Intro::class,
+            Languages::class,
+            Login::class,
+            Roles::class,
+            Servers::class,
+            Tablespaces::class,
+        ];
+
+        foreach ($pages as $page) {
+            yield $page => [$page];
+        }
+    }
+
+    /**
+     * The frames and the browser tree, the windows of their own that the top bar opens, the error page, and the
+     * logout, which only leads back to the page it was opened from.
+     *
+     * @return iterable<string, array{class-string<Website>}>
+     */
+    public static function pagesOutsideTheDetailFrame(): iterable
+    {
+        $pages = [
+            Browser::class,
+            Exception::class,
+            History::class,
+            HistoryClear::class,
+            HistoryDelete::class,
+            Index::class,
+            ServerLogout::class,
+            SqlEdit::class,
         ];
 
         foreach ($pages as $page) {

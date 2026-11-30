@@ -39,4 +39,13 @@ final class Exception extends Website
 
         return $body;
     }
+
+    /**
+     * Also where the frames themselves failed, which would reload them again and again.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
 }

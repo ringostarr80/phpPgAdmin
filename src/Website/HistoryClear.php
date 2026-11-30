@@ -94,4 +94,13 @@ final class HistoryClear extends Website
     {
         return _('History');
     }
+
+    /**
+     * A page of the history window.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
 }

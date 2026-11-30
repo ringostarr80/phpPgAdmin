@@ -61,4 +61,14 @@ final class ServerLogout extends Website
 
         return $head;
     }
+
+    /**
+     * Only leads back to the page it was opened from. Reloaded inside the frames, that would be the frames themselves,
+     * within the frames again and again.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
 }

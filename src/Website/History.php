@@ -204,6 +204,15 @@ final class History extends Website
     }
 
     /**
+     * The history, which the top bar opens as a window of its own.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
+
+    /**
      * @param array<string, array{'query': string, 'paginate': bool}> $history
      */
     private function buildHistoryTable(

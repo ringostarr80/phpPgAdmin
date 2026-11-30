@@ -71,6 +71,15 @@ final class Index extends Website
     }
 
     /**
+     * The frames themselves.
+     */
+    #[\Override]
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return false;
+    }
+
+    /**
      * The page the request asks for in "detail", with its query, so a page that was opened on its own can be shown
      * inside the frames. Only a page of the app beside this one, as the frame must neither load another site nor
      * the frames once more; the introduction otherwise.

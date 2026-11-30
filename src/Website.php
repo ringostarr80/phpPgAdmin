@@ -139,7 +139,12 @@ abstract class Website
         $link->setAttribute('href', "images/themes/{$theme}/Introduction.png");
         $head->appendChild($link);
 
-        foreach ($this->scripts as $script) {
+        // First, so a page that was opened on its own is reloaded before the other scripts run.
+        $scripts = static::belongsInTheDetailFrame()
+            ? ['detailframe' => ['src' => 'js/detailframe.js'], ...$this->scripts]
+            : $this->scripts;
+
+        foreach ($scripts as $script) {
             $scriptElement = $dom->createElement('script');
             $scriptElement->setAttribute('src', $script['src']);
             $scriptElement->setAttribute('type', $script['type'] ?? 'text/javascript');
@@ -234,6 +239,16 @@ abstract class Website
         $table->appendChild($tBody);
 
         return $table;
+    }
+
+    /**
+     * Whether the page is shown in the detail frame of index.php, into which it reloads itself when it was opened on
+     * its own (see js/detailframe.js). Not so the frames and the browser tree, nor the pages of the windows of their
+     * own.
+     */
+    protected static function belongsInTheDetailFrame(): bool
+    {
+        return true;
     }
 
     /**

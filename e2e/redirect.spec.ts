@@ -1,41 +1,41 @@
-import { test, expect, type Page } from '@playwright/test';
-import { login, runningServerId } from './support/environment';
+import { test, expect, type Frame, type Page } from '@playwright/test';
+import { login, openInDetailFrame, pathOf, runningServerId } from './support/environment';
 
 function serverParams(): string {
   return `${new URLSearchParams({ server: runningServerId() })}`;
 }
 
 /** Like the links to a server, e.g. in the browser tree. */
-async function openServer(page: Page): Promise<void> {
-  await page.goto(`/redirect.php?${serverParams()}&subject=server`);
+async function openServer(page: Page): Promise<Frame> {
+  return openInDetailFrame(page, `redirect.php?${serverParams()}&subject=server`);
 }
 
 /** Like the first link of the trail. */
-async function openRoot(page: Page): Promise<void> {
-  await page.goto('/redirect.php?subject=root');
+async function openRoot(page: Page): Promise<Frame> {
+  return openInDetailFrame(page, 'redirect.php?subject=root');
 }
 
 test('Redirect > a link to a server opens the tab of the server that was used last', async ({ page }) => {
   await login(page);
-  await openServer(page);
-  await expect(page).toHaveURL(`/all_db.php?${serverParams()}`);
+  const server = await openServer(page);
+  await expect.poll(() => pathOf(server)).toBe(`/all_db.php?${serverParams()}`);
 
-  await page.goto(`/roles.php?${serverParams()}`);
+  await server.goto(`/roles.php?${serverParams()}`);
   // Has tabs of its own, none of which is one of the server.
   await page.goto(`/sqledit.php?${serverParams()}&action=sql`);
-  await openServer(page);
+  const serverAgain = await openServer(page);
 
-  await expect(page).toHaveURL(`/roles.php?${serverParams()}`);
-  await expect(page.locator('table.tabs td.tab.active span.label')).toHaveText(['Roles']);
+  await expect.poll(() => pathOf(serverAgain)).toBe(`/roles.php?${serverParams()}`);
+  await expect(serverAgain.locator('table.tabs td.tab.active span.label')).toHaveText(['Roles']);
 });
 
 test('Redirect > a link to the root opens the tab of the root that was used last', async ({ page }) => {
-  await openRoot(page);
-  await expect(page).toHaveURL('/intro.php');
+  const root = await openRoot(page);
+  await expect.poll(() => pathOf(root)).toBe('/intro.php');
 
-  await page.goto('/servers.php');
-  await openRoot(page);
+  await root.goto('/servers.php');
+  const rootAgain = await openRoot(page);
 
-  await expect(page).toHaveURL('/servers.php');
-  await expect(page.locator('table.tabs td.tab.active span.label')).toHaveText(['Servers']);
+  await expect.poll(() => pathOf(rootAgain)).toBe('/servers.php');
+  await expect(rootAgain.locator('table.tabs td.tab.active span.label')).toHaveText(['Servers']);
 });

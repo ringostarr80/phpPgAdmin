@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { login, runningServerId } from './support/environment';
+import { test, expect, type Frame, type Page } from '@playwright/test';
+import { login, openInDetailFrame, runningServerId } from './support/environment';
 
 const DATABASE = 'postgres';
 
@@ -15,14 +15,15 @@ const PAGES: Record<string, () => Record<string, string>> = {
 /** The window each link opens in, like in the legacy Misc::printTopbar(): Find shares the window of SQL. */
 const WINDOWS: Record<string, string> = { find: 'sqledit', history: 'history', sql: 'sqledit' };
 
-async function openPage(page: Page, path: string): Promise<void> {
+async function openPage(page: Page, path: string): Promise<Frame> {
   await login(page);
-  await page.goto(`/${path}?${new URLSearchParams(PAGES[path]())}`);
+
+  return openInDetailFrame(page, `${path}?${new URLSearchParams(PAGES[path]())}`);
 }
 
-async function clickForPopup(page: Page, link: string): Promise<Page> {
+async function clickForPopup(page: Page, frame: Frame, link: string): Promise<Page> {
   const popup = page.waitForEvent('popup');
-  await page.locator(`#toplink_${link}`).click();
+  await frame.locator(`#toplink_${link}`).click();
 
   return popup;
 }
@@ -30,27 +31,27 @@ async function clickForPopup(page: Page, link: string): Promise<Page> {
 for (const path of Object.keys(PAGES)) {
   for (const [link, windowName] of Object.entries(WINDOWS)) {
     test(`Top bar > on ${path} the ${link} link opens in a window of its own`, async ({ page }) => {
-      await openPage(page, path);
-      const pageUrl = page.url();
-      const linkUrl = await page.locator(`#toplink_${link}`).evaluate((a) => (a as HTMLAnchorElement).href);
+      const detail = await openPage(page, path);
+      const pageUrl = detail.url();
+      const linkUrl = await detail.locator(`#toplink_${link}`).evaluate((a) => (a as HTMLAnchorElement).href);
 
-      const popup = await clickForPopup(page, link);
+      const popup = await clickForPopup(page, detail, link);
 
       await expect(popup).toHaveURL(linkUrl);
       // Named after the server, so that the links of another server open in another window.
       expect(await popup.evaluate(() => window.name)).toBe(`${windowName}:${runningServerId()}`);
       expect(await popup.evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([700, 500]);
-      expect(page.url()).toBe(pageUrl);
+      expect(detail.url()).toBe(pageUrl);
     });
   }
 }
 
 test('Top bar > the find link opens in the window of the sql link', async ({ page }) => {
-  await openPage(page, 'languages.php');
-  const popup = await clickForPopup(page, 'sql');
+  const detail = await openPage(page, 'languages.php');
+  const popup = await clickForPopup(page, detail, 'sql');
   await expect(popup).toHaveURL(/[?&]action=sql(&|$)/);
 
-  await page.locator('#toplink_find').click();
+  await detail.locator('#toplink_find').click();
 
   await expect(popup).toHaveURL(/[?&]action=find(&|$)/);
   expect(page.context().pages()).toHaveLength(2);

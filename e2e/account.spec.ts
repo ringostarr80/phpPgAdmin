@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { login, runningServerId, submitLoginForm } from './support/environment';
+import { test, expect, type Frame, type Page } from '@playwright/test';
+import { login, openInDetailFrame, pathOf, runningServerId, submitLoginForm } from './support/environment';
 
 // Without the superuser attribute, whose logins have the tab of the account in place of the one of the roles. The
 // passwords are at least as long as the minimum length of the configuration.
@@ -19,11 +19,13 @@ async function dropRole(page: Page): Promise<void> {
 }
 
 /** Logs in as the role in a session of its own, from a link to the server like the ones of the browser tree. */
-async function logInAsTheRole(page: Page, password: string): Promise<void> {
+async function logInAsTheRole(page: Page, password: string): Promise<Frame> {
   await page.context().clearCookies();
-  await page.goto(`/redirect.php?${serverParams()}&subject=server`);
-  await submitLoginForm(page, ROLE, password);
-  await expect(page.getByText(`You are logged in as user "${ROLE}"`)).toBeVisible();
+  const detail = await openInDetailFrame(page, `redirect.php?${serverParams()}&subject=server`);
+  await submitLoginForm(detail, ROLE, password);
+  await expect(detail.getByText(`You are logged in as user "${ROLE}"`)).toBeVisible();
+
+  return detail;
 }
 
 test.afterEach(async ({ page }) => {
@@ -37,24 +39,24 @@ test('Account > a login without the superuser attribute changes its own password
     form: { formCanLogin: 'on', name: ROLE, password: OLD_PASSWORD, password_confirmation: OLD_PASSWORD },
   });
   expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
-  await logInAsTheRole(page, OLD_PASSWORD);
+  const detail = await logInAsTheRole(page, OLD_PASSWORD);
 
-  await expect(page.locator('table.tabs td.tab span.label')).toHaveText([
+  await expect(detail.locator('table.tabs td.tab span.label')).toHaveText([
     'Databases',
     'Account',
     'Tablespaces',
     'Export',
   ]);
-  await page.locator('table.tabs span.label', { hasText: /^Account$/ }).click();
-  await page.getByRole('link', { name: 'Change password', exact: true }).click();
-  await page.locator('#password').fill(NEW_PASSWORD);
-  await page.locator('#password_confirmation').fill(NEW_PASSWORD);
-  await page.locator('input[name="ok"]').click();
+  await detail.locator('table.tabs span.label', { hasText: /^Account$/ }).click();
+  await detail.getByRole('link', { name: 'Change password', exact: true }).click();
+  await detail.locator('#password').fill(NEW_PASSWORD);
+  await detail.locator('#password_confirmation').fill(NEW_PASSWORD);
+  await detail.locator('input[name="ok"]').click();
 
-  await expect(page).toHaveURL(/\/account\.php\?/);
-  await expect(page.locator('p.message')).toHaveText('Password changed.');
-  await expect(page.locator('table.tabs td.tab.active span.label')).toHaveText(['Account']);
+  await expect.poll(() => pathOf(detail)).toMatch(/^\/account\.php\?/);
+  await expect(detail.locator('p.message')).toHaveText('Password changed.');
+  await expect(detail.locator('table.tabs td.tab.active span.label')).toHaveText(['Account']);
   // The page connects with the password of the session, which the change kept.
-  await expect(page.getByRole('cell', { name: ROLE, exact: true })).toBeVisible();
+  await expect(detail.getByRole('cell', { name: ROLE, exact: true })).toBeVisible();
   await logInAsTheRole(page, NEW_PASSWORD);
 });

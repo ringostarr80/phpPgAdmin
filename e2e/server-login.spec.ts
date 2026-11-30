@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { RUNNING_SERVER_DESC, runningServerId } from './support/environment';
+import { RUNNING_SERVER_DESC, openInDetailFrame, pathOf, runningServerId } from './support/environment';
 
 // The pages of a server, which are only shown while one is logged in to it. Like the legacy pages, which need a login
 // unless they set $_no_db_connection (see libraries/lib.inc.php).
@@ -34,17 +34,17 @@ function searchParams(url: string): Record<string, string> {
 
 for (const path of SERVER_PAGES) {
   test(`Server Login > ${path} without a login leads to the login form of the server`, async ({ page }) => {
-    await page.goto(`/${path}?${new URLSearchParams({ server: runningServerId() })}`);
+    const detail = await openInDetailFrame(page, `${path}?${new URLSearchParams({ server: runningServerId() })}`);
 
     // The legacy pages show the login form in place, under their own URL.
-    await expect(page).toHaveURL(/\/login\.php\?/);
+    await expect.poll(() => pathOf(detail)).toMatch(/^\/login\.php\?/);
     // After the login, it leads back to the page.
-    expect(searchParams(page.url())).toEqual({
+    expect(searchParams(detail.url())).toEqual({
       server: runningServerId(),
       subject: 'server',
       loginReturnUrl: `./${path}?${new URLSearchParams({ server: runningServerId() })}`,
     });
-    await expect(page.locator('h2')).toHaveText(`Login to ${RUNNING_SERVER_DESC}`);
+    await expect(detail.locator('h2')).toHaveText(`Login to ${RUNNING_SERVER_DESC}`);
   });
 
   test(`Server Login > ${path} without a server parameter is rejected`, async ({ page }) => {

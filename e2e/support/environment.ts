@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { expect, type FrameLocator, type Page } from '@playwright/test';
+import { expect, type Frame, type FrameLocator, type Page } from '@playwright/test';
 
 // Mirrors Tests/Support/TestEnvironment.php, which writes the server configuration the app runs with.
 export const NOT_RUNNING_SERVER_DESC = 'Not Running Server';
@@ -37,6 +37,28 @@ export function browserFrame(page: Page): FrameLocator {
 
 export function detailFrame(page: Page): FrameLocator {
   return page.locator('iframe#detail').contentFrame();
+}
+
+/**
+ * Opens a page of the app in the detail frame, where the browser tree and the pages open their links, and returns the
+ * frame. index.php shows the page it is given in "detail" (see Index::detailPage()).
+ */
+export async function openInDetailFrame(page: Page, path: string): Promise<Frame> {
+  await page.goto(`/?${new URLSearchParams({ detail: path })}`);
+  const frame = page.frame({ name: 'detail' });
+
+  if (frame === null) {
+    throw new Error('The window shows no detail frame.');
+  }
+
+  return frame;
+}
+
+/** The path and the query of the page that the frame shows, like `/roles.php?server=…`. */
+export function pathOf(frame: Frame): string {
+  const url = new URL(frame.url());
+
+  return url.pathname + url.search;
 }
 
 /** The server entry in the browser tree; its tooltip is the server id `host:port:sslmode`. */
@@ -81,13 +103,13 @@ export function passwordFieldName(serverDesc: string): string {
   return `loginPassword_${createHash('sha256').update(serverDesc).digest('hex')}`;
 }
 
-/** Logs in with the login form of the running server, which a page or a frame shows. */
+/** Logs in with the login form of the running server, which the detail frame shows. */
 export async function submitLoginForm(
-  pageOrFrame: Page | FrameLocator,
+  frame: Frame | FrameLocator,
   username = testUsername(),
   password = testPassword(),
 ): Promise<void> {
-  const loginForm = pageOrFrame.locator(LOGIN_FORM_SELECTOR);
+  const loginForm = frame.locator(LOGIN_FORM_SELECTOR);
   await loginForm.locator('input[name="loginUsername"]').fill(username);
   await loginForm.locator(`input[name="${passwordFieldName(RUNNING_SERVER_DESC)}"]`).fill(password);
   await loginForm.locator('#loginSubmit').click();

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { login, runningServerId } from './support/environment';
+import { login, openInDetailFrame, pathOf, runningServerId } from './support/environment';
 
 const ROLE = 'ppa_e2e_cancelled_role';
 
@@ -20,11 +20,11 @@ test('Create Role > Cancel leads back to the roles without creating the entered 
   await login(page);
   // Removes what an aborted run left behind.
   await dropRole(page);
-  await page.goto(`/create_role.php?${serverParams()}`);
-  await page.locator('#name').fill(ROLE);
-  await page.locator('input[name="cancel"]').click();
+  const detail = await openInDetailFrame(page, `create_role.php?${serverParams()}`);
+  await detail.locator('#name').fill(ROLE);
+  await detail.locator('input[name="cancel"]').click();
 
-  await expect(page).toHaveURL(/\/roles\.php\?/);
-  await expect(page.locator('p.message')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: ROLE, exact: true })).toHaveCount(0);
+  await expect.poll(() => pathOf(detail)).toMatch(/^\/roles\.php\?/);
+  await expect(detail.locator('p.message')).toHaveCount(0);
+  await expect(detail.getByRole('link', { name: ROLE, exact: true })).toHaveCount(0);
 });

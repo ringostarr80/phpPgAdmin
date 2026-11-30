@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { login, runningServerId } from './support/environment';
+import { login, openInDetailFrame, runningServerId } from './support/environment';
 
 test('All Databases > tabs after login', async ({ page }) => {
   const detail = await login(page);
@@ -36,9 +36,12 @@ for (const path of ['all_db.php', 'all_db_export.php']) {
 
     // Not English, which the texts are without a translation, nor German: gettext on macOS translates to the
     // language of the system as long as no locale is set.
-    await page.goto(`/${path}?${new URLSearchParams({ server: runningServerId(), language: 'french' })}`);
+    const detail = await openInDetailFrame(
+      page,
+      `${path}?${new URLSearchParams({ server: runningServerId(), language: 'french' })}`,
+    );
 
-    await expect(page.locator('table.tabs span.label').first()).toHaveText('Bases de données');
+    await expect(detail.locator('table.tabs span.label').first()).toHaveText('Bases de données');
     await expect(page).toHaveTitle('phpPgAdmin - Bases de données');
   });
 }

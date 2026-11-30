@@ -7,7 +7,10 @@ import {
   RUNNING_SERVER_PORT,
   browserFrame,
   detailFrame,
+  login,
   runningServerHost,
+  runningServerId,
+  testUsername,
 } from './support/environment';
 
 test('Landing Page > Introduction Tab (default)', async ({ page }) => {
@@ -58,4 +61,14 @@ test('Landing Page > Servers Tab', async ({ page }) => {
   await expect(runningServerCells.nth(0)).toHaveText(RUNNING_SERVER_DESC);
   await expect(runningServerCells.nth(1)).toHaveText(runningServerHost());
   await expect(runningServerCells.nth(2)).toHaveText(String(RUNNING_SERVER_PORT));
+});
+
+test('Landing Page > the detail frame shows the page it is given', async ({ page }) => {
+  await login(page);
+  const roles = `roles.php?${new URLSearchParams({ server: runningServerId(), subject: 'server' })}`;
+  await page.goto(`/?${new URLSearchParams({ detail: roles })}`);
+
+  await expect(page.locator('iframe#browser')).toHaveAttribute('src', 'browser.php');
+  await expect(page.locator('iframe#detail')).toHaveAttribute('src', roles);
+  await expect(detailFrame(page).getByRole('link', { name: testUsername(), exact: true })).toHaveCount(1);
 });

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Website;
 
 use PhpPgAdmin\Website\Index;
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, DataProvider};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\PageBody;
 
 #[CoversMethod(Index::class, 'buildHtmlBody')]
+#[CoversMethod(Index::class, 'detailPage')]
 final class IndexTest extends TestCase
 {
     public function testTheBodyFillsTheWindow(): void
@@ -73,6 +74,59 @@ final class IndexTest extends TestCase
             ],
             self::attributes(self::child('iframe', 'detail')),
         );
+    }
+
+    #[DataProvider('pagesOfTheApp')]
+    public function testTheDetailFrameShowsThePageItIsGiven(string $page): void
+    {
+        $_GET = ['detail' => $page];
+
+        self::assertSame($page, self::child('iframe', 'detail')->getAttribute('src'));
+    }
+
+    #[DataProvider('otherPages')]
+    public function testTheDetailFrameShowsTheIntroductionInsteadOfAnotherPage(string $page): void
+    {
+        $_GET = ['detail' => $page];
+
+        self::assertSame('intro.php', self::child('iframe', 'detail')->getAttribute('src'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesOfTheApp(): iterable
+    {
+        yield 'with its query' => ['roles.php?server=127.0.0.1%3A5432%3Aallow&subject=server'];
+        yield 'without a query' => ['servers.php'];
+        yield 'with a dash in its name' => ['server-logout.php?server=127.0.0.1%3A5432%3Aallow'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function otherPages(): iterable
+    {
+        yield 'none' => [''];
+        yield 'of another site' => ['https://example.org/roles.php'];
+        yield 'of another directory' => ['js/roles.php'];
+        yield 'below a page' => ['roles.php/servers.php'];
+        yield 'not of PHP' => ['roles.html'];
+        yield 'missing' => ['missing.php'];
+        yield 'the frames' => ['index.php'];
+        yield 'the frames with a page' => ['index.php?detail=roles.php'];
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $_GET = [];
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $_GET = [];
     }
 
     private static function body(): \DOMElement

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Website;
 
 use PhpPgAdmin\{Config, Website};
+use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 
 final class Index extends Website
 {
+    private const string INTRODUCTION = 'intro.php';
+
     /**
      * The frames of the browser tree and of the pages, which belong to no server.
      */
@@ -42,7 +45,7 @@ final class Index extends Website
         $div->appendChild($separator);
 
         $detailIFrame = $dom->createElement('iframe');
-        $detailIFrame->setAttribute('src', 'intro.php');
+        $detailIFrame->setAttribute('src', self::detailPage());
         $detailIFrame->setAttribute('style', 'width: 100%;');
         $detailIFrame->setAttribute('name', 'detail');
         $detailIFrame->setAttribute('id', 'detail');
@@ -65,5 +68,27 @@ final class Index extends Website
         $head->appendChild($script);
 
         return $head;
+    }
+
+    /**
+     * The page the request asks for in "detail", with its query, so a page that was opened on its own can be shown
+     * inside the frames. Only a page of the app beside this one, as the frame must neither load another site nor
+     * the frames once more; the introduction otherwise.
+     */
+    private static function detailPage(): string
+    {
+        $page = RequestParameter::getString('detail') ?? '';
+
+        if (preg_match('/^([a-z_-]+\.php)(?:\?.*)?\z/', $page, $matches) !== 1) {
+            return self::INTRODUCTION;
+        }
+
+        $file = $matches[1];
+
+        if ($file === 'index.php' || !is_file(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $file)) {
+            return self::INTRODUCTION;
+        }
+
+        return $page;
     }
 }

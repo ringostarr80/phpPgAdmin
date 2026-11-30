@@ -31,7 +31,9 @@ test('Alter Role > posting the form runs no create first', async ({ page }) => {
   await detail.locator('input[name="alter"]').click();
 
   // The alter of a role that is gone fails, so the page shows its form again. A create would lead to the roles.
-  await expect.poll(() => pathOf(detail)).toMatch(/^\/alter_role\.php\?/);
+  // Waits for the message, as a click in a frame does not wait for the page it leads to.
+  await expect(detail.locator('p.message')).toHaveText('Role alter failed.');
+  expect(pathOf(detail)).toMatch(/^\/alter_role\.php\?/);
   await detail.goto(`/roles.php?${serverParams()}`);
   await expect(detail.getByRole('link', { name: ROLE, exact: true })).toHaveCount(0);
 });

@@ -63,7 +63,7 @@ final class DropRole extends Website
         $inputSubmit->setAttribute('value', _('Drop'));
         $aButtonCancel = $dom->createElement('a', _('Cancel'));
         $aButtonCancel->setAttribute('class', 'button');
-        $cancelUrl = 'all_db.php';
+        $cancelUrl = 'roles.php';
         $cancelUrlParams = [
             'server' => $serverId,
             'subject' => 'server',

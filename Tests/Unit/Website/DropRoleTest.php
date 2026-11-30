@@ -80,6 +80,14 @@ final class DropRoleTest extends TestCase
         self::assertSame('nbsp', $cancel->previousSibling->nodeName);
     }
 
+    public function testCancelLeadsBackToTheRoles(): void
+    {
+        self::assertSame(
+            'roles.php?server=127.0.0.1%3A5432%3Aallow&subject=server',
+            PageBody::onlyElement(self::form(), 'a')->getAttribute('href'),
+        );
+    }
+
     #[\Override]
     protected function setUp(): void
     {

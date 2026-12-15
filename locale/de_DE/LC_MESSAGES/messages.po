@@ -661,10 +661,10 @@ msgid "strauto"
 msgstr "Automatisch"
 
 msgid "strconfvacuumtable"
-msgstr "Sind sie sicher, dass Sie VACUUM auf \"%s\" ausführen wollen?"
+msgstr "Sind Sie sicher, dass Sie VACUUM auf \"%s\" ausführen wollen?"
 
 msgid "strconfanalyzetable"
-msgstr "Sind sie sicher, dass Sie ANALYZE auf \"%s\" ausführen wollen?"
+msgstr "Sind Sie sicher, dass Sie ANALYZE auf \"%s\" ausführen wollen?"
 
 msgid "strestimatedrowcount"
 msgstr "Geschätzte Anzahl von Datensätzen"
@@ -1228,7 +1228,7 @@ msgid "strindexcreatedbad"
 msgstr "Erstellen des Index fehlgeschlagen."
 
 msgid "strconfdropindex"
-msgstr "Sind Sie sicher, dass sie den Index \"%s\" löschen möchten?"
+msgstr "Sind Sie sicher, dass Sie den Index \"%s\" löschen möchten?"
 
 msgid "strindexdropped"
 msgstr "Index gelöscht."
@@ -1444,7 +1444,7 @@ msgid "strfunctioncreatedbad"
 msgstr "Erstellen der Funktion fehlgeschlagen."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
-msgstr "Sind Sie sicher, dass sie die Funktion \"%s\" löschen möchten?"
+msgstr "Sind Sie sicher, dass Sie die Funktion \"%s\" löschen möchten?"
 
 msgid "Function dropped."
 msgstr "Funktion gelöscht."
@@ -1717,7 +1717,7 @@ msgid "strschemacreatedbad"
 msgstr "Erstellen des Schemas fehlgeschlagen."
 
 msgid "strconfdropschema"
-msgstr "Sind Sie sicher, dass sie das Schema \"%s\" löschen möchten?"
+msgstr "Sind Sie sicher, dass Sie das Schema \"%s\" löschen möchten?"
 
 msgid "strschemadropped"
 msgstr "Schema gelöscht."

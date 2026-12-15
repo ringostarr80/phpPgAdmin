@@ -40,6 +40,8 @@ jobs:
         php-version: 8.5
         extensions: intl, pgsql, pdo_pgsql, zip
         coverage: none
+        # Print PHP errors into the page, so that the tests can notice them.
+        ini-values: error_reporting=E_ALL,display_errors=On
     - name: Install Composer dependencies
       run: composer install --prefer-dist --no-progress
     - name: Install dependencies

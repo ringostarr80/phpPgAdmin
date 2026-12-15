@@ -64,7 +64,7 @@ msgstr "Acções"
 msgid "Name"
 msgstr "Nome"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definição"
 
 msgid "Operators"
@@ -421,7 +421,7 @@ msgid "Data only"
 msgstr "Dados apenas"
 
 # Users
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCATA"
 
 msgid "struser"
@@ -922,25 +922,25 @@ msgstr "Função"
 msgid "Functions"
 msgstr "Funções"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Exibir todas as funções"
 
 msgid "strnofunction"
 msgstr "Função não encontrada."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Funções não encontradas."
 
 msgid "strfunctionname"
 msgstr "Nome da função"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Retorno"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumentos"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Linguagem"
 
 msgid "strfunctionneedsname"
@@ -955,13 +955,13 @@ msgstr "Função criada."
 msgid "strfunctioncreatedbad"
 msgstr "Falha na criação de função."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Tem certeza que quer eliminar a função \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Função eliminada."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Falha ao eliminar de função."
 
 msgid "strfunctionupdated"
@@ -1075,7 +1075,7 @@ msgid "strtypedroppedbad"
 msgstr "Eliminação de tipo falhou."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Esquema"
 
 msgid "Schemas"
@@ -1370,19 +1370,19 @@ msgstr "Conjugação completa."
 msgid "strclusteredbad"
 msgstr "Falha ao conjugar."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Criar função Create SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Criar função interna"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Criar função em C"
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Ficheiro Objecto"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Ligar Símbolo"
 
 msgid "strtriggeraltered"

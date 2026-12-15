@@ -71,7 +71,7 @@ msgstr "Åtgärder"
 msgid "Name"
 msgstr "Namn"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definition"
 
 msgid "Properties"
@@ -487,7 +487,7 @@ msgstr "Kolumn inlagd."
 msgid "strcolumnaddedbad"
 msgstr "Misslyckades att lägga till kolumne."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "KASKAD"
 
 msgid "Data only"
@@ -1079,13 +1079,13 @@ msgstr "Funktion"
 msgid "Functions"
 msgstr "Funktioner"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Visa alla funktioner"
 
 msgid "strnofunction"
 msgstr "Hittade ingen funktion."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Hittade inga funktioner."
 
 msgid "strcreatefunction"
@@ -1094,10 +1094,10 @@ msgstr "Skapa funktion"
 msgid "strfunctionname"
 msgstr "Funktionsnamn"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Återger"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argument"
 
 msgid "strfunctionneedsname"
@@ -1112,16 +1112,16 @@ msgstr "Funktion skapad."
 msgid "strfunctioncreatedbad"
 msgstr "Misslyckades att skapa funktion."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Är du säker på att du vill radera funktionen \"%s\"?"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programmeringsspråk"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funktionen raderad."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Misslyckades att radera funktion."
 
 msgid "strfunctionupdated"
@@ -1241,7 +1241,7 @@ msgid "strtypedroppedbad"
 msgstr "Misslyckades att radera typ."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 msgid "Schemas"

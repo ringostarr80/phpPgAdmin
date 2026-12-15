@@ -71,7 +71,7 @@ msgstr "Handlinger"
 msgid "Name"
 msgstr "Navn"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definition"
 
 msgid "Properties"
@@ -517,7 +517,7 @@ msgstr "Kolonne tiføjet."
 msgid "strcolumnaddedbad"
 msgstr "Det lykkedes ikke at tilføje kolonne."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "KASKAD"
 
 msgid "Data only"
@@ -1142,34 +1142,34 @@ msgstr "Funktion"
 msgid "Functions"
 msgstr "Funktioner"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Vis alle funktioner"
 
 msgid "strnofunction"
 msgstr "Hittade ingen funktion."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Hittade inga funktioner."
 
 msgid "strcreatefunction"
 msgstr "Opret funktion"
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Opret SQL/PL funktion"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Opret intern funktion"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Opret C funktion"
 
 msgid "strfunctionname"
 msgstr "Funktionsnavn"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Tilbage"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumenter"
 
 msgid "strfunctionneedsname"
@@ -1184,16 +1184,16 @@ msgstr "Funktion oprettet."
 msgid "strfunctioncreatedbad"
 msgstr "Oprettelse af funktion mislykkedes."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Er du sikker på at du vil slette funktionen \"%s\"?"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programmeringssprog"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funktionen fjernet."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Fjernelse af funktionen mislykkedes."
 
 msgid "strfunctionupdated"
@@ -1314,7 +1314,7 @@ msgid "strtypedroppedbad"
 msgstr "Det lykkedes ikke at fjerne typen."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Skema"
 
 msgid "Schemas"

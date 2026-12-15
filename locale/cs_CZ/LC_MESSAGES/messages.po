@@ -89,7 +89,7 @@ msgstr "Akce"
 msgid "Name"
 msgstr "Název"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definice"
 
 msgid "Properties"
@@ -694,7 +694,7 @@ msgstr "Sloupec byl přidán."
 msgid "strcolumnaddedbad"
 msgstr "Nezdařilo se přidat sloupec."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "Kaskádovitě"
 
 msgid "strtablealtered"
@@ -1504,31 +1504,31 @@ msgstr "Funkce"
 msgid "Functions"
 msgstr "Funkce"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Zobrazit všechny funkce"
 
 msgid "strnofunction"
 msgstr "Nenalezena žádná funkce."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Nenalezeny žádné funkce."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Vytvořit funkci SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Vytvořit interní funkci"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Vytvořit funkci C"
 
 msgid "strfunctionname"
 msgstr "Název funkce"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Vrací"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programovací jazyk"
 
 msgid "strfunctionneedsname"
@@ -1543,13 +1543,13 @@ msgstr "Funkce byl vytvořena."
 msgid "strfunctioncreatedbad"
 msgstr "Nezdařilo se vytvořit funkci."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Opravdu chcete odstranit funkci „%s“?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funkce byla odstraněna."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Nezdařilo se odstranit funkci."
 
 msgid "strfunctionupdated"
@@ -1558,13 +1558,13 @@ msgstr "Funkce byla aktualizována."
 msgid "strfunctionupdatedbad"
 msgstr "Nezdařilo se aktualizovat funkci."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Soubor s objektem"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Napojený symbol"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumenty"
 
 msgid "strargmode"
@@ -1600,16 +1600,16 @@ msgstr "Přesunout níže."
 msgid "strargremoveconfirm"
 msgstr "Opravdu chcete odebrat tento argument? Operaci nelze vrátit zpět."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Cena funkcí"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Počet řádků"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Cena provádění"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Pokud chcete odstranit funkce, tak musíte nejméně jednu vybrat."
 
 # Triggers
@@ -1786,7 +1786,7 @@ msgid "strenumvalues"
 msgstr "Výčtové hodnoty"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schéma"
 
 msgid "Schemas"
@@ -2316,7 +2316,7 @@ msgid "strgid"
 msgstr "Globální ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Plně textové vyhledávání"
 
 msgid "strftsconfig"

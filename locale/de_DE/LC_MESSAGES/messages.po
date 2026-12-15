@@ -83,7 +83,7 @@ msgstr "Aktionen"
 msgid "Name"
 msgstr "Name"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definition"
 
 msgid "Properties"
@@ -636,7 +636,7 @@ msgstr "Spalte hinzugefügt."
 msgid "strcolumnaddedbad"
 msgstr "Hinzufügen der Spalte fehlgeschlagen."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1404,31 +1404,31 @@ msgstr "Funktion"
 msgid "Functions"
 msgstr "Funktionen"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Alle Funktionen anzeigen"
 
 msgid "strnofunction"
 msgstr "Keine Funktion gefunden."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Keine Funktionen gefunden."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "SQL/PL-Funktion erstellen"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Interne Funktion erstellen"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "C-Funktion erstellen"
 
 msgid "strfunctionname"
 msgstr "Funktionsname"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Rückgabetyp"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programmiersprache"
 
 msgid "strfunctionneedsname"
@@ -1443,13 +1443,13 @@ msgstr "Funktion erstellt."
 msgid "strfunctioncreatedbad"
 msgstr "Erstellen der Funktion fehlgeschlagen."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Sind Sie sicher, dass sie die Funktion \"%s\" löschen möchten?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funktion gelöscht."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Löschen der Funktion fehlgeschlagen."
 
 msgid "strfunctionupdated"
@@ -1458,13 +1458,13 @@ msgstr "Funktion geändert."
 msgid "strfunctionupdatedbad"
 msgstr "Ändern der Funktion fehlgeschlagen."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Objektdatei"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Link-Symbol"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Funktionsargumente"
 
 msgid "strargmode"
@@ -1500,16 +1500,16 @@ msgstr "Hinunterschieben."
 msgid "strargremoveconfirm"
 msgstr "Sind Sie sicher, dass Sie dieses Argument entfernen wollen? Das kann nicht rückgängig gemacht werden."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Ausführungskosten"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Geschätzte Anzahl der Ergebniszeilen"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Geschätzte Ausführungskosten"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Sie müssen mindestens eine Funktion angeben, die gelöscht werden soll."
 
 # Triggers
@@ -1686,7 +1686,7 @@ msgid "strenumvalues"
 msgstr "Wert"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 msgid "Schemas"
@@ -2180,7 +2180,7 @@ msgid "strgid"
 msgstr "Globale ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Volltextsuche"
 
 msgid "strftsconfig"

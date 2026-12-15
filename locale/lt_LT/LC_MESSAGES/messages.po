@@ -92,7 +92,7 @@ msgstr "Veiksmai"
 msgid "Name"
 msgstr "Pavadinimas"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Apibrėžtis"
 
 msgid "Properties"
@@ -709,7 +709,7 @@ msgstr "Stulpelis pridėtas."
 msgid "strcolumnaddedbad"
 msgstr "Nepavyko pridėti stulpelio."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 # Pakopinis
@@ -1528,31 +1528,31 @@ msgstr "Funkcija"
 msgid "Functions"
 msgstr "Funkcijos"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Rodyti visas funkcijas"
 
 msgid "strnofunction"
 msgstr "Funkcija nerasta."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Funkcijų nerasta."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Kurti SQL/PL funkciją"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Kurti vidinę funkciją"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Kurti C funkciją"
 
 msgid "strfunctionname"
 msgstr "Funkcijos pavadinimas"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Grąžina"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programavimo kalba"
 
 msgid "strfunctionneedsname"
@@ -1567,13 +1567,13 @@ msgstr "Funkcija sukurta."
 msgid "strfunctioncreatedbad"
 msgstr "Nepavyko sukurti funkcijos."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Ar tikrai norite šalinti funkciją \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funkcija pašalinta."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Nepavyko pašalinti funkcijos."
 
 msgid "strfunctionupdated"
@@ -1582,13 +1582,13 @@ msgstr "Funkcija atnaujinta."
 msgid "strfunctionupdatedbad"
 msgstr "Nepavyko atnaujinti funkcijos."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Objektinis Failas"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Sąsajos simbolis (C funkcijos pavadinimas)"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumentai"
 
 msgid "strargmode"
@@ -1624,16 +1624,16 @@ msgstr "Nuleisti."
 msgid "strargremoveconfirm"
 msgstr "Ar tikrai norite pašalinti šį argumentą? Pašalinimas negalės būti atšauktas."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Function Costing"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Eilučių rezultate"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Vykdymo sąnaudos"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Turite nurodyti bent vieną funkciją, kurią norite pašalinti."
 
 # Triggers
@@ -1810,7 +1810,7 @@ msgid "strenumvalues"
 msgstr "Enum reikšmės"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 msgid "Schemas"
@@ -2350,7 +2350,7 @@ msgid "strgid"
 msgstr "Globalus identifikatorius"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Full Text Search"
 
 msgid "strftsconfig"

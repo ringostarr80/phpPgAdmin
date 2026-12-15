@@ -71,7 +71,7 @@ msgstr "Дії"
 msgid "Name"
 msgstr "Ім\"я"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Визначення"
 
 msgid "Properties"
@@ -517,7 +517,7 @@ msgstr "Атрибут додано."
 msgid "strcolumnaddedbad"
 msgstr "Додавання атрибута перервано."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "Каскадом"
 
 msgid "strtablealtered"
@@ -1127,13 +1127,13 @@ msgstr "Функція"
 msgid "Functions"
 msgstr " Функції"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Показати всі функції"
 
 msgid "strnofunction"
 msgstr "Функцію не виявлено."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Жодної функції не виявлено."
 
 msgid "strcreatefunction"
@@ -1142,13 +1142,13 @@ msgstr "Створити функцію"
 msgid "strfunctionname"
 msgstr "Ім\"я функції"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Результат, що повертає"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Аргументи"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Мова"
 
 msgid "strfunctionneedsname"
@@ -1163,13 +1163,13 @@ msgstr "Функцію створено."
 msgid "strfunctioncreatedbad"
 msgstr "Створення функції перервано."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Ви впевнені, що бажаєте видалити функцію \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Функцію видалено."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Видалення функції перервано."
 
 msgid "strfunctionupdated"
@@ -1289,7 +1289,7 @@ msgid "strtypedroppedbad"
 msgstr "Видалення типу даних перервано."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Схема"
 
 msgid "Schemas"

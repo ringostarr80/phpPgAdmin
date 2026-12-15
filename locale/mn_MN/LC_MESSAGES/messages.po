@@ -71,7 +71,7 @@ msgstr "?ЪЬФмЬ??Ф"
 msgid "Name"
 msgstr "юмв"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "єЯФЯвШЯЪЬЯЬд"
 
 msgid "Aggregates"
@@ -469,7 +469,7 @@ msgstr "сдвЩТед ФЯТСзЬХЮ."
 msgid "strcolumnaddedbad"
 msgstr "фЯТСзЬХЮЩХ СдвЩТедС авХвзСЮЯ."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "ыСгЫСФЯЭ"
 
 msgid "strtablealtered"
@@ -1037,13 +1037,13 @@ msgstr "цеЮЫУЩб"
 msgid "Functions"
 msgstr " цеЮЫУЩЩ"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "№ЯЫСкСди згХ ЦеЮЫУЩЩ"
 
 msgid "strnofunction"
 msgstr "цеЮЫУЩб ЮХ ЯТЮСвежХЮС."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "юЩ ЯФЮЯЪ ЦеЮЫУЩЩ ЮХ ЯТЮСвежХЮЯ."
 
 msgid "strcreatefunction"
@@ -1052,13 +1052,13 @@ msgstr "ѓЯкФСди ЦеЮЫУЩР"
 msgid "strfunctionname"
 msgstr "щЭб ЦеЮЫУЩЩ"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "їЯкзвСнСХЭЯХ кЮСоХЮЩХ"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "свЧеЭХЮдй"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "ёкйЫ"
 
 msgid "strfunctionneedsname"
@@ -1073,13 +1073,13 @@ msgstr "цеЮЫУЩб гЯкФСЮС."
 msgid "strfunctioncreatedbad"
 msgstr "ѓЯкФСЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "їй езХвХЮй, одЯ ШЯдЩдХ еЮЩодЯжЩди ЦеЮЫУЩР \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "цеЮЫУЩб еЮЩодЯжХЮС."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "ѕЮЩодЯжХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
 msgid "strfunctionupdated"
@@ -1199,7 +1199,7 @@ msgid "strtypedroppedbad"
 msgstr "ѕЮЩодЯжХЮЩХ дЩаС ФСЮЮйШ авХвзСЮЯ."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "ѓШХЭС"
 
 msgid "Schemas"

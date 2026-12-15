@@ -71,7 +71,7 @@ msgstr "إجراءات Actions"
 msgid "Name"
 msgstr "الإسم"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "التعريف"
 
 msgid "Properties"
@@ -517,7 +517,7 @@ msgstr "لقد تمت إضافة العمود بنجاح."
 msgid "strcolumnaddedbad"
 msgstr "لقد فشلت عملية إضافة العمود."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1124,25 +1124,25 @@ msgstr "دالة Function"
 msgid "Functions"
 msgstr "دوال Functions"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "عرض جميع الدوال functions"
 
 msgid "strnofunction"
 msgstr "لم توجد دالة function."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "لم توجد دوال functions."
 
 msgid "strfunctionname"
 msgstr "إسم الدالة function name"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Returns"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Arguments"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "لغة برمجة"
 
 msgid "strfunctionneedsname"
@@ -1157,13 +1157,13 @@ msgstr "تم إنشاء الدالة function بنجاح."
 msgid "strfunctioncreatedbad"
 msgstr "لقد فشل إنشاء الدالة."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "هل أنت متأكد تريد حذف الدالة function بإسم \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "تم حذف الدالة function بنجاح."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "لقد فشلت عملية حذف الدالة function."
 
 msgid "strfunctionupdated"
@@ -1283,7 +1283,7 @@ msgid "strtypedroppedbad"
 msgstr "فشلت عملية حذف النوع."
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "مخطط Schema"
 
 msgid "Schemas"

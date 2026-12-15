@@ -83,7 +83,7 @@ msgstr "Akcie"
 msgid "Name"
 msgstr "Meno"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definícia"
 
 msgid "Properties"
@@ -562,7 +562,7 @@ msgstr "Stĺpec pridaný."
 msgid "strcolumnaddedbad"
 msgstr "Stĺpec nebol pridaný."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1201,34 +1201,34 @@ msgstr "Funkcia"
 msgid "Functions"
 msgstr "Funkcie"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Zobraziť vŠetky funkcie"
 
 msgid "strnofunction"
 msgstr "Nenájdená žiadna funkcia."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Nenájdené žiadne funkcie."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Vytvoriť SQL/PL funkciu"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Vytvoriť internú funkciu"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Vytvoriť C funkciu"
 
 msgid "strfunctionname"
 msgstr "Názov funkcie"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Vracia"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumenty"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Jazyk"
 
 msgid "strfunctionneedsname"
@@ -1243,13 +1243,13 @@ msgstr "Funkcia vytvorená."
 msgid "strfunctioncreatedbad"
 msgstr "Funkcia nebola vytvorená."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Si si istý, že chceš zmazať funkciu \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funkcia zmazaná."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Funkcia nebola zmazaná."
 
 msgid "strfunctionupdated"
@@ -1258,10 +1258,10 @@ msgstr "Funkcia upravená."
 msgid "strfunctionupdatedbad"
 msgstr "Funkcia nebola upravená."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Objektový súbor"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Link symbol"
 
 # Triggers
@@ -1407,7 +1407,7 @@ msgid "strpseudotype"
 msgstr "Pseudo"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schéma"
 
 msgid "Schemas"

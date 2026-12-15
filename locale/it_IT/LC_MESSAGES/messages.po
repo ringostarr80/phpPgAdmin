@@ -83,7 +83,7 @@ msgstr "Azioni"
 msgid "Name"
 msgstr "Nome"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definizione"
 
 msgid "Properties"
@@ -593,7 +593,7 @@ msgstr "Colonna aggiunta."
 msgid "strcolumnaddedbad"
 msgstr "Aggiunta della colonna fallita."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1322,31 +1322,31 @@ msgstr "Funzione"
 msgid "Functions"
 msgstr "Funzioni"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Mostra tutte le funzioni"
 
 msgid "strnofunction"
 msgstr "Funzione non trovata."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Nessuna funzione trovata."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Crea funzione SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Crea funzione internal"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Crea funzione C"
 
 msgid "strfunctionname"
 msgstr "Nome della funzione"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Restituisce"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Linguaggio di programmazione"
 
 msgid "strfunctionneedsname"
@@ -1361,13 +1361,13 @@ msgstr "Funzione creata."
 msgid "strfunctioncreatedbad"
 msgstr "Creazione funzione fallita."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Eliminare la funzione \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funzione eliminata."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Eliminazione della funzione fallita."
 
 msgid "strfunctionupdated"
@@ -1376,13 +1376,13 @@ msgstr "Funzione aggiornata."
 msgid "strfunctionupdatedbad"
 msgstr "Aggiornamento della funzione fallito."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "File oggetto"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Simbolo di collegamento"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argomenti"
 
 # Triggers - Trigger
@@ -1526,7 +1526,7 @@ msgid "strpseudotype"
 msgstr "Pseudo-tipo"
 
 # Schemas - Schemi
-msgid "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 msgid "Schemas"

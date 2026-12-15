@@ -50,7 +50,7 @@ msgstr "Geen tabel gevonden."
 msgid "strnoviews"
 msgstr "Geen views gevonden."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Geen functies gevonden."
 
 msgid "Owner"
@@ -77,7 +77,7 @@ msgstr "View"
 msgid "Views"
 msgstr "Views"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definitie"
 
 msgid "Rules"
@@ -356,10 +356,10 @@ msgid "Columns"
 msgstr "kolommen"
 
 # Functions
-msgid "strreturns"
+msgid "Returns"
 msgstr "Retourneert"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumenten"
 
 msgid "Language"
@@ -388,7 +388,7 @@ msgstr "Type"
 msgid "Types"
 msgstr "Types"
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strnotypes"
@@ -1016,7 +1016,7 @@ msgstr "Doeltabel"
 msgid "strfkcolumnlist"
 msgstr "Kolommen in sleutel"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Toon alle functies"
 
 msgid "strnofunction"
@@ -1034,13 +1034,13 @@ msgstr "Functie aangemaakt."
 msgid "strfunctioncreatedbad"
 msgstr "Het aanmaken van de functie is mislukt."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Weet u zeker dat u de functie \"%s\" wilt verwijderen?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Functie verwijderd."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Verwijdering van de functie mislukt."
 
 msgid "strfunctionupdated"
@@ -1082,7 +1082,7 @@ msgstr "Geen type gevonden."
 msgid "strtypename"
 msgstr "Type naam"
 
-msgid "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 msgid "Schemas"
@@ -1207,7 +1207,7 @@ msgstr "Sequence reset."
 msgid "strsequenceresetbad"
 msgstr "Sequence reset mislukt."
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programmeertaal"
 
 msgid "strtriggeraltered"

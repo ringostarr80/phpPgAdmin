@@ -71,7 +71,7 @@ msgstr "פעולות"
 msgid "Name"
 msgstr "שם"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "הגדרה"
 
 msgid "Properties"
@@ -520,7 +520,7 @@ msgstr "עמודה נוספה."
 msgid "strcolumnaddedbad"
 msgstr "הוספת עמודה נכשלה"
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1136,34 +1136,34 @@ msgstr "פונקציה"
 msgid "Functions"
 msgstr "פונקציות"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "הראה את כל הפונקציות"
 
 msgid "strnofunction"
 msgstr "פונקציה לא נמצאה."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "לא נמצאו פונקציות."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "צור פונקצית SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "צור פונקציה פנימית"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "צור פונקצית C"
 
 msgid "strfunctionname"
 msgstr "שם הפונקציה"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "חזרות"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "ארגומנטים"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "שפת תיכנות"
 
 msgid "strfunctionneedsname"
@@ -1178,13 +1178,13 @@ msgstr "פונקצייה נוצרה."
 msgid "strfunctioncreatedbad"
 msgstr "יצירת פונקצייה נכשלה."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "האם אתה בטוח שברצונך למחוק את הפונקצייה \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "פונקצייה נמחקה."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "מחיקת פונקציה נכשלה."
 
 msgid "strfunctionupdated"
@@ -1193,10 +1193,10 @@ msgstr "פונקציה עודכנה."
 msgid "strfunctionupdatedbad"
 msgstr "עדכון פונקציה נכשל."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "קובץ אובייקט"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "קישור סימלי"
 
 # Triggers
@@ -1331,7 +1331,7 @@ msgid "strpseudotype"
 msgstr "פאסדו"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "תרשים"
 
 msgid "Schemas"

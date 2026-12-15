@@ -83,7 +83,7 @@ msgstr "Ενέργειες"
 msgid "Name"
 msgstr "Ονομα"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Ορισμός"
 
 msgid "Properties"
@@ -575,7 +575,7 @@ msgstr "Η στήλη εισήχθη."
 msgid "strcolumnaddedbad"
 msgstr "Η εισαγωγή της στήλης απέτυχε."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "ΔΙΑΤΑΞΗ"
 
 msgid "strtablealtered"
@@ -1298,31 +1298,31 @@ msgstr "Συνάρτηση"
 msgid "Functions"
 msgstr "Συναρτήσεις"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Εμφάνιση όλων των συναρτήσεων"
 
 msgid "strnofunction"
 msgstr "Δε βρέθηκε συνάρτηση."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Δε βρέθηκαν συναρτήσεις."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Δημιουργία συνάρτησης σε SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Δημιουργία εσωτερικής συνάρτησης"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Δημιουργία συνάρτησης σε C"
 
 msgid "strfunctionname"
 msgstr "Ονομα συνάρτησης"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Επιστρέφει"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Γλώσσα προγραμματισμού"
 
 msgid "strfunctionneedsname"
@@ -1337,13 +1337,13 @@ msgstr "Η συνάρτηση δημιουργήθηκε."
 msgid "strfunctioncreatedbad"
 msgstr "Η δημιουργία της συνάρτησης απέτυχε."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Να διαγραφεί η συνάρτηση \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Η συνάρτηση διαγράφηκε."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Η διαγραφή της συνάρτησης απέτυχε."
 
 msgid "strfunctionupdated"
@@ -1352,13 +1352,13 @@ msgstr "Η συνάρτηση ενημερώθηκε."
 msgid "strfunctionupdatedbad"
 msgstr "Η ενημέρωση της συνάρτησης απέτυχε."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Αρχείο αντικειμένου"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Ονομα συνάρτησης στον πηγαίο κώδικα"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Ορίσματα"
 
 msgid "strargmode"
@@ -1550,7 +1550,7 @@ msgid "strpseudotype"
 msgstr "Ψεύδο"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Σχήμα"
 
 msgid "Schemas"

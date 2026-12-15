@@ -89,7 +89,7 @@ msgstr "Műveletek"
 msgid "Name"
 msgstr "Név"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definíció"
 
 msgid "Properties"
@@ -694,7 +694,7 @@ msgstr "Oszloppal bővítve."
 msgid "strcolumnaddedbad"
 msgstr "Nem sikerült az oszloppal bővíteni."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "ZUHATAG"
 
 msgid "strtablealtered"
@@ -1504,31 +1504,31 @@ msgstr "Függvény"
 msgid "Functions"
 msgstr "Függvények"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Minden függvényt megjelenít"
 
 msgid "strnofunction"
 msgstr "Nincs függvény."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Nincsenek függvények."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "SQL/PL függvényt teremt"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Belső függvényt teremt"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "C függvényt teremt"
 
 msgid "strfunctionname"
 msgstr "Függvénynév"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Visszatérő érték"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Programnyelv"
 
 msgid "strfunctionneedsname"
@@ -1543,13 +1543,13 @@ msgstr "A függvény megteremtve."
 msgid "strfunctioncreatedbad"
 msgstr "Nem sikerült megteremteni a függvényt."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Biztosan törölni kívánja „%s” függvényt?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "A függvény törölve."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Nem sikerült törölni a függvényt."
 
 msgid "strfunctionupdated"
@@ -1558,13 +1558,13 @@ msgstr "A függvény időszerűsítve."
 msgid "strfunctionupdatedbad"
 msgstr "Nem sikerült a függvényt időszerűsíteni."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Célkód fájl"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Szerkesztő szimbólum"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumentumok"
 
 msgid "strargmode"
@@ -1600,16 +1600,16 @@ msgstr "Mozgás le."
 msgid "strargremoveconfirm"
 msgstr "Biztosan töröljük ez argumentumot? Ez VISSZAVONHATATLAN."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Függvény költségei"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Eredmény sorok"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Végrehajtás költsége"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Legalább egy törlendő függvényt meg kell adni"
 
 # Triggers
@@ -1786,7 +1786,7 @@ msgid "strenumvalues"
 msgstr "Felsorolás értékei"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Séma"
 
 msgid "Schemas"
@@ -2316,7 +2316,7 @@ msgid "strgid"
 msgstr "Globális AZ"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Teljes szövegben keres"
 
 msgid "strftsconfig"

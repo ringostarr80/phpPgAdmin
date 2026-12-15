@@ -83,7 +83,7 @@ msgstr "動作"
 msgid "Name"
 msgstr "名稱"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "定義"
 
 msgid "Properties"
@@ -615,7 +615,7 @@ msgstr "欄位已新增。"
 msgid "strcolumnaddedbad"
 msgstr "欄位新增已失敗。"
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "附屬串聯(CASCADE)"
 
 msgid "strtablealtered"
@@ -1383,31 +1383,31 @@ msgstr "函數"
 msgid "Functions"
 msgstr "函數"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "顯示全部函數"
 
 msgid "strnofunction"
 msgstr "找不到函數。"
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "找不到任何函數。"
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "建立 SQL/PL 函數"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "建立內部函數"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "建立 C 函數"
 
 msgid "strfunctionname"
 msgstr "函數名稱"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "遞回"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "程序語言"
 
 msgid "strfunctionneedsname"
@@ -1422,13 +1422,13 @@ msgstr "函數已建立。"
 msgid "strfunctioncreatedbad"
 msgstr "函數建立已失敗。"
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "您確定您要移除這個函數 \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "函數已移除。"
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "函數移除已失敗。"
 
 msgid "strfunctionupdated"
@@ -1437,13 +1437,13 @@ msgstr "函數已更新。"
 msgid "strfunctionupdatedbad"
 msgstr "函數更新已失敗。"
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "物件檔案"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "連結物件標記"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "引數"
 
 msgid "strargmode"
@@ -1479,16 +1479,16 @@ msgstr "向下移。"
 msgid "strargremoveconfirm"
 msgstr "您確定你要移除這個引數? 這個作業未能完成。"
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "函數成本"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "结果集資料行數"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "執行成本"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "必須至少指定一個函數來刪除"
 
 # Triggers
@@ -1668,7 +1668,7 @@ msgid "strenumvalues"
 msgstr "列舉類型"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "架構模式"
 
 msgid "Schemas"
@@ -2162,7 +2162,7 @@ msgid "strgid"
 msgstr "Global ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "全文檢索"
 
 msgid "strftsconfig"

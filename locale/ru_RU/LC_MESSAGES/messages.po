@@ -89,7 +89,7 @@ msgstr "Действия"
 msgid "Name"
 msgstr "Имя"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Определение"
 
 msgid "Properties"
@@ -691,7 +691,7 @@ msgstr "Атрибут добавлен."
 msgid "strcolumnaddedbad"
 msgstr "Добавление атрибута прервано."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "Каскадом"
 
 msgid "strtablealtered"
@@ -1492,31 +1492,31 @@ msgstr "Функция"
 msgid "Functions"
 msgstr "Функции"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Показать все функции"
 
 msgid "strnofunction"
 msgstr "Функция не обнаружена."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Ни одной функции не найдено."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Создать SQL/PL функцию"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Создать внутреннюю функцию"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Создать функцию на языке C"
 
 msgid "strfunctionname"
 msgstr "Имя функции"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Возвращаемое значение"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Язык"
 
 msgid "strfunctionneedsname"
@@ -1531,13 +1531,13 @@ msgstr "Функция создана."
 msgid "strfunctioncreatedbad"
 msgstr "Создание функции прервано."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Вы уверены, что хотите уничтожить функцию \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Функция уничтожена."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Уничтожение функции прервано."
 
 msgid "strfunctionupdated"
@@ -1546,13 +1546,13 @@ msgstr "Функция обновлена."
 msgid "strfunctionupdatedbad"
 msgstr "Обновление функции прервано."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Объектный файл"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Символ линковки (имя функции в C)"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Аргументы"
 
 msgid "strargmode"
@@ -1588,16 +1588,16 @@ msgstr "Переместить вниз."
 msgid "strargremoveconfirm"
 msgstr "Вы действительно хотите удалить этот аргумент? Отменить удаление невозможно."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Стоимости функции"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Строк в результате"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Стоимость исполнения"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Вам необходимо указать как минимум одну функцию для удаления."
 
 # Triggers
@@ -1774,7 +1774,7 @@ msgid "strenumvalues"
 msgstr "Перечислимые значения"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Схема"
 
 msgid "Schemas"
@@ -2304,7 +2304,7 @@ msgid "strgid"
 msgstr "Глобальный ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Полнотекстовый поиск (FTS)"
 
 msgid "strftsconfig"

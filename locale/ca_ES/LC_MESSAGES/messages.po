@@ -89,7 +89,7 @@ msgstr "Accions"
 msgid "Name"
 msgstr "Nom"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definició"
 
 msgid "Properties"
@@ -694,7 +694,7 @@ msgstr "Columna agregada."
 msgid "strcolumnaddedbad"
 msgstr "No s'ha pogut agregar la columna."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "EN CASCADA"
 
 msgid "strtablealtered"
@@ -1504,31 +1504,31 @@ msgstr "Funció"
 msgid "Functions"
 msgstr "Funcions"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Mostra totes les funcions"
 
 msgid "strnofunction"
 msgstr "No s'ha trobat la funció."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "No s'han trobat funcions"
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Crea una funció SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Crea una funció interna"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Crea una funció C"
 
 msgid "strfunctionname"
 msgstr "Nom de la funció"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Retorna"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Llenguatge de programació"
 
 msgid "strfunctionneedsname"
@@ -1543,13 +1543,13 @@ msgstr "Funció creada."
 msgid "strfunctioncreatedbad"
 msgstr "No s'ha pogut crear la funció."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Està segur de voler eliminar la funció \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funció eliminada."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "No s'ha pogut eliminar la funció."
 
 msgid "strfunctionupdated"
@@ -1558,13 +1558,13 @@ msgstr "Funció actualitzada."
 msgid "strfunctionupdatedbad"
 msgstr "No s'ha pogut actualitzar la funció."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Fitxer objecte"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Enllaç simbòlic"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Arguments"
 
 msgid "strargmode"
@@ -1600,16 +1600,16 @@ msgstr "Mou avall."
 msgid "strargremoveconfirm"
 msgstr "Està segur de voler eliminar aquest argument? Això NO es pot desfer."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Funció de Cost"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Files Resultants"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Cost de l'Execució"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Ha d'especificar almenys una funció per eliminar."
 
 # Triggers
@@ -1786,7 +1786,7 @@ msgid "strenumvalues"
 msgstr "Valors de l'enumeració"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Esquema"
 
 msgid "Schemas"
@@ -2316,7 +2316,7 @@ msgid "strgid"
 msgstr "ID Global"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Cerca del Text Completa (FTS)"
 
 msgid "strftsconfig"

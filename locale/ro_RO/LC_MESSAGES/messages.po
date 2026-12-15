@@ -83,7 +83,7 @@ msgstr "Acţiuni"
 msgid "Name"
 msgstr "Nume"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definiţie"
 
 msgid "Properties"
@@ -587,7 +587,7 @@ msgstr "Coloană adăugată."
 msgid "strcolumnaddedbad"
 msgstr "Adăugare coloană eşuată."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1319,31 +1319,31 @@ msgstr "Funcţie"
 msgid "Functions"
 msgstr "Funcţii"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Afişare toate funcţiile"
 
 msgid "strnofunction"
 msgstr "Nici o functie găsită."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Nici o functie găsită."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Creare funcţie SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Creare funcţie internă"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Creare funcţie C"
 
 msgid "strfunctionname"
 msgstr "Nume funcţie"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Întoarce"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Limbaj de programare"
 
 msgid "strfunctionneedsname"
@@ -1358,13 +1358,13 @@ msgstr "Funcţie creată."
 msgid "strfunctioncreatedbad"
 msgstr "Creare funcţie eşuată."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Sigur ştergeţi funcţia \"%s\"?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Funcţie ştearsă."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Ştergere funcţie eşuată."
 
 msgid "strfunctionupdated"
@@ -1373,13 +1373,13 @@ msgstr "Funcţie actualizată."
 msgid "strfunctionupdatedbad"
 msgstr "Actualizare funcţie eşuată."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Fişier obiect"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Simbol de legătură"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumente"
 
 msgid "strargmode"
@@ -1574,7 +1574,7 @@ msgid "strpseudotype"
 msgstr "Pseudo"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Schemă"
 
 msgid "Schemas"

@@ -89,7 +89,7 @@ msgstr "Accións"
 msgid "Name"
 msgstr "Nome"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Definición"
 
 msgid "Properties"
@@ -694,7 +694,7 @@ msgstr "Engadiuse a columna."
 msgid "strcolumnaddedbad"
 msgstr "Non se conseguiu engadir a columna."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "EN CASCADA"
 
 msgid "strtablealtered"
@@ -1509,31 +1509,31 @@ msgstr "Función"
 msgid "Functions"
 msgstr "Funcións"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Listar todas as funcións"
 
 msgid "strnofunction"
 msgstr "Non se atopou función algunha."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Non se atopou función algunha."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Crear unha función SQL/PL"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Crear unha función interna"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "Crear unha función en C"
 
 msgid "strfunctionname"
 msgstr "Nome da función"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Devolve"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Linguaxe de programación"
 
 msgid "strfunctionneedsname"
@@ -1548,13 +1548,13 @@ msgstr "Creouse a función."
 msgid "strfunctioncreatedbad"
 msgstr "Non se conseguiu crear a función."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Está seguro de que quere eliminar a función «%s»?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Eliminouse a función."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Non se conseguiu eliminar a función."
 
 msgid "strfunctionupdated"
@@ -1563,13 +1563,13 @@ msgstr "Actualizouse a función."
 msgid "strfunctionupdatedbad"
 msgstr "Non se conseguiu actualizar a función."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Ficheiro de obxecto"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Símbolo da ligazón"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argumentos"
 
 msgid "strargmode"
@@ -1605,16 +1605,16 @@ msgstr "Baixar."
 msgid "strargremoveconfirm"
 msgstr "Está seguro de que quere borrar este argumento? Esta acción non se pode desfacer."
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Custo da función"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Filas resultantes"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Custo de execución"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "Debe especificar polo menos unha función a eliminar."
 
 # Triggers
@@ -1792,7 +1792,7 @@ msgid "strenumvalues"
 msgstr "Valores da enumeración"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Esquema"
 
 msgid "Schemas"
@@ -2324,7 +2324,7 @@ msgid "strgid"
 msgstr "Identificador global"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "Busca de texto completa"
 
 msgid "strftsconfig"

@@ -83,7 +83,7 @@ msgstr "操作"
 msgid "Name"
 msgstr "名前"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "定義"
 
 msgid "Properties"
@@ -630,7 +630,7 @@ msgstr "カラムを追加しました。"
 msgid "strcolumnaddedbad"
 msgstr "カラムの追加に失敗しました。"
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "カスケード"
 
 msgid "strtablealtered"
@@ -1401,31 +1401,31 @@ msgstr "関数"
 msgid "Functions"
 msgstr "関数"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "すべて関数を表示する"
 
 msgid "strnofunction"
 msgstr "関数がありません。"
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "関数が見つかりません。"
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "SQL/PL 関数を作成する"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "内部関数を作成する"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "C 関数を作成する"
 
 msgid "strfunctionname"
 msgstr "関数名"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "返り値"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "プログラミング言語"
 
 msgid "strfunctionneedsname"
@@ -1440,13 +1440,13 @@ msgstr "関数を作成しました。"
 msgid "strfunctioncreatedbad"
 msgstr "関数の作成に失敗しました。"
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "本当に関数「%s」を破棄しますか?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "関数を破棄しました。"
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "関数の破棄に失敗しました。"
 
 msgid "strfunctionupdated"
@@ -1455,13 +1455,13 @@ msgstr "関数を更新しました。"
 msgid "strfunctionupdatedbad"
 msgstr "関数の更新に失敗しました。"
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "オブジェクトファイル"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "リンクシンボル"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "引数"
 
 msgid "strargmode"
@@ -1497,16 +1497,16 @@ msgstr "下に移動します。"
 msgid "strargremoveconfirm"
 msgstr "本当にこの引数を削除しますか? これは戻すことができませんThis CANNOT be undone。"
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Function Costing"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "Result Rows"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Execution Cost"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "関数を破棄するには少なくとも 1 つ指定しなければなりません"
 
 # Triggers
@@ -1686,7 +1686,7 @@ msgid "strenumvalues"
 msgstr "Enum Values"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "スキーマ"
 
 msgid "Schemas"
@@ -2180,7 +2180,7 @@ msgid "strgid"
 msgstr "全体 ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "全文テキスト検索"
 
 msgid "strftsconfig"

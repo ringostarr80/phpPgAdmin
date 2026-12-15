@@ -83,7 +83,7 @@ msgstr "Eylemler"
 msgid "Name"
 msgstr "Ad"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "Tanım"
 
 msgid "Properties"
@@ -562,7 +562,7 @@ msgstr "Kolon eklendi."
 msgid "strcolumnaddedbad"
 msgstr "Kolon eklenemedi."
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1198,34 +1198,34 @@ msgstr "Fonksiyon"
 msgid "Functions"
 msgstr "Fonksiyonlar"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Tüm fonksiyonları göster"
 
 msgid "strnofunction"
 msgstr "Fonksiyon bulunamadı."
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "Fonksiyon bulunamadı."
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "SQL/PL fonksiyonu yarat"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "İç (internal) fonksiyon yarat"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "C fonksiyonu yarat"
 
 msgid "strfunctionname"
 msgstr "Fonksiyon adı"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "Dönderilen değer"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "Argümanlar"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "Dil"
 
 msgid "strfunctionneedsname"
@@ -1240,13 +1240,13 @@ msgstr "Fonksiyon yaratıldı."
 msgid "strfunctioncreatedbad"
 msgstr "Fonksiyon yaratma işlemi başarısız oldu."
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "\"%s\" fonksiyonunu kaldırmak istediğinize emin misiniz?"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Fonksiyon kaldırıldı."
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Fonksiyon kaldırma işlemi başarısız oldu."
 
 msgid "strfunctionupdated"
@@ -1255,10 +1255,10 @@ msgstr "Fonksiyon güncellendi."
 msgid "strfunctionupdatedbad"
 msgstr "Function güncelleme işlemi başarısız oldu."
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "Nesne dosyası"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Bağlantı sembolü"
 
 # Triggers
@@ -1402,7 +1402,7 @@ msgid "strpseudotype"
 msgstr "Pseudo"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "Şema"
 
 msgid "Schemas"

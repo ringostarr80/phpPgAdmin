@@ -89,7 +89,7 @@ msgstr "操作"
 msgid "Name"
 msgstr "名字"
 
-msgid "strdefinition"
+msgid "Definition"
 msgstr "定义"
 
 msgid "Properties"
@@ -694,7 +694,7 @@ msgstr "列已添加。"
 msgid "strcolumnaddedbad"
 msgstr "列添加失败。"
 
-msgid "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1510,31 +1510,31 @@ msgstr "函数"
 msgid "Functions"
 msgstr "函数"
 
-msgid "strshowallfunctions"
+msgid "Show all functions"
 msgstr "显示所有函数"
 
 msgid "strnofunction"
 msgstr "查无此函数"
 
-msgid "strnofunctions"
+msgid "No functions found."
 msgstr "查无函数"
 
-msgid "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "创建 SQL/PL 函数"
 
-msgid "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "创建内部函数"
 
-msgid "strcreatecfunction"
+msgid "Create C function"
 msgstr "创建 C 函数"
 
 msgid "strfunctionname"
 msgstr "函数名称"
 
-msgid "strreturns"
+msgid "Returns"
 msgstr "返回"
 
-msgid "strproglanguage"
+msgid "Programming language"
 msgstr "过程语言"
 
 msgid "strfunctionneedsname"
@@ -1549,13 +1549,13 @@ msgstr "函数已创建"
 msgid "strfunctioncreatedbad"
 msgstr "函数创建失败"
 
-msgid "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "确定要删除函数\"%s\"吗？"
 
-msgid "strfunctiondropped"
+msgid "Function dropped."
 msgstr "函数已删除。"
 
-msgid "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "函数删除失败。"
 
 msgid "strfunctionupdated"
@@ -1564,13 +1564,13 @@ msgstr "函数已更新。"
 msgid "strfunctionupdatedbad"
 msgstr "函数更新失败。"
 
-msgid "strobjectfile"
+msgid "Object File"
 msgstr "对象文件"
 
-msgid "strlinksymbol"
+msgid "Link Symbol"
 msgstr "连接对象"
 
-msgid "strarguments"
+msgid "Arguments"
 msgstr "参数"
 
 msgid "strargmode"
@@ -1606,16 +1606,16 @@ msgstr "下移。"
 msgid "strargremoveconfirm"
 msgstr "确定要移除这个参数吗？这个操作不能撤销。"
 
-msgid "strfunctioncosting"
+msgid "Function Costing"
 msgstr "函数代价(Function Costing)"
 
-msgid "strresultrows"
+msgid "Result Rows"
 msgstr "结果行"
 
-msgid "strexecutioncost"
+msgid "Execution Cost"
 msgstr "执行代价"
 
-msgid "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "必须至少指定一个函数来删除"
 
 # Triggers
@@ -1792,7 +1792,7 @@ msgid "strenumvalues"
 msgstr "枚举类型"
 
 # Schemas
-msgid "strschema"
+msgid "Schema"
 msgstr "模式"
 
 msgid "Schemas"
@@ -2322,7 +2322,7 @@ msgid "strgid"
 msgstr "全域ID"
 
 # Fulltext search
-msgid "strfulltext"
+msgid "Full Text Search"
 msgstr "全文检索"
 
 msgid "strftsconfig"

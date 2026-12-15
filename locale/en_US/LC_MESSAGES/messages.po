@@ -105,7 +105,8 @@ msgstr "Actions"
 msgid "Name"
 msgstr "Name"
 
-msgid "strdefinition"
+# original: "strdefinition"
+msgid "Definition"
 msgstr "Definition"
 
 # original: "strproperties"
@@ -775,7 +776,8 @@ msgstr "Column added."
 msgid "strcolumnaddedbad"
 msgstr "Column add failed."
 
-msgid "strcascade"
+# original: "strcascade"
+msgid "CASCADE"
 msgstr "CASCADE"
 
 msgid "strtablealtered"
@@ -1648,31 +1650,38 @@ msgstr "Function"
 msgid "Functions"
 msgstr "Functions"
 
-msgid "strshowallfunctions"
+# original: "strshowallfunctions"
+msgid "Show all functions"
 msgstr "Show all functions"
 
 msgid "strnofunction"
 msgstr "No function found."
 
-msgid "strnofunctions"
+# original: "strnofunctions"
+msgid "No functions found."
 msgstr "No functions found."
 
-msgid "strcreateplfunction"
+# original: "strcreateplfunction"
+msgid "Create SQL/PL function"
 msgstr "Create SQL/PL function"
 
-msgid "strcreateinternalfunction"
+# original: "strcreateinternalfunction"
+msgid "Create internal function"
 msgstr "Create internal function"
 
-msgid "strcreatecfunction"
+# original: "strcreatecfunction"
+msgid "Create C function"
 msgstr "Create C function"
 
 msgid "strfunctionname"
 msgstr "Function name"
 
-msgid "strreturns"
+# original: "strreturns"
+msgid "Returns"
 msgstr "Returns"
 
-msgid "strproglanguage"
+# original: "strproglanguage"
+msgid "Programming language"
 msgstr "Programming language"
 
 msgid "strfunctionneedsname"
@@ -1687,13 +1696,16 @@ msgstr "Function created."
 msgid "strfunctioncreatedbad"
 msgstr "Function creation failed."
 
-msgid "strconfdropfunction"
+# original: "strconfdropfunction"
+msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Are you sure you want to drop the function \"%s\"?"
 
-msgid "strfunctiondropped"
+# original: "strfunctiondropped"
+msgid "Function dropped."
 msgstr "Function dropped."
 
-msgid "strfunctiondroppedbad"
+# original: "strfunctiondroppedbad"
+msgid "Function drop failed."
 msgstr "Function drop failed."
 
 msgid "strfunctionupdated"
@@ -1702,13 +1714,16 @@ msgstr "Function updated."
 msgid "strfunctionupdatedbad"
 msgstr "Function update failed."
 
-msgid "strobjectfile"
+# original: "strobjectfile"
+msgid "Object File"
 msgstr "Object File"
 
-msgid "strlinksymbol"
+# original: "strlinksymbol"
+msgid "Link Symbol"
 msgstr "Link Symbol"
 
-msgid "strarguments"
+# original: "strarguments"
+msgid "Arguments"
 msgstr "Arguments"
 
 msgid "strargmode"
@@ -1744,16 +1759,20 @@ msgstr "Move down."
 msgid "strargremoveconfirm"
 msgstr "Are you sure you want to remove this argument? This CANNOT be undone."
 
-msgid "strfunctioncosting"
+# original: "strfunctioncosting"
+msgid "Function Costing"
 msgstr "Function Costing"
 
-msgid "strresultrows"
+# original: "strresultrows"
+msgid "Result Rows"
 msgstr "Result Rows"
 
-msgid "strexecutioncost"
+# original: "strexecutioncost"
+msgid "Execution Cost"
 msgstr "Execution Cost"
 
-msgid "strspecifyfunctiontodrop"
+# original: "strspecifyfunctiontodrop"
+msgid "You must specify at least one function to drop."
 msgstr "You must specify at least one function to drop."
 
 # Triggers
@@ -1933,7 +1952,8 @@ msgid "strenumvalues"
 msgstr "Enum values"
 
 # Schemas
-msgid "strschema"
+# original: "strschema"
+msgid "Schema"
 msgstr "Schema"
 
 # original: "strschemas"
@@ -2498,7 +2518,8 @@ msgid "strgid"
 msgstr "Global ID"
 
 # Fulltext search
-msgid "strfulltext"
+# original: "strfulltext"
+msgid "Full Text Search"
 msgstr "Full Text Search"
 
 msgid "strftsconfig"

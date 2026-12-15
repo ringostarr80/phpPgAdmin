@@ -35,6 +35,25 @@ final class LayersTest
     }
 
     #[TestRule]
+    public function testDatabaseAndInfrastructureDoNotDependOnPresentation(): Rule
+    {
+        return PHPat::rule()
+            ->classes(
+                Selector::inNamespace('PhpPgAdmin\Database'),
+                Selector::inNamespace('PhpPgAdmin\Infrastructure'),
+            )
+            ->shouldNot()->dependOn()
+            ->classes(
+                Selector::classname('PhpPgAdmin\Website'),
+                Selector::inNamespace('PhpPgAdmin\Website'),
+                Selector::classname('PhpPgAdmin\WebsiteComponents'),
+                Selector::inNamespace('PhpPgAdmin\WebsiteComponents'),
+                Selector::inNamespace('PhpPgAdmin\Api'),
+            )
+            ->because('The pages and the API use the database access and the infrastructure, not the other way round.');
+    }
+
+    #[TestRule]
     public function testApiDoesNotDependOnWebsite(): Rule
     {
         return PHPat::rule()

@@ -19,7 +19,9 @@ abstract class TrailBuilder
 
         $iconUrl = match ($subject) {
             TrailSubject::Database => Config::getIcon('Database'),
+            TrailSubject::Function => Config::getIcon('Function'),
             TrailSubject::Role => Config::getIcon('Roles'),
+            TrailSubject::Schema => Config::getIcon('Schema'),
             TrailSubject::Server => Config::getIcon('Server'),
             TrailSubject::Tablespace => Config::getIcon('Tablespaces'),
         };
@@ -50,7 +52,9 @@ abstract class TrailBuilder
         $serverId = RequestParameter::getString('server') ?? '';
         $helpUrlParam = match ($subject) {
             TrailSubject::Database => 'pg.database',
+            TrailSubject::Function => 'pg.function',
             TrailSubject::Role => 'pg.role',
+            TrailSubject::Schema => 'pg.schema',
             TrailSubject::Server => 'pg.server',
             TrailSubject::Tablespace => 'pg.tablespace',
         };
@@ -71,7 +75,9 @@ abstract class TrailBuilder
 
         return match ($subject) {
             TrailSubject::Database => RequestParameter::getString('database') ?? '',
+            TrailSubject::Function => RequestParameter::getString('function') ?? '',
             TrailSubject::Role => RequestParameter::getString('rolename') ?? '',
+            TrailSubject::Schema => RequestParameter::getString('schema') ?? '',
             TrailSubject::Server => (string)Logins::serverSession($serverId, Config::getServers())?->Name,
             TrailSubject::Tablespace => RequestParameter::getString('tablespace') ?? '',
         };
@@ -95,7 +101,9 @@ abstract class TrailBuilder
     {
         return match ($subject) {
             TrailSubject::Database => _('Database'),
+            TrailSubject::Function => _('Function'),
             TrailSubject::Role => _('Role'),
+            TrailSubject::Schema => _('Schema'),
             TrailSubject::Server => _('Server'),
             TrailSubject::Tablespace => _('Tablespace'),
         };
@@ -112,10 +120,26 @@ abstract class TrailBuilder
                 'server' => $serverId,
                 'subject' => 'database',
             ]),
+            // Like the legacy Misc::getTrail(): redirect.php opens the function tab that was used last.
+            TrailSubject::Function => 'redirect.php?' . http_build_query([
+                'database' => RequestParameter::getString('database') ?? '',
+                'function' => RequestParameter::getString('function') ?? '',
+                'function_oid' => RequestParameter::getString('function_oid') ?? '',
+                'schema' => RequestParameter::getString('schema') ?? '',
+                'server' => $serverId,
+                'subject' => 'function',
+            ]),
             TrailSubject::Role => 'roles.php?' . http_build_query([
                 'action' => 'properties',
                 'rolename' => RequestParameter::getString('rolename') ?? '',
                 'server' => $serverId,
+            ]),
+            // Like the legacy Misc::getTrail(): redirect.php opens the schema tab that was used last.
+            TrailSubject::Schema => 'redirect.php?' . http_build_query([
+                'database' => RequestParameter::getString('database') ?? '',
+                'schema' => RequestParameter::getString('schema') ?? '',
+                'server' => $serverId,
+                'subject' => 'schema',
             ]),
             // Like the legacy Misc::getTrail(): redirect.php opens the server tab that was used last.
             TrailSubject::Server => 'redirect.php?' . http_build_query([

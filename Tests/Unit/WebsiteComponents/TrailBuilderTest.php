@@ -96,7 +96,10 @@ final class TrailBuilderTest extends TestCase
     {
         $_GET = [
             'database' => 'ppa_test_database',
+            'function' => 'ppa_test_function (integer)',
+            'function_oid' => '16384',
             'rolename' => 'ppa_test_role',
+            'schema' => 'ppa_test_schema',
             'server' => self::SERVER_ID,
             'tablespace' => 'ppa_test_tablespace',
         ];
@@ -132,6 +135,22 @@ final class TrailBuilderTest extends TestCase
             'redirect.php',
             ['database' => '', 'server' => '', 'subject' => 'database'],
         ];
+        yield 'function' => [
+            TrailSubject::Function,
+            'Function',
+            'Function',
+            'pg.function',
+            // Like the legacy Misc::getTrail(): redirect.php opens the function tab that was used last.
+            'redirect.php',
+            [
+                'database' => '',
+                'function' => '',
+                'function_oid' => '',
+                'schema' => '',
+                'server' => '',
+                'subject' => 'function',
+            ],
+        ];
         yield 'role' => [
             TrailSubject::Role,
             'Role',
@@ -139,6 +158,15 @@ final class TrailBuilderTest extends TestCase
             'pg.role',
             'roles.php',
             ['action' => 'properties', 'rolename' => '', 'server' => ''],
+        ];
+        yield 'schema' => [
+            TrailSubject::Schema,
+            'Schema',
+            'Schema',
+            'pg.schema',
+            // Like the legacy Misc::getTrail(): redirect.php opens the schema tab that was used last.
+            'redirect.php',
+            ['database' => '', 'schema' => '', 'server' => '', 'subject' => 'schema'],
         ];
         yield 'server' => [
             TrailSubject::Server,
@@ -168,7 +196,9 @@ final class TrailBuilderTest extends TestCase
     public static function subjectsOfTheRequest(): iterable
     {
         yield 'database' => [TrailSubject::Database, 'database', 'R&D database'];
+        yield 'function' => [TrailSubject::Function, 'function', 'R&amp;D (integer)'];
         yield 'role' => [TrailSubject::Role, 'rolename', 'R&amp;D role'];
+        yield 'schema' => [TrailSubject::Schema, 'schema', 'R&D schema'];
         yield 'tablespace' => [TrailSubject::Tablespace, 'tablespace', 'R&D tablespace'];
     }
 
@@ -184,10 +214,22 @@ final class TrailBuilderTest extends TestCase
             'redirect.php?database=ppa_test_database&server=127.0.0.1%3A5432%3Aallow&subject=database',
             'help.php?help=pg.database&server=127.0.0.1%3A5432%3Aallow',
         ];
+        yield 'function' => [
+            TrailSubject::Function,
+            'redirect.php?database=ppa_test_database&function=ppa_test_function+%28integer%29&function_oid=16384'
+                . '&schema=ppa_test_schema&server=127.0.0.1%3A5432%3Aallow&subject=function',
+            'help.php?help=pg.function&server=127.0.0.1%3A5432%3Aallow',
+        ];
         yield 'role' => [
             TrailSubject::Role,
             'roles.php?action=properties&rolename=ppa_test_role&server=127.0.0.1%3A5432%3Aallow',
             'help.php?help=pg.role&server=127.0.0.1%3A5432%3Aallow',
+        ];
+        yield 'schema' => [
+            TrailSubject::Schema,
+            'redirect.php?database=ppa_test_database&schema=ppa_test_schema&server=127.0.0.1%3A5432%3Aallow'
+                . '&subject=schema',
+            'help.php?help=pg.schema&server=127.0.0.1%3A5432%3Aallow',
         ];
         yield 'server' => [
             TrailSubject::Server,

@@ -1,5 +1,8 @@
 # The domain (src/DDD/) has no side effects. PHPat only checks the dependencies between classes, so these rules forbid
 # what reaches the outside world without a class: superglobals, programs, the file system, the log and HTTP.
+#
+# Only src/Database/ sends SQL to the server. The pages depend on PhpPgAdminConnection, which extends PDO, so PHPat
+# cannot keep them from calling query() on it. The rules for the methods of PDO, for PDO itself and for pg_*() do that.
 parameters:
     filesRootDir: %rootDir%/../../..
     disallowedSuperglobals:
@@ -131,6 +134,25 @@ parameters:
             message: 'the domain knows nothing of HTTP, the pages and PhpPgAdmin\Infrastructure do.'
             allowExceptIn:
                 - src/DDD/*
+        -
+            function:
+                - 'pg_*()'
+            message: 'PhpPgAdmin\Database sends the SQL, the rest of src/ calls the methods of PhpPgAdminConnection.'
+            allowIn:
+                - src/Database/*
+            allowExceptIn:
+                - src/*
+    disallowedMethodCalls:
+        -
+            method:
+                - 'PDO::exec()'
+                - 'PDO::prepare()'
+                - 'PDO::query()'
+            message: 'PhpPgAdmin\Database sends the SQL, the rest of src/ calls the methods of PhpPgAdminConnection.'
+            allowIn:
+                - src/Database/*
+            allowExceptIn:
+                - src/*
     disallowedClasses:
         -
             class:
@@ -145,3 +167,11 @@ parameters:
             message: 'the domain does not touch the file system, PhpPgAdmin\Infrastructure does.'
             allowExceptIn:
                 - src/DDD/*
+        -
+            class:
+                - 'PDO'
+            message: 'PhpPgAdmin\Database sends the SQL, the rest of src/ calls the methods of PhpPgAdminConnection.'
+            allowIn:
+                - src/Database/*
+            allowExceptIn:
+                - src/*

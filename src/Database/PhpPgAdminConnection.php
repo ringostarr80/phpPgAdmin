@@ -7,11 +7,12 @@ namespace PhpPgAdmin\Database;
 use PhpPgAdmin\Application\DTO\{
     Language as DTOLanguage,
     Role as DTORole,
+    Routine as DTORoutine,
     Tablespace as DTOTablespace,
 };
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
-use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Tablespace};
+use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
 use PhpPgAdmin\DDD\ValueObjects\Server\SslMode;
 use PhpPgAdmin\Enums\RevokeType;
 
@@ -292,6 +293,35 @@ final class PhpPgAdminConnection extends \PDO
         $escapedRolename = self::escapeIdentifier($rolename);
 
         $statement = "DROP ROLE \"{$escapedRolename}\"";
+
+        $this->exec($statement);
+    }
+
+    /**
+     * One statement drops all of them or none, also when they depend on each other.
+     *
+     * @param non-empty-array<Routine> $routines
+     * @param bool $cascade Also drops what depends on them, like the triggers that call a function.
+     */
+    public function dropRoutines(array $routines, bool $cascade = false): void
+    {
+        $names = array_map(
+            static function (Routine $routine): string {
+                $escapedSchema = self::escapeIdentifier($routine->Signature->Schema);
+                $escapedName = self::escapeIdentifier($routine->Signature->Name);
+
+                // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
+                return "\"{$escapedSchema}\".\"{$escapedName}\"({$routine->Signature->IdentityArguments})";
+            },
+            $routines,
+        );
+
+        // Unlike DROP FUNCTION, it drops procedures too.
+        $statement = 'DROP ROUTINE ' . implode(', ', $names);
+
+        if ($cascade) {
+            $statement .= ' CASCADE';
+        }
 
         $this->exec($statement);
     }
@@ -625,6 +655,24 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         return $result;
+    }
+
+    /**
+     * @return ?Routine Null for a routine that does not exist, and for an aggregate.
+     */
+    public function getRoutine(int $oid): ?Routine
+    {
+        return $this->selectRoutines('p.oid = :oid', ['oid' => $oid])[0] ?? null;
+    }
+
+    /**
+     * The functions, window functions and procedures of a schema, sorted by name. Aggregates have a page of their own.
+     *
+     * @return list<Routine>
+     */
+    public function getRoutines(string $schema): array
+    {
+        return $this->selectRoutines('n.nspname = :schema', ['schema' => $schema]);
     }
 
     /**
@@ -982,6 +1030,50 @@ final class PhpPgAdminConnection extends \PDO
         $sql .= "\"{$escapedRole}\" FROM \"{$escapedRolename}\" {$type->value}";
 
         $this->exec($sql);
+    }
+
+    /**
+     * @param literal-string $condition
+     * @param array<string, int|string> $sqlParams The values for the placeholders in the condition.
+     * @return list<Routine>
+     */
+    private function selectRoutines(string $condition, array $sqlParams): array
+    {
+        // A body in standard SQL (RETURN or BEGIN ATOMIC) leaves prosrc empty, so the whole statement takes its place.
+        $sql = "SELECT p.oid::bigint AS oid, n.nspname, p.proname, l.lanname, p.probin,
+                p.proisstrict, p.prosecdef, p.procost, p.prorows,
+                pg_catalog.oidvectortypes(p.proargtypes) AS argument_types,
+                pg_catalog.pg_get_function_arguments(p.oid) AS arguments,
+                pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+                pg_catalog.pg_get_function_result(p.oid) AS returns,
+                pg_catalog.pg_get_userbyid(p.proowner) AS owner,
+                pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
+                CASE p.prosrc
+                    WHEN '' THEN pg_catalog.pg_get_functiondef(p.oid)
+                    ELSE p.prosrc
+                END AS source,
+                CASE p.provolatile
+                    WHEN 'i' THEN 'IMMUTABLE'
+                    WHEN 's' THEN 'STABLE'
+                    ELSE 'VOLATILE'
+                END AS volatility
+            FROM pg_catalog.pg_proc p
+                JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+                JOIN pg_catalog.pg_language l ON l.oid = p.prolang
+            WHERE p.prokind <> 'a' AND {$condition}
+            ORDER BY p.proname, argument_types";
+        $statement = $this->prepare($sql);
+        $statement->execute($sqlParams);
+
+        $routines = [];
+
+        while ($row = $statement->fetch()) {
+            if (is_array($row)) {
+                $routines[] = DTORoutine::createFromDbArray($row);
+            }
+        }
+
+        return $routines;
     }
 
     private function setDatabaseComment(string $database, ?string $comment = null): void

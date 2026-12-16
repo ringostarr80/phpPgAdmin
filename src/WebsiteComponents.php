@@ -56,8 +56,7 @@ abstract class WebsiteComponents
             'server' => $serverId,
             'subject' => 'database',
         ];
-        // Id, label, icon, URL, help page and additional URL parameters. A list of literal arrays instead of a closure:
-        // PHPStan ignores the PHPDoc of closures, but infers the exact types of literal arrays.
+        // Id, label, icon, URL, help page and additional URL parameters.
         $tabs = [
             ['schemas', _('Schemas'), 'Schemas', 'schemas.php', 'pg.schema', []],
             ['sql', _('SQL'), 'SqlEditor', 'database.php', 'pg.sql', ['action' => 'sql', 'new' => '1']],
@@ -76,29 +75,7 @@ abstract class WebsiteComponents
 
         $tabs[] = ['export', _('Export'), 'Export', 'database.php', null, ['action' => 'export']];
 
-        $tabLinks = [];
-
-        foreach ($tabs as [$id, $label, $icon, $url, $help, $additionalUrlParams]) {
-            $tabLinks[] = [
-                'help' => is_null($help)
-                    ? null
-                    : [
-                        'url' => 'help.php',
-                        'url-params' => [
-                            'help' => $help,
-                            'server' => $serverId,
-                        ],
-                    ],
-                'icon' => $icon,
-                'id' => $id,
-                'label' => $label,
-                'url' => $url,
-                'url-params' => array_merge($urlParams, $additionalUrlParams),
-            ];
-        }
-
-        // Rounded down like the legacy Misc::printTabs().
-        return self::buildTabs($dom, $tabLinks, $activeTab, intdiv(100, count($tabLinks)) . '%');
+        return self::buildObjectTabs($dom, $serverId, $tabs, $activeTab, $urlParams);
     }
 
     public static function buildDatabasesTable(\DOMDocument $dom, ?ServerSession $serverSession): \DOMElement
@@ -962,6 +939,45 @@ abstract class WebsiteComponents
         }
 
         return $divTrail;
+    }
+
+    /**
+     * The tabs of the pages about one object of a server, such as a database.
+     *
+     * @param non-empty-list<array{string, string, string, string, ?string, array<string, string>}> $tabs
+     *        Id, label, icon, URL, help page and additional URL parameters.
+     * @param array<string, string> $urlParams The URL parameters that all tabs share.
+     */
+    private static function buildObjectTabs(
+        \DOMDocument $dom,
+        string $serverId,
+        array $tabs,
+        string $activeTab,
+        array $urlParams,
+    ): \DOMElement {
+        $tabLinks = [];
+
+        foreach ($tabs as [$id, $label, $icon, $url, $help, $additionalUrlParams]) {
+            $tabLinks[] = [
+                'help' => is_null($help)
+                    ? null
+                    : [
+                        'url' => 'help.php',
+                        'url-params' => [
+                            'help' => $help,
+                            'server' => $serverId,
+                        ],
+                    ],
+                'icon' => $icon,
+                'id' => $id,
+                'label' => $label,
+                'url' => $url,
+                'url-params' => array_merge($urlParams, $additionalUrlParams),
+            ];
+        }
+
+        // Rounded down like the legacy Misc::printTabs().
+        return self::buildTabs($dom, $tabLinks, $activeTab, intdiv(100, count($tabLinks)) . '%');
     }
 
     /**

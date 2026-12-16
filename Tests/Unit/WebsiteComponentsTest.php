@@ -16,6 +16,7 @@ use Tests\Support\{PageBody, TestEnvironment};
 final class WebsiteComponentsTest extends TestCase
 {
     private const DATABASE = 'my "db"';
+    private const SCHEMA = 'my "schema"';
     private const SERVER_ID = '127.0.0.1:5432:allow';
 
     /**
@@ -55,6 +56,26 @@ final class WebsiteComponentsTest extends TestCase
      * Only shown with show_advanced, as in the legacy Misc::getNavTabs('database').
      */
     private const ADVANCED_DATABASE_TABS = ['casts', 'languages'];
+
+    /**
+     * Label, icon, URL path, additional URL parameters and help page of the tabs, in the order of the legacy
+     * Misc::getNavTabs('schema').
+     */
+    private const SCHEMA_TABS = [
+        ['Tables', 'Tables', 'tables.php', [], 'pg.table'],
+        ['Views', 'Views', 'views.php', [], 'pg.view'],
+        ['Sequences', 'Sequences', 'sequences.php', [], 'pg.sequence'],
+        ['Functions', 'Functions', 'functions.php', [], 'pg.function'],
+        ['Full Text Search', 'Fts', 'fulltext.php', [], 'pg.fts'],
+        ['Domains', 'Domains', 'domains.php', [], 'pg.domain'],
+        ['Aggregates', 'Aggregates', 'aggregates.php', [], 'pg.aggregate'],
+        ['Types', 'Types', 'types.php', [], 'pg.type'],
+        ['Operators', 'Operators', 'operators.php', [], 'pg.operator'],
+        ['Op Classes', 'OperatorClasses', 'opclasses.php', [], 'pg.opclass'],
+        ['Conversions', 'Conversions', 'conversions.php', [], 'pg.conversion'],
+        ['Privileges', 'Privileges', 'privileges.php', [], 'pg.privilege'],
+        ['Export', 'Export', 'schemas.php', ['action' => 'export'], null],
+    ];
 
     public function testDatabaseTabsLabels(): void
     {
@@ -239,6 +260,119 @@ final class WebsiteComponentsTest extends TestCase
 
         self::assertCount(1, PageBody::query($table, './tbody'));
         self::assertSame([], PageBody::query($table, './tbody/tr'));
+    }
+
+    public function testSchemaTabs(): void
+    {
+        $tabs = [];
+
+        foreach (self::buildSchemaTabs(activeTab: 'functions', showAdvanced: true) as $tab) {
+            $link = self::firstElement($tab, 'a');
+            $icon = self::firstElement($link, 'img');
+
+            $tabs[] = [
+                'help' => array_map(
+                    static fn (\DOMElement $helpLink): array => self::parseUrl($helpLink->getAttribute('href')),
+                    self::elementsByClass($tab, 'a', 'help'),
+                ),
+                'icon' => $icon->getAttribute('src'),
+                'iconText' => $icon->getAttribute('alt'),
+                'label' => self::tabLabel($tab),
+                'url' => self::parseUrl($link->getAttribute('href')),
+            ];
+        }
+
+        $expectedTabs = [];
+
+        foreach (self::SCHEMA_TABS as [$label, $icon, $urlPath, $additionalUrlParams, $help]) {
+            $expectedTabs[] = [
+                'help' => is_null($help)
+                    ? []
+                    : [
+                        [
+                            'params' => ['help' => $help, 'server' => self::SERVER_ID],
+                            'path' => 'help.php',
+                        ],
+                    ],
+                'icon' => "images/themes/default/{$icon}.png",
+                'iconText' => $label,
+                'label' => $label,
+                'url' => [
+                    'params' => [
+                        ...$additionalUrlParams,
+                        'database' => self::DATABASE,
+                        'schema' => self::SCHEMA,
+                        'server' => self::SERVER_ID,
+                        'subject' => 'schema',
+                    ],
+                    'path' => $urlPath,
+                ],
+            ];
+        }
+
+        self::assertSame($expectedTabs, $tabs);
+    }
+
+    public function testSchemaTabsWithoutShowAdvancedHideTheAdvancedTabs(): void
+    {
+        self::assertSame(
+            [
+                'Tables',
+                'Views',
+                'Sequences',
+                'Functions',
+                'Full Text Search',
+                'Domains',
+                'Privileges',
+                'Export',
+            ],
+            array_map(
+                static fn (\DOMElement $tab): string => self::tabLabel($tab),
+                self::buildSchemaTabs(activeTab: 'functions', showAdvanced: false),
+            ),
+        );
+    }
+
+    /**
+     * The id of a tab shows only in the tab that it marks as the active one.
+     */
+    #[DataProvider('schemaTabIds')]
+    public function testSchemaTabsMarkOnlyTheActiveTab(string $activeTab, string $expectedLabel): void
+    {
+        $activeLabels = [];
+
+        foreach (self::buildSchemaTabs($activeTab, showAdvanced: true) as $tab) {
+            if ($tab->getAttribute('class') === 'tab active') {
+                $activeLabels[] = self::tabLabel($tab);
+            }
+        }
+
+        self::assertSame([$expectedLabel], $activeLabels);
+    }
+
+    public function testSchemaTabsShareTheWidth(): void
+    {
+        $allTabs = self::buildSchemaTabs(activeTab: 'functions', showAdvanced: true);
+        $basicTabs = self::buildSchemaTabs(activeTab: 'functions', showAdvanced: false);
+
+        // 100 / 13 tabs and 100 / 8 tabs, rounded down.
+        self::assertSame(['width: 7%'], array_values(array_unique(self::styles($allTabs))));
+        self::assertSame(['width: 12%'], array_values(array_unique(self::styles($basicTabs))));
+    }
+
+    public function testSchemaTabsRememberTheActiveTabAndKeepTheTabsOfOtherSections(): void
+    {
+        $_SESSION = [
+            'webdbLastTab' => [
+                'database' => 'processes',
+                'schema' => 'tables',
+            ],
+        ];
+
+        self::buildSchemaTabs(activeTab: 'functions', showAdvanced: true);
+
+        // redirect.php?subject=schema returns to the last tab, like after the legacy Misc::printTabs().
+        self::assertSame(['database' => 'processes', 'schema' => 'functions'], $_SESSION['webdbLastTab']);
     }
 
     /**
@@ -839,6 +973,31 @@ final class WebsiteComponentsTest extends TestCase
     }
 
     /**
+     * The ids are the ones that redirect.php gets from LastTabs, so they have to stay those of the legacy
+     * Misc::getNavTabs('schema').
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function schemaTabIds(): array
+    {
+        return [
+            'aggregates' => ['aggregates', 'Aggregates'],
+            'conversions' => ['conversions', 'Conversions'],
+            'domains' => ['domains', 'Domains'],
+            'export' => ['export', 'Export'],
+            'fulltext' => ['fulltext', 'Full Text Search'],
+            'functions' => ['functions', 'Functions'],
+            'opclasses' => ['opclasses', 'Op Classes'],
+            'operators' => ['operators', 'Operators'],
+            'privileges' => ['privileges', 'Privileges'],
+            'sequences' => ['sequences', 'Sequences'],
+            'tables' => ['tables', 'Tables'],
+            'types' => ['types', 'Types'],
+            'views' => ['views', 'Views'],
+        ];
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function serverTabs(): iterable
@@ -940,6 +1099,25 @@ final class WebsiteComponentsTest extends TestCase
 
         self::assertSame('table', $table->tagName);
         self::assertSame('tabs', $table->getAttribute('class'));
+
+        return self::elementsByClass($table, 'td', 'tab');
+    }
+
+    /**
+     * @return list<\DOMElement>
+     */
+    private static function buildSchemaTabs(string $activeTab, bool $showAdvanced): array
+    {
+        $dom = new \DOMDocument();
+        $table = WebsiteComponents::buildSchemaTabs(
+            dom: $dom,
+            serverId: self::SERVER_ID,
+            database: self::DATABASE,
+            schema: self::SCHEMA,
+            activeTab: $activeTab,
+            showAdvanced: $showAdvanced,
+        );
+        $dom->appendChild($table);
 
         return self::elementsByClass($table, 'td', 'tab');
     }

@@ -413,6 +413,54 @@ abstract class WebsiteComponents
     }
 
     /**
+     * The tabs of the pages about one schema, as in the legacy Misc::getNavTabs('schema').
+     *
+     * @param string $activeTab 'tables'|'views'|'sequences'|'functions'|'fulltext'|'domains'|'aggregates'|'types'|
+     *                          'operators'|'opclasses'|'conversions'|'privileges'|'export'
+     * @param ?bool $showAdvanced Whether to show the tabs from Aggregates to Conversions; show_advanced by default.
+     */
+    public static function buildSchemaTabs(
+        \DOMDocument $dom,
+        string $serverId,
+        string $database,
+        string $schema,
+        string $activeTab,
+        ?bool $showAdvanced = null,
+    ): \DOMElement {
+        // redirect.php?subject=schema opens the tab that was used last.
+        LastTabs::remember('schema', $activeTab);
+
+        $urlParams = [
+            'database' => $database,
+            'schema' => $schema,
+            'server' => $serverId,
+            'subject' => 'schema',
+        ];
+        // Id, label, icon, URL, help page and additional URL parameters.
+        $tabs = [
+            ['tables', _('Tables'), 'Tables', 'tables.php', 'pg.table', []],
+            ['views', _('Views'), 'Views', 'views.php', 'pg.view', []],
+            ['sequences', _('Sequences'), 'Sequences', 'sequences.php', 'pg.sequence', []],
+            ['functions', _('Functions'), 'Functions', 'functions.php', 'pg.function', []],
+            ['fulltext', _('Full Text Search'), 'Fts', 'fulltext.php', 'pg.fts', []],
+            ['domains', _('Domains'), 'Domains', 'domains.php', 'pg.domain', []],
+        ];
+
+        if ($showAdvanced ?? Config::showAdvanced()) {
+            $tabs[] = ['aggregates', _('Aggregates'), 'Aggregates', 'aggregates.php', 'pg.aggregate', []];
+            $tabs[] = ['types', _('Types'), 'Types', 'types.php', 'pg.type', []];
+            $tabs[] = ['operators', _('Operators'), 'Operators', 'operators.php', 'pg.operator', []];
+            $tabs[] = ['opclasses', _('Op Classes'), 'OperatorClasses', 'opclasses.php', 'pg.opclass', []];
+            $tabs[] = ['conversions', _('Conversions'), 'Conversions', 'conversions.php', 'pg.conversion', []];
+        }
+
+        $tabs[] = ['privileges', _('Privileges'), 'Privileges', 'privileges.php', 'pg.privilege', []];
+        $tabs[] = ['export', _('Export'), 'Export', 'schemas.php', null, ['action' => 'export']];
+
+        return self::buildObjectTabs($dom, $serverId, $tabs, $activeTab, $urlParams);
+    }
+
+    /**
      * Like the legacy Misc::getNavTabs('server'), which showed a login without the superuser attribute the tab of its
      * account in place of the one of the roles.
      *

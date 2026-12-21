@@ -149,6 +149,12 @@ test('Languages > the database crumb leads back to the languages tab', async ({ 
   await expect.poll(() => pathOf(detail)).toMatch(/^\/redirect\.php\?/);
   await expect(page).toHaveTitle('phpPgAdmin - Languages');
   await expect(languagesTable(detail).locator('tbody tr td')).toHaveText(['plpgsql', 'Yes', 'plpgsql_call_handler']);
+  // The links are the same as on languages.php itself, although redirect.php runs libraries/lib.inc.php first.
+  expect(searchParams(await detail.locator('table.tabs td.tab.active a').first().getAttribute('href'))).toEqual({
+    database: DATABASE,
+    server: runningServerId(),
+    subject: 'database',
+  });
 });
 
 test('Languages > the browser tree lists the languages of a database', async ({ page }) => {

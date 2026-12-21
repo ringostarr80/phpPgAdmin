@@ -27,6 +27,10 @@ abstract class Website
 
     public function __construct()
     {
+        // The pages build their URLs with http_build_query(), and the DOM escapes them. redirect.php shows some of them
+        // after libraries/lib.inc.php, which sets &amp; as the separator for the legacy pages, which write their HTML.
+        ini_set('arg_separator.output', '&');
+
         if (!($this instanceof Website\Exception)) {
             set_exception_handler([Website\Exception::class, 'handle']);
         }

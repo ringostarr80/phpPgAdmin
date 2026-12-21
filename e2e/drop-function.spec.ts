@@ -35,11 +35,34 @@ test('Drop Function > the function is dropped after the confirmation', async ({ 
   await expect(functionRow(detail, COUNT_TO.name)).toHaveCount(1);
 });
 
+test('Drop Function > a function is dropped from its properties', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+  await detail.getByRole('link', { name: ADD_NUMBERS.name, exact: true }).click();
+
+  await detail.locator('ul.navlink').getByRole('link', { name: 'Drop', exact: true }).click();
+  await expect(questions(detail)).toHaveText([`Are you sure you want to drop the function "${ADD_NUMBERS.name}"?`]);
+  await detail.getByRole('button', { name: 'Drop', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function dropped.');
+  await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(0);
+});
+
+test('Drop Function > a procedure is dropped like a function', async ({ page }) => {
+  const name = 'refresh (integer)';
+  const detail = await openFunctions(page, `CREATE PROCEDURE refresh(a integer) LANGUAGE sql AS 'SELECT 1'`);
+
+  await askToDrop(detail, name);
+  await detail.getByRole('button', { name: 'Drop', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function dropped.');
+  await expect(functionRow(detail, name)).toHaveCount(0);
+});
+
 test('Drop Function > Cancel leads back to the list without dropping the function', async ({ page }) => {
   const detail = await openFunctions(page, ADD_NUMBERS.sql);
 
   await askToDrop(detail, ADD_NUMBERS.name);
-  await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await detail.getByRole('link', { name: 'Cancel', exact: true }).click();
 
   await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
   await expect(detail.locator('p.message')).toHaveCount(0);
@@ -81,7 +104,8 @@ test('Drop Function > a function that a view needs stays without CASCADE', async
   await askToDrop(detail, ADD_NUMBERS.name);
   await detail.getByRole('button', { name: 'Drop', exact: true }).click();
 
-  await expect(detail.locator('p.message')).toHaveText('Function drop failed.');
+  // With the error of PostgreSQL, whose text is in the language of the server.
+  await expect(detail.locator('p.message')).toHaveText(/^Function drop failed\. - SQLSTATE\[2BP01\]: .*\bthree\b/s);
   await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
 });
 

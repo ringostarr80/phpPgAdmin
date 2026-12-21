@@ -16,6 +16,7 @@ const SERVER_PAGES = [
   'create_tablespace.php',
   'dbexport.php',
   'drop_db.php',
+  'drop_function.php',
   'drop_role.php',
   'drop_tablespace.php',
   'history.php',

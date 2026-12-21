@@ -21,6 +21,9 @@ const pagesByTitle: Record<string, Record<string, Record<string, string>>> = {
     'create_db.php': {},
     'drop_db.php': { database: DATABASE },
   },
+  Fonctions: {
+    'drop_function.php': { database: DATABASE, schema: 'public' },
+  },
   Historique: {
     'history.php': {},
     'history_clear.php': { database: DATABASE },

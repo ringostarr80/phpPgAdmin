@@ -53,11 +53,14 @@ final class RunningServer
 
     /**
      * A connection as the user of the tests, after logIn().
+     *
+     * @param ?string $database The default database of the server by default.
      */
-    public static function connection(): PhpPgAdminConnection
+    public static function connection(?string $database = null): PhpPgAdminConnection
     {
         $connection = PhpPgAdminConnection::createFromServerSession(
             Logins::serverSession(self::id(), Config::getServers()),
+            $database,
         );
         Assert::assertNotNull($connection);
 

@@ -17,6 +17,7 @@ use PhpPgAdmin\Website\{
     CreateTablespace,
     DbExport,
     DropDb,
+    DropFunction,
     DropRole,
     DropTablespace,
     Exception,
@@ -53,6 +54,7 @@ use Tests\Support\PageBody;
 #[CoversMethod(CreateRole::class, 'title')]
 #[CoversMethod(CreateTablespace::class, 'title')]
 #[CoversMethod(DropDb::class, 'title')]
+#[CoversMethod(DropFunction::class, 'title')]
 #[CoversMethod(DropRole::class, 'title')]
 #[CoversMethod(DropTablespace::class, 'title')]
 #[CoversMethod(Exception::class, 'belongsInTheDetailFrame')]
@@ -277,6 +279,7 @@ final class WebsiteTest extends TestCase
             CreateRole::class => 'Roles',
             CreateTablespace::class => 'Tablespaces',
             DropDb::class => 'Databases',
+            DropFunction::class => 'Functions',
             DropRole::class => 'Roles',
             DropTablespace::class => 'Tablespaces',
             History::class => 'History',
@@ -323,6 +326,7 @@ final class WebsiteTest extends TestCase
             CreateTablespace::class,
             DbExport::class,
             DropDb::class,
+            DropFunction::class,
             DropRole::class,
             DropTablespace::class,
             History::class,
@@ -381,6 +385,7 @@ final class WebsiteTest extends TestCase
             CreateRole::class,
             CreateTablespace::class,
             DropDb::class,
+            DropFunction::class,
             DropRole::class,
             DropTablespace::class,
             Intro::class,

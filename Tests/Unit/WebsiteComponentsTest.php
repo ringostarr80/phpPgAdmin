@@ -722,6 +722,24 @@ final class WebsiteComponentsTest extends TestCase
         );
     }
 
+    public function testTopBarLinksOfASchemaPagePassOnTheSchema(): void
+    {
+        $schemas = array_map(
+            static fn (array $link): mixed => $link['params']['schema'] ?? null,
+            self::topBarLinks(database: self::DATABASE, schema: self::SCHEMA),
+        );
+
+        self::assertSame(
+            [
+                'toplink_find' => self::SCHEMA,
+                'toplink_history' => self::SCHEMA,
+                'toplink_logout' => null,
+                'toplink_sql' => self::SCHEMA,
+            ],
+            $schemas,
+        );
+    }
+
     public function testTopBarLinksOfAServerPageOpenTheServer(): void
     {
         self::assertSame(
@@ -1234,7 +1252,7 @@ final class WebsiteComponentsTest extends TestCase
     /**
      * The top bar while one is logged in to the server of the request.
      */
-    private static function loggedInTopBar(?string $database = null): \DOMElement
+    private static function loggedInTopBar(?string $database = null, ?string $schema = null): \DOMElement
     {
         $_GET['server'] = self::TOP_BAR_SERVER_ID;
         $_SESSION['webdbLogin'] = [
@@ -1246,7 +1264,7 @@ final class WebsiteComponentsTest extends TestCase
         ];
 
         $dom = new \DOMDocument();
-        $topBar = WebsiteComponents::buildTopBar($dom, database: $database);
+        $topBar = WebsiteComponents::buildTopBar($dom, database: $database, schema: $schema);
         $dom->appendChild($topBar);
 
         return $topBar;
@@ -1257,9 +1275,9 @@ final class WebsiteComponentsTest extends TestCase
      *
      * @return array<string, array{'path': string, 'params': array<mixed>, 'target': string, 'window': string}>
      */
-    private static function topBarLinks(?string $database = null): array
+    private static function topBarLinks(?string $database = null, ?string $schema = null): array
     {
-        $lists = self::elementsByClass(self::loggedInTopBar($database), 'ul', 'toplink');
+        $lists = self::elementsByClass(self::loggedInTopBar($database, $schema), 'ul', 'toplink');
         self::assertCount(1, $lists);
 
         $links = [];

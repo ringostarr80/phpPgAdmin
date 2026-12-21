@@ -885,9 +885,13 @@ abstract class WebsiteComponents
 
     /**
      * @param ?string $database The database of the page, which the SQL, History and Find links lead to.
+     * @param ?string $schema The schema of the page, which these links pass on.
      */
-    public static function buildTopBar(\DOMDocument $dom, ?string $database = null): \DOMElement
-    {
+    public static function buildTopBar(
+        \DOMDocument $dom,
+        ?string $database = null,
+        ?string $schema = null,
+    ): \DOMElement {
         $divWrapper = $dom->createElement('div');
 
         if (!Config::extraSessionSecurity()) {
@@ -932,7 +936,7 @@ abstract class WebsiteComponents
             $tdTopbar->appendChild($fragment);
             $trTopbar->appendChild($tdTopbar);
 
-            $trTopbar->appendChild(self::buildTopBarLinks($dom, $serverSession, $database));
+            $trTopbar->appendChild(self::buildTopBarLinks($dom, $serverSession, $database, $schema));
         } else {
             $tdTopbar = $dom->createElement('td');
             $spanAppname = $dom->createElement('span', Website::APP_NAME);
@@ -1096,6 +1100,7 @@ abstract class WebsiteComponents
         \DOMDocument $dom,
         ServerSession $serverSession,
         ?string $database,
+        ?string $schema,
     ): \DOMElement {
         $tableCell = $dom->createElement('td');
         $tableCell->setAttribute('style', 'text-align: right;');
@@ -1111,6 +1116,10 @@ abstract class WebsiteComponents
 
         if (!is_null($database)) {
             $requestParams['database'] = $database;
+        }
+
+        if (!is_null($schema)) {
+            $requestParams['schema'] = $schema;
         }
 
         // The windows js/topbar.js opens the links in, named after the server like in the legacy Misc::printTopbar(),

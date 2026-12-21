@@ -4943,28 +4943,6 @@ class Postgres extends ADODB_base
         return $this->endTransaction();
     }
 
-    /**
-     * Drops a function.
-     * @param $function_oid The OID of the function to drop
-     * @param $cascade True to cascade drop, false to restrict
-     * @return 0 success
-     */
-    function dropFunction($function_oid, $cascade)
-    {
-        // Function comes in with $object as function OID
-        $fn = $this->getFunction($function_oid);
-        $f_schema = $this->schema;
-        $this->fieldClean($f_schema);
-        $this->fieldClean($fn->fields['proname']);
-
-        $sql = "DROP FUNCTION \"{$f_schema}\".\"{$fn->fields['proname']}\"({$fn->fields['proarguments']})";
-        if ($cascade) {
-            $sql .= " CASCADE";
-        }
-
-        return $this->execute($sql);
-    }
-
     // Type functions
 
     /**

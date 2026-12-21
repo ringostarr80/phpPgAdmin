@@ -6,6 +6,26 @@
      * $Id: functions.php,v 1.78 2008/01/08 22:50:29 xzilla Exp $
      */
 
+    require_once __DIR__ . DIRECTORY_SEPARATOR . 'autoload.php';
+
+// The checked functions of the list. drop_function.php asks whether to drop them. Before anything is sent, as
+// libraries/lib.inc.php does when PHP shows its notices.
+if (isset($_POST['action']) && $_POST['action'] === 'confirm_drop' && !empty($_POST['ma'])) {
+    $oids = array();
+
+    foreach ($_POST['ma'] as $checkedFunction) {
+        $oids[] = unserialize($checkedFunction, array('allowed_classes' => false))['function_oid'];
+    }
+
+    header('Location: drop_function.php?' . http_build_query(array(
+        'database' => $_POST['database'],
+        'function_oid' => $oids,
+        'schema' => $_POST['schema'],
+        'server' => $_POST['server'],
+    )));
+    exit;
+}
+
     // Include application functions
     include_once('./libraries/lib.inc.php');
 
@@ -358,7 +378,6 @@ function doProperties($msg = '')
         }
 
         $funcdata->fields['proretset'] = $data->phpBool($funcdata->fields['proretset']);
-        $func_full = $funcdata->fields['proname'] . "(" . $funcdata->fields['proarguments'] . ")";
         echo "<table style=\"width: 90%\">\n";
         echo "<tr><th class=\"data\">{$lang['strfunction']}</th>\n";
         echo "<th class=\"data\">{$lang['strarguments']}</th>\n";
@@ -455,13 +474,11 @@ function doProperties($msg = '')
         'drop' => array (
             'attr' => array (
                 'href' => array (
-                    'url' => 'functions.php',
+                    'url' => 'drop_function.php',
                     'urlvars' => array (
-                        'action' => 'confirm_drop',
                         'server' => $_REQUEST['server'],
                         'database' => $_REQUEST['database'],
                         'schema' => $_REQUEST['schema'],
-                        'function' => $func_full,
                         'function_oid' => $_REQUEST['function_oid']
                     )
                 )
@@ -471,81 +488,6 @@ function doProperties($msg = '')
     );
 
     $misc->printNavLinks($navlinks, 'functions-properties', get_defined_vars());
-}
-
-    /**
-     * Show confirmation of drop and perform actual drop
-     */
-function doDrop($confirm)
-{
-    global $data, $misc;
-    global $lang, $_reload_browser;
-
-    if (empty($_REQUEST['function']) && empty($_REQUEST['ma'])) {
-        doDefault($lang['strspecifyfunctiontodrop']);
-        exit();
-    }
-
-    if ($confirm) {
-        $misc->printTrail('schema');
-        $misc->printTitle($lang['strdrop'], 'pg.function.drop');
-
-        echo "<form action=\"functions.php\" method=\"post\">\n";
-
-        //If multi drop
-        if (isset($_REQUEST['ma'])) {
-            foreach ($_REQUEST['ma'] as $v) {
-                $a = safeUnserialize(htmlspecialchars_decode($v, ENT_QUOTES));
-                echo "<p>", sprintf($lang['strconfdropfunction'], $misc->printVal($a['function'])), "</p>\n";
-                echo '<input type="hidden" name="function[]" value="', htmlspecialchars($a['function']), "\" />\n";
-                echo "<input type=\"hidden\" name=\"function_oid[]\" value=\"", htmlspecialchars($a['function_oid']), "\" />\n";
-            }
-        } else {
-            echo "<p>", sprintf($lang['strconfdropfunction'], $misc->printVal($_REQUEST['function'])), "</p>\n";
-            echo "<input type=\"hidden\" name=\"function\" value=\"", htmlspecialchars($_REQUEST['function']), "\" />\n";
-            echo "<input type=\"hidden\" name=\"function_oid\" value=\"", htmlspecialchars($_REQUEST['function_oid']), "\" />\n";
-        }
-
-        echo "<input type=\"hidden\" name=\"action\" value=\"drop\" />\n";
-
-        echo $misc->form;
-        echo "<p><input type=\"checkbox\" id=\"cascade\" name=\"cascade\" /><label for=\"cascade\">{$lang['strcascade']}</label></p>\n";
-        echo "<input type=\"submit\" name=\"drop\" value=\"{$lang['strdrop']}\" />\n";
-        echo "<input type=\"submit\" name=\"cancel\" value=\"{$lang['strcancel']}\" />\n";
-        echo "</form>\n";
-    } else {
-        if (is_array($_POST['function_oid'])) {
-            $msg = '';
-            $status = $data->beginTransaction();
-            if ($status == 0) {
-                foreach ($_POST['function_oid'] as $k => $s) {
-                    $status = $data->dropFunction($s, isset($_POST['cascade']));
-                    if ($status == 0) {
-                        $msg .= sprintf('%s: %s<br />', htmlentities($_POST['function'][$k], ENT_QUOTES, 'UTF-8'), $lang['strfunctiondropped']);
-                    } else {
-                        $data->endTransaction();
-                        doDefault(sprintf('%s%s: %s<br />', $msg, htmlentities($_POST['function'][$k], ENT_QUOTES, 'UTF-8'), $lang['strfunctiondroppedbad']));
-                        return;
-                    }
-                }
-            }
-            if ($data->endTransaction() == 0) {
-                // Everything went fine, back to the Default page....
-                $_reload_browser = true;
-                doDefault($msg);
-            } else {
-                doDefault($lang['strfunctiondroppedbad']);
-            }
-        } else {
-            $status = $data->dropFunction($_POST['function_oid'], isset($_POST['cascade']));
-            if ($status == 0) {
-                $_reload_browser = true;
-                doDefault($lang['strfunctiondropped']);
-            } else {
-                doDefault($lang['strfunctiondroppedbad']);
-            }
-        }
-    }
 }
 
     /**
@@ -1001,10 +943,8 @@ function doDefault($msg = '')
             'content' => $lang['strdrop'],
             'attr' => array (
                 'href' => array (
-                    'url' => 'functions.php',
+                    'url' => 'drop_function.php',
                     'urlvars' => array (
-                        'action' => 'confirm_drop',
-                        'function' => field('proproto'),
                         'function_oid' => field('prooid')
                     )
                 )
@@ -1113,6 +1053,11 @@ if ($action == 'tree') {
     doTree();
 }
 
+// Requested by drop_function.php, as the browser tree still shows the functions that it dropped.
+if (PhpPgAdmin\Session::consumeBrowserReloadRequest()) {
+    $_reload_browser = true;
+}
+
     $misc->printHeader($lang['strfunctions']);
     $misc->printBody();
 
@@ -1127,15 +1072,8 @@ switch ($action) {
     case 'create':
         doCreate();
         break;
-    case 'drop':
-        if (isset($_POST['drop'])) {
-            doDrop(false);
-        } else {
-            doDefault();
-        }
-        break;
     case 'confirm_drop':
-        doDrop(true);
+        doDefault($lang['strspecifyfunctiontodrop']);
         break;
     case 'save_edit':
         if (isset($_POST['cancel'])) {
@@ -1151,7 +1089,8 @@ switch ($action) {
         doProperties();
         break;
     default:
-        doDefault();
+        // What drop_function.php says about the drop.
+        doDefault(nl2br(htmlspecialchars(isset($_REQUEST['message']) ? $_REQUEST['message'] : '')));
         break;
 }
 

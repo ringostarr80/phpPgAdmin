@@ -15,9 +15,11 @@ export const ADD_NUMBERS = {
 };
 export const COUNT_TO = {
   name: 'count_to (integer)',
+  // The definition starts with a line break, like most do.
   sql: `CREATE FUNCTION count_to(maximum integer) RETURNS SETOF integer
       LANGUAGE plpgsql ROWS 20
-      AS $$BEGIN
+      AS $$
+BEGIN
   -- counts
   RETURN QUERY SELECT generate_series(1, maximum);
 END$$;`,

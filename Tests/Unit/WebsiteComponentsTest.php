@@ -16,6 +16,7 @@ use Tests\Support\{PageBody, TestEnvironment};
 final class WebsiteComponentsTest extends TestCase
 {
     private const DATABASE = 'my "db"';
+    private const FUNCTION_SIGNATURE = 'my "function" (integer)';
     private const SCHEMA = 'my "schema"';
     private const SERVER_ID = '127.0.0.1:5432:allow';
 
@@ -260,6 +261,81 @@ final class WebsiteComponentsTest extends TestCase
 
         self::assertCount(1, PageBody::query($table, './tbody'));
         self::assertSame([], PageBody::query($table, './tbody/tr'));
+    }
+
+    public function testFunctionTabs(): void
+    {
+        $tabs = [];
+
+        foreach (self::buildFunctionTabs(activeTab: 'definition') as $tab) {
+            $link = self::firstElement($tab, 'a');
+            $icon = self::firstElement($link, 'img');
+
+            $tabs[] = [
+                'class' => $tab->getAttribute('class'),
+                'helpLinks' => count(self::elementsByClass($tab, 'a', 'help')),
+                'icon' => $icon->getAttribute('src'),
+                'iconText' => $icon->getAttribute('alt'),
+                'label' => self::tabLabel($tab),
+                'style' => $tab->getAttribute('style'),
+                'url' => self::parseUrl($link->getAttribute('href')),
+            ];
+        }
+
+        $functionParams = [
+            'database' => self::DATABASE,
+            'function' => self::FUNCTION_SIGNATURE,
+            'function_oid' => '16384',
+            'schema' => self::SCHEMA,
+            'server' => self::SERVER_ID,
+            'subject' => 'function',
+        ];
+
+        // Like the legacy Misc::getNavTabs('function'), without help pages.
+        self::assertSame(
+            [
+                [
+                    'class' => 'tab active',
+                    'helpLinks' => 0,
+                    'icon' => 'images/themes/default/Definition.png',
+                    'iconText' => 'Definition',
+                    'label' => 'Definition',
+                    'style' => 'width: 50%',
+                    'url' => [
+                        'params' => ['action' => 'properties', ...$functionParams],
+                        'path' => 'functions.php',
+                    ],
+                ],
+                [
+                    'class' => 'tab',
+                    'helpLinks' => 0,
+                    'icon' => 'images/themes/default/Privileges.png',
+                    'iconText' => 'Privileges',
+                    'label' => 'Privileges',
+                    'style' => 'width: 50%',
+                    'url' => [
+                        'params' => $functionParams,
+                        'path' => 'privileges.php',
+                    ],
+                ],
+            ],
+            $tabs,
+        );
+    }
+
+    public function testFunctionTabsRememberTheActiveTabAndKeepTheTabsOfOtherSections(): void
+    {
+        $_SESSION = [
+            'webdbLastTab' => [
+                'function' => 'privileges',
+                'schema' => 'functions',
+            ],
+        ];
+
+        self::buildFunctionTabs(activeTab: 'definition');
+
+        // redirect.php?subject=function returns to the last tab, like after the legacy Misc::printTabs().
+        self::assertSame(['function' => 'definition', 'schema' => 'functions'], $_SESSION['webdbLastTab']);
     }
 
     public function testSchemaTabs(): void
@@ -1097,6 +1173,29 @@ final class WebsiteComponentsTest extends TestCase
             database: self::DATABASE,
             activeTab: $activeTab,
             showAdvanced: $showAdvanced,
+        );
+        $dom->appendChild($table);
+
+        self::assertSame('table', $table->tagName);
+        self::assertSame('tabs', $table->getAttribute('class'));
+
+        return self::elementsByClass($table, 'td', 'tab');
+    }
+
+    /**
+     * @return list<\DOMElement>
+     */
+    private static function buildFunctionTabs(string $activeTab): array
+    {
+        $dom = new \DOMDocument();
+        $table = WebsiteComponents::buildFunctionTabs(
+            dom: $dom,
+            serverId: self::SERVER_ID,
+            database: self::DATABASE,
+            schema: self::SCHEMA,
+            function: self::FUNCTION_SIGNATURE,
+            functionOid: '16384',
+            activeTab: $activeTab,
         );
         $dom->appendChild($table);
 

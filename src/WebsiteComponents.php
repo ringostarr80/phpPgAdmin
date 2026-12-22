@@ -237,6 +237,41 @@ abstract class WebsiteComponents
     }
 
     /**
+     * The tabs of the pages about one function, as in the legacy Misc::getNavTabs('function').
+     *
+     * @param string $function The name of the function with the types of its arguments, which the trail shows.
+     * @param string $activeTab 'definition'|'privileges'
+     */
+    public static function buildFunctionTabs(
+        \DOMDocument $dom,
+        string $serverId,
+        string $database,
+        string $schema,
+        string $function,
+        string $functionOid,
+        string $activeTab,
+    ): \DOMElement {
+        // redirect.php?subject=function opens the tab that was used last.
+        LastTabs::remember('function', $activeTab);
+
+        $urlParams = [
+            'database' => $database,
+            'function' => $function,
+            'function_oid' => $functionOid,
+            'schema' => $schema,
+            'server' => $serverId,
+            'subject' => 'function',
+        ];
+        // Id, label, icon, URL, help page and additional URL parameters.
+        $tabs = [
+            ['definition', _('Definition'), 'Definition', 'functions.php', null, ['action' => 'properties']],
+            ['privileges', _('Privileges'), 'Privileges', 'privileges.php', null, []],
+        ];
+
+        return self::buildObjectTabs($dom, $serverId, $tabs, $activeTab, $urlParams);
+    }
+
+    /**
      * @param array<string, string|int|float> $urlParams
      */
     public static function buildHelpLink(\DOMDocument $dom, string $url, ?array $urlParams = null): \DOMElement

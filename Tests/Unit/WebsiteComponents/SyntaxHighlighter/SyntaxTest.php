@@ -49,7 +49,7 @@ final class SyntaxTest extends TestCase
     }
 
     /**
-     * The names of the legacy Postgres::$langmap, and plpython3u.
+     * The names that the legacy highlighter knew, and plpython3u.
      *
      * @return iterable<string, array{string, Syntax}>
      */

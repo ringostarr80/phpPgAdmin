@@ -8,7 +8,7 @@ use PhpPgAdmin\WebsiteComponents\SyntaxHighlighter\Syntax;
 
 /**
  * Marks the comments, the literals and the keywords in the code of a function with the classes comment, literal and
- * keyword, which the themes style. Takes the place of the legacy libraries/highlight.php.
+ * keyword, which the themes style.
  */
 final class SyntaxHighlighter
 {

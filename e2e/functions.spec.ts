@@ -29,11 +29,16 @@ function signatureCells(frame: Frame, functionName: string) {
     .locator('td');
 }
 
+/** The properties of a function show the tabs of the function, with the one of its definition active. */
+async function expectProperties(detail: Frame): Promise<void> {
+  await expect(detail.locator('table.tabs td.active span.label')).toHaveText(['Definition']);
+}
+
 async function expectPropertiesOfAddNumbers(detail: Frame): Promise<void> {
-  await expect(detail.getByRole('heading', { name: 'Properties' })).toHaveCount(1);
+  await expectProperties(detail);
   await expect(signatureCells(detail, 'add_numbers')).toHaveText([
     'add_numbers',
-    '"a" integer, "b" integer',
+    'a integer, b integer',
     'integer',
     'sql',
   ]);
@@ -173,14 +178,15 @@ test('Functions > the properties highlight the definition and number its lines',
   await detail.getByRole('link', { name: COUNT_TO.name, exact: true }).click();
 
   const definition = detail.locator('pre').filter({ hasText: 'generate_series' });
-  // The text as it is, while toHaveText() would ignore how the lines break and indent.
+  // The text as it is, while toHaveText() would ignore how the lines break and indent. With the line break that it
+  // starts with, so that each line is beside its number.
   await expect(definition).toHaveJSProperty(
     'textContent',
-    'BEGIN\n  -- counts\n  RETURN QUERY SELECT generate_series(1, maximum);\nEND',
+    '\nBEGIN\n  -- counts\n  RETURN QUERY SELECT generate_series(1, maximum);\nEND',
   );
   await expect(definition.locator('span.keyword')).toHaveText(['BEGIN', 'RETURN', 'SELECT', 'END']);
   await expect(definition.locator('span.comment')).toHaveText(['-- counts']);
-  await expect(detail.locator('pre').filter({ hasText: /^1\s+2\s+3\s+4\s*$/ })).toHaveCount(1);
+  await expect(detail.locator('pre').filter({ hasText: /^1\s/ })).toHaveJSProperty('textContent', '1\n2\n3\n4\n5');
 });
 
 // Functions that PostgreSQL finds in a library or in itself, so they have no definition.
@@ -206,9 +212,20 @@ for (const { cells, language, sql, title } of [
     const headings = detail.locator('tr').filter({ has: detail.getByText('Link Symbol', { exact: true }) });
     await expect(headings.locator('th')).toHaveText(title);
     await expect(headings.locator('xpath=following-sibling::tr[1]').locator('td')).toHaveText(cells);
-    await expect(detail.getByText('Definition', { exact: true })).toHaveCount(0);
+    await expect(detail.locator('th').filter({ hasText: /^Definition$/ })).toHaveCount(0);
   });
 }
+
+test('Functions > the tabs of the properties lead to the privileges of the function', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+  await detail.getByRole('link', { name: ADD_NUMBERS.name, exact: true }).click();
+  await expect(detail.locator('table.tabs span.label')).toHaveText(['Definition', 'Privileges']);
+
+  await detail.locator('table.tabs').getByRole('link', { name: 'Privileges' }).click();
+
+  await expect(detail.getByRole('heading', { name: 'Privileges' })).toHaveCount(1);
+  await expect(crumbLabels(detail).last()).toHaveText(ADD_NUMBERS.name);
+});
 
 test('Functions > the privileges of a function lead to its properties', async ({ page }) => {
   const detail = await openFunctions(page, ADD_NUMBERS.sql);
@@ -240,7 +257,7 @@ test('Functions > a trigger leads to the properties of its function', async ({ p
 
   await detail.getByRole('link', { name: 'check_number ()', exact: true }).click();
 
-  await expect(detail.getByRole('heading', { name: 'Properties' })).toHaveCount(1);
+  await expectProperties(detail);
   await expect(signatureCells(detail, 'check_number')).toHaveText(['check_number', '', 'trigger', 'plpgsql']);
 });
 

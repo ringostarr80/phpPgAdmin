@@ -8,8 +8,8 @@
 
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'autoload.php';
 
-// The list of the functions and the Functions node of the browser tree come from src/. Creating and altering a function
-// and its properties are still the legacy code below.
+// The list of the functions, their properties and the Functions node of the browser tree come from src/. Creating and
+// altering a function are still the legacy code below.
 $requestedAction = PhpPgAdmin\Infrastructure\Http\RequestParameter::getString('action') ?? '';
 
 if ($requestedAction === 'tree') {
@@ -18,12 +18,17 @@ if ($requestedAction === 'tree') {
     exit;
 }
 
-if (!in_array($requestedAction, array('create', 'save_create', 'edit', 'save_edit', 'properties'), true)) {
+if ($requestedAction === 'properties') {
+    echo (new PhpPgAdmin\Website\FunctionProperties())->buildHtmlString();
+    exit;
+}
+
+if (!in_array($requestedAction, array('create', 'save_create', 'edit', 'save_edit'), true)) {
     echo (new PhpPgAdmin\Website\Functions())->buildHtmlString();
     exit;
 }
 
-// Holds what the legacy code writes, so that redirectToList() can still lead to the list. Before
+// Holds what the legacy code writes, so that redirectToPage() can still lead to the pages from src/. Before
 // libraries/lib.inc.php, which writes its notices when PHP shows them.
 ob_start();
 
@@ -40,7 +45,7 @@ if (!isset($msg)) {
      */
 function doSaveEdit()
 {
-    global $data, $lang, $misc, $_reload_browser;
+    global $data, $lang, $misc;
 
     $fnlang = strtolower($_POST['original_lang']);
 
@@ -80,10 +85,10 @@ function doSaveEdit()
         if (!empty($_POST['formFuncSchema']) && ($_POST['formFuncSchema'] != $_POST['original_schema'])) {
             // Jump them to the new function schema
             $misc->setCurrentSchema($_POST['formFuncSchema']);
-            // Force a browser reload
-            $_reload_browser = true;
+            // Force a browser reload, which the properties do after the redirect.
+            PhpPgAdmin\Session::requestBrowserReload();
         }
-        doProperties($lang['strfunctionupdated']);
+        redirectToProperties($lang['strfunctionupdated']);
     } else {
         doEdit($lang['strfunctionupdatedbad']);
     }
@@ -312,183 +317,6 @@ function doEdit($msg = '')
     } else {
         echo "<p>{$lang['strnodata']}</p>\n";
     }
-}
-
-    /**
-     * Show read only properties of a function
-     */
-function doProperties($msg = '')
-{
-    global $data, $misc;
-    global $lang;
-
-    $misc->printTrail('function');
-    $misc->printTitle($lang['strproperties'], 'pg.function');
-    $misc->printMsg($msg);
-
-    $funcdata = $data->getFunction($_REQUEST['function_oid']);
-
-    if ($funcdata->recordCount() > 0) {
-        // Deal with named parameters
-        if ($data->hasNamedParams()) {
-            if (isset($funcdata->fields['proallarguments'])) {
-                $args_arr = $data->phpArray($funcdata->fields['proallarguments']);
-            } else {
-                $args_arr = explode(', ', $funcdata->fields['proarguments']);
-            }
-            $names_arr = $data->phpArray($funcdata->fields['proargnames']);
-            $modes_arr = $data->phpArray($funcdata->fields['proargmodes']);
-            $args = '';
-            $i = 0;
-            for ($i = 0; $i < sizeof($args_arr); $i++) {
-                if ($i != 0) {
-                    $args .= ', ';
-                }
-                if (isset($modes_arr[$i])) {
-                    switch ($modes_arr[$i]) {
-                        case 'i':
-                                $args .= " IN ";
-                            break;
-                        case 'o':
-                                $args .= " OUT ";
-                            break;
-                        case 'b':
-                                $args .= " INOUT ";
-                            break;
-                        case 'v':
-                                $args .= " VARIADIC ";
-                            break;
-                        case 't':
-                                $args .= " TABLE ";
-                            break;
-                    }
-                }
-                if (isset($names_arr[$i]) && $names_arr[$i] != '') {
-                    $names_arr[$i] = $data->fieldClean($names_arr[$i]);
-                    $args .= '"' . $names_arr[$i] . '" ';
-                }
-                $args .= $args_arr[$i];
-            }
-        } else {
-            $args = $funcdata->fields['proarguments'];
-        }
-
-        // Show comment if any
-        if ($funcdata->fields['procomment'] !== null) {
-            echo "<p class=\"comment\">", $misc->printVal($funcdata->fields['procomment']), "</p>\n";
-        }
-
-        $funcdata->fields['proretset'] = $data->phpBool($funcdata->fields['proretset']);
-        echo "<table style=\"width: 90%\">\n";
-        echo "<tr><th class=\"data\">{$lang['strfunction']}</th>\n";
-        echo "<th class=\"data\">{$lang['strarguments']}</th>\n";
-        echo "<th class=\"data\">{$lang['strreturns']}</th>\n";
-        echo "<th class=\"data\">{$lang['strproglanguage']}</th></tr>\n";
-        echo "<tr><td class=\"data1\">", $misc->printVal($funcdata->fields['proname']), "</td>\n";
-        echo "<td class=\"data1\">", $misc->printVal($args), "</td>\n";
-        echo "<td class=\"data1\">";
-        if ($funcdata->fields['proretset']) {
-            echo "setof ";
-        }
-        echo $misc->printVal($funcdata->fields['proresult']), "</td>\n";
-        echo "<td class=\"data1\">", $misc->printVal($funcdata->fields['prolanguage']), "</td></tr>\n";
-
-        $fnlang = strtolower($funcdata->fields['prolanguage']);
-        if ($fnlang == 'c') {
-            echo "<tr><th class=\"data\" colspan=\"2\">{$lang['strobjectfile']}</th>\n";
-            echo "<th class=\"data\" colspan=\"2\">{$lang['strlinksymbol']}</th></tr>\n";
-            echo "<tr><td class=\"data1\" colspan=\"2\">", $misc->printVal($funcdata->fields['probin']), "</td>\n";
-            echo "<td class=\"data1\" colspan=\"2\">", $misc->printVal($funcdata->fields['prosrc']), "</td></tr>\n";
-        } elseif ($fnlang == 'internal') {
-            echo "<tr><th class=\"data\" colspan=\"4\">{$lang['strlinksymbol']}</th></tr>\n";
-            echo "<tr><td class=\"data1\" colspan=\"4\">", $misc->printVal($funcdata->fields['prosrc']), "</td></tr>\n";
-        } else {
-            include_once('./libraries/highlight.php');
-            echo "<tr><th class=\"data\" colspan=\"4\">{$lang['strdefinition']}</th></tr>\n";
-            // Check to see if we have syntax highlighting for this language
-            if (isset($data->langmap[$funcdata->fields['prolanguage']])) {
-                $temp = syntax_highlight(htmlspecialchars($funcdata->fields['prosrc']), $data->langmap[$funcdata->fields['prolanguage']]);
-                $tag = 'prenoescape';
-            } else {
-                $temp = $funcdata->fields['prosrc'];
-                $tag = 'pre';
-            }
-            echo "<tr><td class=\"data1\" colspan=\"4\">", $misc->printVal($temp, $tag, array('lineno' => true, 'class' => 'data1')), "</td></tr>\n";
-        }
-
-        // Display function cost options
-        if ($data->hasFunctionCosting()) {
-            echo "<tr><th class=\"data required\" colspan=\"4\">{$lang['strfunctioncosting']}</th></tr>\n";
-            echo "<td class=\"data1\" colspan=\"2\">{$lang['strexecutioncost']}: ", $misc->printVal($funcdata->fields['procost']), " </td>";
-            echo "<td class=\"data1\" colspan=\"2\">{$lang['strresultrows']}: ", $misc->printVal($funcdata->fields['prorows']), " </td>";
-        }
-
-        // Show flags
-        if (is_array($data->funcprops) && sizeof($data->funcprops) > 0) {
-            // Fetch an array of the function properties
-            $funcprops = $data->getFunctionProperties($funcdata->fields);
-            echo "<tr><th class=\"data\" colspan=\"4\">{$lang['strproperties']}</th></tr>\n";
-            echo "<tr><td class=\"data1\" colspan=\"4\">\n";
-            foreach ($funcprops as $v) {
-                echo $misc->printVal($v), "<br />\n";
-            }
-            echo "</td></tr>\n";
-        }
-
-        echo "<tr><td class=\"data1\" colspan=\"5\">{$lang['strowner']}: ", htmlspecialchars($funcdata->fields['proowner']),"\n";
-        echo "</td></tr>\n";
-        echo "</table>\n";
-    } else {
-        echo "<p>{$lang['strnodata']}</p>\n";
-    }
-
-    $navlinks = array(
-        'showall' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema'],
-                    )
-                )
-            ),
-            'content' => $lang['strshowallfunctions']
-        ),
-        'alter' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'action' => 'edit',
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema'],
-                        'function' => $_REQUEST['function'],
-                        'function_oid' => $_REQUEST['function_oid']
-                    )
-                )
-            ),
-            'content' => $lang['stralter']
-        ),
-        'drop' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'drop_function.php',
-                    'urlvars' => array (
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema'],
-                        'function_oid' => $_REQUEST['function_oid']
-                    )
-                )
-            ),
-            'content' => $lang['strdrop']
-        )
-    );
-
-    $misc->printNavLinks($navlinks, 'functions-properties', get_defined_vars());
 }
 
     /**
@@ -880,8 +708,19 @@ function buildJSData()
 }
 
     /**
-     * Leads to the list of the functions, which comes from src/ (see the top of this file). Drops what this page has
+     * Leads to a page of functions.php that comes from src/ (see the top of this file). Drops what this page has
      * written so far, which the output buffer holds.
+     */
+function redirectToPage($params)
+{
+    ob_end_clean();
+    // With its own separator, as libraries/lib.inc.php sets &amp; for the URLs in the HTML.
+    header('Location: functions.php?' . http_build_query($params, '', '&'));
+    exit;
+}
+
+    /**
+     * Leads to the list of the functions.
      */
 function redirectToList($msg = '')
 {
@@ -896,10 +735,25 @@ function redirectToList($msg = '')
         $params['message'] = $msg;
     }
 
-    ob_end_clean();
-    // With its own separator, as libraries/lib.inc.php sets &amp; for the URLs in the HTML.
-    header('Location: functions.php?' . http_build_query($params, '', '&'));
-    exit;
+    redirectToPage($params);
+}
+
+    /**
+     * Leads to the properties of the function that was altered.
+     */
+function redirectToProperties($msg)
+{
+    redirectToPage(array(
+        'action' => 'properties',
+        'database' => $_REQUEST['database'],
+        'function' => $_POST['function'],
+        'function_oid' => $_POST['function_oid'],
+        'message' => $msg,
+        // The new one, if the function moved to another schema (see doSaveEdit()).
+        'schema' => $_REQUEST['schema'],
+        'server' => $_REQUEST['server'],
+        'subject' => 'function',
+    ));
 }
 
     $misc->printHeader($lang['strfunctions']);
@@ -925,9 +779,6 @@ switch ($action) {
         break;
     case 'edit':
         doEdit();
-        break;
-    case 'properties':
-        doProperties();
         break;
 }
 

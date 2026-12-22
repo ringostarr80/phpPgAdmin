@@ -6,7 +6,7 @@ namespace PhpPgAdmin\WebsiteComponents\SyntaxHighlighter;
 
 /**
  * The syntax of a programming language of PostgreSQL, as far as SyntaxHighlighter marks it: the comments, the literals
- * and the keywords. The keywords are those of the legacy libraries/highlight.php.
+ * and the keywords. The keywords are those of the legacy highlighter.
  */
 enum Syntax
 {
@@ -156,8 +156,8 @@ enum Syntax
         REGEX;
 
     /**
-     * The syntax of a programming language, null for one that it does not know. These are the names of the legacy
-     * Postgres::$langmap, and plpython3u.
+     * The syntax of a programming language, null for one that it does not know. These are the names that the legacy
+     * highlighter knew, and plpython3u.
      */
     public static function ofProgrammingLanguage(string $language): ?self
     {

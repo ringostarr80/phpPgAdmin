@@ -75,33 +75,6 @@ class Postgres extends ADODB_base
     var $id = 'oid';
     // Supported join operations for use with view wizard
     var $joinOps = array('INNER JOIN' => 'INNER JOIN', 'LEFT JOIN' => 'LEFT JOIN', 'RIGHT JOIN' => 'RIGHT JOIN', 'FULL JOIN' => 'FULL JOIN');
-    // Map of internal language name to syntax highlighting name
-    var $langmap = array(
-        'sql' => 'SQL',
-        'plpgsql' => 'SQL',
-        'php' => 'PHP',
-        'phpu' => 'PHP',
-        'plphp' => 'PHP',
-        'plphpu' => 'PHP',
-        'perl' => 'Perl',
-        'perlu' => 'Perl',
-        'plperl' => 'Perl',
-        'plperlu' => 'Perl',
-        'java' => 'Java',
-        'javau' => 'Java',
-        'pljava' => 'Java',
-        'pljavau' => 'Java',
-        'plj' => 'Java',
-        'plju' => 'Java',
-        'python' => 'Python',
-        'pythonu' => 'Python',
-        'plpython' => 'Python',
-        'plpythonu' => 'Python',
-        'ruby' => 'Ruby',
-        'rubyu' => 'Ruby',
-        'plruby' => 'Ruby',
-        'plrubyu' => 'Ruby'
-    );
     // Predefined size types
     var $predefined_size_types = array('abstime','aclitem','bigserial','boolean','bytea','cid','cidr','circle','date','float4','float8','gtsvector','inet','int2','int4','int8','macaddr','money','oid','path','polygon','refcursor','regclass','regoper','regoperator','regproc','regprocedure','regtype','reltime','serial','smgr','text','tid','tinterval','tsquery','tsvector','varbit','void','xid');
     // List of all legal privileges that can be applied to different types

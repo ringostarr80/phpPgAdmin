@@ -56,10 +56,10 @@ test('Functions > lists the functions of the schema', async ({ page }) => {
     'Comment',
     'Actions on multiple lines',
   ]);
-  // Sorted by their names. The first cell holds the checkbox.
+  // Sorted by their names. The first cell holds the checkbox. The returned type as PostgreSQL writes it.
   await expect(detail.locator('#multi_form tr:is(.data1, .data2) > td')).toHaveText([
     ...['', ADD_NUMBERS.name, 'integer', testUsername(), 'sql', 'Alter', 'Drop', 'Privileges', 'Adds <two> numbers'],
-    ...['', COUNT_TO.name, 'setof integer', testUsername(), 'plpgsql', 'Alter', 'Drop', 'Privileges', ''],
+    ...['', COUNT_TO.name, 'SETOF integer', testUsername(), 'plpgsql', 'Alter', 'Drop', 'Privileges', ''],
   ]);
 });
 
@@ -123,6 +123,17 @@ test('Functions > the schema crumb leads back to the functions tab', async ({ pa
   await expect.poll(() => pathOf(detail)).toMatch(/^\/redirect\.php\?/);
   await expect(detail.locator('table.tabs td.tab.active span.label')).toHaveText(['Functions']);
   await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
+  // The links are the same as on functions.php itself, although redirect.php runs libraries/lib.inc.php first.
+  const link = detail.getByRole('link', { name: ADD_NUMBERS.name, exact: true });
+  expect(searchParams(await link.getAttribute('href'))).toEqual({
+    action: 'properties',
+    database: DATABASE,
+    function: ADD_NUMBERS.name,
+    function_oid: expect.stringMatching(/^\d+$/),
+    schema: SCHEMA,
+    server: runningServerId(),
+    subject: 'function',
+  });
 });
 
 test('Functions > a function in the list leads to its properties and back', async ({ page }) => {

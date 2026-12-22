@@ -56,6 +56,7 @@ final class DropFunctionTest extends TestCase
         self::assertSame(['Are you sure you want to drop the function "R&D <1> (integer)"?'], self::questions($form));
         self::assertSame(
             [
+                ['action', 'drop'],
                 ['function_oid[]', $oid],
                 ['database', self::DATABASE],
                 ['schema', self::schema()],
@@ -83,9 +84,9 @@ final class DropFunctionTest extends TestCase
         );
         self::assertSame(
             [['function_oid[]', $two], ['function_oid[]', $one]],
-            array_slice(PageBody::hiddenFields($form), 0, 2),
+            array_slice(PageBody::hiddenFields($form), 1, 2),
         );
-        self::assertCount(5, PageBody::hiddenFields($form));
+        self::assertCount(6, PageBody::hiddenFields($form));
     }
 
     public function testTheFormOffersToDropWhatDependsOnTheFunction(): void
@@ -116,7 +117,7 @@ final class DropFunctionTest extends TestCase
         $submits = PageBody::query($form, './/input[@type="submit"]');
 
         self::assertCount(1, $submits);
-        self::assertSame('action', $submits[0]->getAttribute('name'));
+        self::assertFalse($submits[0]->hasAttribute('name'));
         self::assertSame('Drop', $submits[0]->getAttribute('value'));
 
         $cancel = PageBody::onlyElement($form, 'a');
@@ -158,6 +159,45 @@ final class DropFunctionTest extends TestCase
         $this->expectExceptionMessage("Missing required parameter: {$parameter}");
 
         PageBody::of(DropFunction::class);
+    }
+
+    public function testTheFunctionsCheckedInTheListAreAskedAboutBeforeTheyAreDropped(): void
+    {
+        self::createTwoFunctions();
+        $_POST['action'] = 'confirm_drop';
+        $_POST['function_oid'] = [(string)self::routine('one')->Oid, (string)self::routine('two')->Oid];
+
+        self::assertNull(PageRedirect::afterPost(DropFunction::class));
+        self::assertSame(
+            [
+                'Are you sure you want to drop the function "one ()"?',
+                'Are you sure you want to drop the function "two ()"?',
+            ],
+            self::questions(self::form()),
+        );
+        self::assertSame(['one ()', 'two ()'], self::signatures());
+    }
+
+    public function testDropWithoutACheckedFunctionLeadsToTheListWithAMessage(): void
+    {
+        $_POST['action'] = 'confirm_drop';
+
+        self::assertSame(
+            self::theList('You must specify at least one function to drop.'),
+            PageRedirect::afterPost(DropFunction::class),
+        );
+    }
+
+    #[TestWith([''])]
+    #[TestWith([null])]
+    public function testWithoutAnActionThePageDropsNoneAndLeadsToTheList(?string $action): void
+    {
+        self::createTwoFunctions();
+        $_POST['action'] = $action;
+        $_POST['function_oid'] = [(string)self::routine('one')->Oid];
+
+        self::assertSame(self::theList(), PageRedirect::afterPost(DropFunction::class));
+        self::assertSame(['one ()', 'two ()'], self::signatures());
     }
 
     public function testADropRemovesTheFunctionAndLeadsToTheListWithAMessage(): void
@@ -254,7 +294,8 @@ final class DropFunctionTest extends TestCase
             'schema' => self::schema(),
             'server' => RunningServer::id(),
         ];
-        $_POST = [];
+        // As the form of the page posts it. The tests that only show the page do not handle it.
+        $_POST = ['action' => 'drop'];
         RunningServer::logIn();
         // The page connects on its own, so it would not see a schema in an open transaction of the test.
         self::dropSchema();
@@ -366,13 +407,13 @@ final class DropFunctionTest extends TestCase
     /**
      * @return array{string, array<string, string>}
      */
-    private static function theList(string $message): array
+    private static function theList(?string $message = null): array
     {
         return [
             'functions.php',
             [
                 'database' => self::DATABASE,
-                'message' => $message,
+                ...(is_null($message) ? [] : ['message' => $message]),
                 'schema' => self::schema(),
                 'server' => RunningServer::id(),
                 'subject' => 'schema',

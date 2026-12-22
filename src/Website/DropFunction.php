@@ -84,42 +84,21 @@ final class DropFunction extends Website
     }
 
     /**
+     * Drops only what this page asked about. The list posts its checked functions here too, to be asked about first.
      * Leaves leading to the next page to the constructor, whose die would end the tests.
      *
-     * @return ?string The page to lead to, or null to show this page again.
+     * @return ?string The page to lead to, or null to show this page.
      */
     private function handlePostRequest(): ?string
     {
-        $connection = self::connection();
-        $oids = self::oids();
-
-        if (is_null($connection) || $oids === []) {
-            return null;
-        }
-
-        $routines = self::routines($connection, $oids);
-
-        // One that is gone since the page asked fails the drop of all of them, like any other error.
-        if ($routines === [] || count($routines) < count($oids)) {
-            return self::buildListUrl(_('Function drop failed.'));
-        }
-
-        try {
-            $connection->dropRoutines($routines, cascade: !is_null(RequestParameter::getString('cascade')));
-        } catch (\PDOException $e) {
-            return self::buildListUrl(_('Function drop failed.') . ' - ' . $e->getMessage());
-        }
-
-        Session::requestBrowserReload();
-
-        // Like the legacy list did for the checked functions.
-        $namesEach = count($routines) > 1;
-
-        return self::buildListUrl(implode("\n", array_map(
-            static fn (Routine $routine): string => ($namesEach ? "{$routine->Signature}: " : '')
-                . _('Function dropped.'),
-            $routines,
-        )));
+        return match (RequestParameter::getString('action')) {
+            'confirm_drop' => self::oids() === []
+                ? self::buildListUrl(_('You must specify at least one function to drop.'))
+                : null,
+            'drop' => self::drop(),
+            // "--" in the list, which chooses no action.
+            default => self::buildListUrl(),
+        };
     }
 
     /**
@@ -130,7 +109,8 @@ final class DropFunction extends Website
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
-        $hiddenFields = [];
+        // Tells the answer to the question from the list, which posts its checked functions to this page too.
+        $hiddenFields = [['action', 'drop']];
 
         foreach ($routines as $routine) {
             $p = $dom->createElement('p');
@@ -168,7 +148,6 @@ final class DropFunction extends Website
 
         $inputSubmit = $dom->createElement('input');
         $inputSubmit->setAttribute('type', 'submit');
-        $inputSubmit->setAttribute('name', 'action');
         $inputSubmit->setAttribute('value', _('Drop'));
         $aButtonCancel = $dom->createElement('a');
         $aButtonCancel->setAttribute('class', 'button');
@@ -217,7 +196,44 @@ final class DropFunction extends Website
     }
 
     /**
-     * One from the links of a function, or several from the actions on multiple lines of the list.
+     * @return ?string The page to lead to, or null to show this page again.
+     */
+    private static function drop(): ?string
+    {
+        $connection = self::connection();
+        $oids = self::oids();
+
+        if (is_null($connection) || $oids === []) {
+            return null;
+        }
+
+        $routines = self::routines($connection, $oids);
+
+        // One that is gone since the page asked fails the drop of all of them, like any other error.
+        if ($routines === [] || count($routines) < count($oids)) {
+            return self::buildListUrl(_('Function drop failed.'));
+        }
+
+        try {
+            $connection->dropRoutines($routines, cascade: !is_null(RequestParameter::getString('cascade')));
+        } catch (\PDOException $e) {
+            return self::buildListUrl(_('Function drop failed.') . ' - ' . $e->getMessage());
+        }
+
+        Session::requestBrowserReload();
+
+        // Like the legacy list did for the checked functions.
+        $namesEach = count($routines) > 1;
+
+        return self::buildListUrl(implode("\n", array_map(
+            static fn (Routine $routine): string => ($namesEach ? "{$routine->Signature}: " : '')
+                . _('Function dropped.'),
+            $routines,
+        )));
+    }
+
+    /**
+     * One from the links of a function, or several from the list or the form of this page.
      *
      * @return array<int>
      */

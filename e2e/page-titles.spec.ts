@@ -23,6 +23,7 @@ const pagesByTitle: Record<string, Record<string, Record<string, string>>> = {
   },
   Fonctions: {
     'drop_function.php': { database: DATABASE, schema: 'public' },
+    'functions.php': { database: DATABASE, schema: 'public' },
   },
   Historique: {
     'history.php': {},

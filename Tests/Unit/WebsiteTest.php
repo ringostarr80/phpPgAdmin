@@ -21,6 +21,7 @@ use PhpPgAdmin\Website\{
     DropRole,
     DropTablespace,
     Exception,
+    Functions,
     History,
     HistoryClear,
     HistoryDelete,
@@ -58,6 +59,7 @@ use Tests\Support\PageBody;
 #[CoversMethod(DropRole::class, 'title')]
 #[CoversMethod(DropTablespace::class, 'title')]
 #[CoversMethod(Exception::class, 'belongsInTheDetailFrame')]
+#[CoversMethod(Functions::class, 'title')]
 #[CoversMethod(History::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(History::class, 'title')]
 #[CoversMethod(HistoryClear::class, 'belongsInTheDetailFrame')]
@@ -282,6 +284,7 @@ final class WebsiteTest extends TestCase
             DropFunction::class => 'Functions',
             DropRole::class => 'Roles',
             DropTablespace::class => 'Tablespaces',
+            Functions::class => 'Functions',
             History::class => 'History',
             HistoryClear::class => 'History',
             HistoryDelete::class => 'History',
@@ -329,6 +332,7 @@ final class WebsiteTest extends TestCase
             DropFunction::class,
             DropRole::class,
             DropTablespace::class,
+            Functions::class,
             History::class,
             HistoryClear::class,
             HistoryDelete::class,
@@ -388,6 +392,7 @@ final class WebsiteTest extends TestCase
             DropFunction::class,
             DropRole::class,
             DropTablespace::class,
+            Functions::class,
             Intro::class,
             Languages::class,
             Login::class,

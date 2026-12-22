@@ -8,23 +8,24 @@
 
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'autoload.php';
 
-// The checked functions of the list. drop_function.php asks whether to drop them. Before anything is sent, as
-// libraries/lib.inc.php does when PHP shows its notices.
-if (isset($_POST['action']) && $_POST['action'] === 'confirm_drop' && !empty($_POST['ma'])) {
-    $oids = array();
+// The list of the functions and the Functions node of the browser tree come from src/. Creating and altering a function
+// and its properties are still the legacy code below.
+$requestedAction = PhpPgAdmin\Infrastructure\Http\RequestParameter::getString('action') ?? '';
 
-    foreach ($_POST['ma'] as $checkedFunction) {
-        $oids[] = unserialize($checkedFunction, array('allowed_classes' => false))['function_oid'];
-    }
-
-    header('Location: drop_function.php?' . http_build_query(array(
-        'database' => $_POST['database'],
-        'function_oid' => $oids,
-        'schema' => $_POST['schema'],
-        'server' => $_POST['server'],
-    )));
+if ($requestedAction === 'tree') {
+    // The browser tree loads the Functions node of a schema from here (see the legacy schemas.php?action=subtree).
+    (new PhpPgAdmin\Api\Functions\Tree())->outputXmlTree();
     exit;
 }
+
+if (!in_array($requestedAction, array('create', 'save_create', 'edit', 'save_edit', 'properties'), true)) {
+    echo (new PhpPgAdmin\Website\Functions())->buildHtmlString();
+    exit;
+}
+
+// Holds what the legacy code writes, so that redirectToList() can still lead to the list. Before
+// libraries/lib.inc.php, which writes its notices when PHP shows them.
+ob_start();
 
     // Include application functions
     include_once('./libraries/lib.inc.php');
@@ -801,7 +802,7 @@ function doSaveCreate()
             false
         );
         if ($status == 0) {
-            doDefault($lang['strfunctioncreated']);
+            redirectToList($lang['strfunctioncreated']);
         } else {
             doCreate($lang['strfunctioncreatedbad'], $szJS);
         }
@@ -879,183 +880,26 @@ function buildJSData()
 }
 
     /**
-     * Show default list of functions in the database
+     * Leads to the list of the functions, which comes from src/ (see the top of this file). Drops what this page has
+     * written so far, which the output buffer holds.
      */
-function doDefault($msg = '')
+function redirectToList($msg = '')
 {
-    global $data, $conf, $misc, $func;
-    global $lang;
-
-    $misc->printTrail('schema');
-    $misc->printTabs('schema', 'functions');
-    $misc->printMsg($msg);
-
-    $funcs = $data->getFunctions();
-
-    $columns = array(
-        'function' => array(
-            'title' => $lang['strfunction'],
-            'field' => field('proproto'),
-            'url'   => "redirect.php?subject=function&amp;action=properties&amp;{$misc->href}&amp;",
-            'vars'  => array('function' => 'proproto', 'function_oid' => 'prooid'),
-        ),
-        'returns' => array(
-            'title' => $lang['strreturns'],
-            'field' => field('proreturns'),
-        ),
-        'owner' => array(
-            'title' => $lang['strowner'],
-            'field' => field('proowner'),
-        ),
-        'proglanguage' => array(
-            'title' => $lang['strproglanguage'],
-            'field' => field('prolanguage'),
-        ),
-        'actions' => array(
-            'title' => $lang['stractions'],
-        ),
-        'comment' => array(
-            'title' => $lang['strcomment'],
-            'field' => field('procomment'),
-        ),
+    $params = array(
+        'database' => $_REQUEST['database'],
+        'schema' => $_REQUEST['schema'],
+        'server' => $_REQUEST['server'],
+        'subject' => 'schema',
     );
 
-    $actions = array(
-        'multiactions' => array(
-            'keycols' => array('function' => 'proproto', 'function_oid' => 'prooid'),
-            'url' => 'functions.php',
-        ),
-        'alter' => array(
-            'content' => $lang['stralter'],
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'action' => 'edit',
-                        'function' => field('proproto'),
-                        'function_oid' => field('prooid')
-                    )
-                )
-            )
-        ),
-        'drop' => array(
-            'multiaction' => 'confirm_drop',
-            'content' => $lang['strdrop'],
-            'attr' => array (
-                'href' => array (
-                    'url' => 'drop_function.php',
-                    'urlvars' => array (
-                        'function_oid' => field('prooid')
-                    )
-                )
-            )
-        ),
-        'privileges' => array(
-            'content' => $lang['strprivileges'],
-            'attr' => array (
-                'href' => array (
-                    'url' => 'privileges.php',
-                    'urlvars' => array (
-                        'subject' => 'function',
-                        'function' => field('proproto'),
-                        'function_oid' => field('prooid')
-                    )
-                )
-            )
-        ),
-    );
+    if ($msg !== '') {
+        $params['message'] = $msg;
+    }
 
-    $misc->printTable($funcs, $columns, $actions, 'functions-functions', $lang['strnofunctions']);
-
-    $navlinks = array(
-        'createpl' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'action' => 'create',
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema']
-                    )
-                )
-            ),
-            'content' => $lang['strcreateplfunction']
-        ),
-        'createinternal' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'action' => 'create',
-                        'language' => 'internal',
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema']
-                    )
-                )
-            ),
-            'content' => $lang['strcreateinternalfunction']
-        ),
-        'createc' => array (
-            'attr' => array (
-                'href' => array (
-                    'url' => 'functions.php',
-                    'urlvars' => array (
-                        'action' => 'create',
-                        'language' => 'C',
-                        'server' => $_REQUEST['server'],
-                        'database' => $_REQUEST['database'],
-                        'schema' => $_REQUEST['schema']
-                    )
-                )
-            ),
-            'content' => $lang['strcreatecfunction']
-        )
-    );
-
-    $misc->printNavLinks($navlinks, 'functions-functions', get_defined_vars());
-}
-
-    /**
-     * Generate XML for the browser tree.
-     */
-function doTree()
-{
-    global $misc, $data;
-
-    $funcs = $data->getFunctions();
-
-    $proto = concat(field('proname'), ' (', field('proarguments'), ')');
-
-    $reqvars = $misc->getRequestVars('function');
-
-    $attrs = array(
-        'text'    => $proto,
-        'icon'    => 'Function',
-        'toolTip' => field('procomment'),
-        'action'  => url(
-            'redirect.php',
-            $reqvars,
-            array(
-                'action' => 'properties',
-                'function' => $proto,
-                'function_oid' => field('prooid')
-            )
-        )
-    );
-
-    $misc->printTree($funcs, $attrs, 'functions');
+    ob_end_clean();
+    // With its own separator, as libraries/lib.inc.php sets &amp; for the URLs in the HTML.
+    header('Location: functions.php?' . http_build_query($params, '', '&'));
     exit;
-}
-
-if ($action == 'tree') {
-    doTree();
-}
-
-// Requested by drop_function.php, as the browser tree still shows the functions that it dropped.
-if (PhpPgAdmin\Session::consumeBrowserReloadRequest()) {
-    $_reload_browser = true;
 }
 
     $misc->printHeader($lang['strfunctions']);
@@ -1064,7 +908,7 @@ if (PhpPgAdmin\Session::consumeBrowserReloadRequest()) {
 switch ($action) {
     case 'save_create':
         if (isset($_POST['cancel'])) {
-            doDefault();
+            redirectToList();
         } else {
             doSaveCreate();
         }
@@ -1072,12 +916,9 @@ switch ($action) {
     case 'create':
         doCreate();
         break;
-    case 'confirm_drop':
-        doDefault($lang['strspecifyfunctiontodrop']);
-        break;
     case 'save_edit':
         if (isset($_POST['cancel'])) {
-            doDefault();
+            redirectToList();
         } else {
             doSaveEdit();
         }
@@ -1087,10 +928,6 @@ switch ($action) {
         break;
     case 'properties':
         doProperties();
-        break;
-    default:
-        // What drop_function.php says about the drop.
-        doDefault(nl2br(htmlspecialchars(isset($_REQUEST['message']) ? $_REQUEST['message'] : '')));
         break;
 }
 

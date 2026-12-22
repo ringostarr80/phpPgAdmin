@@ -19,6 +19,7 @@ const SERVER_PAGES = [
   'drop_function.php',
   'drop_role.php',
   'drop_tablespace.php',
+  'functions.php',
   'history.php',
   'history_clear.php',
   'history_delete.php',

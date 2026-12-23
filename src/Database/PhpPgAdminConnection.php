@@ -13,7 +13,7 @@ use PhpPgAdmin\Application\DTO\{
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
-use PhpPgAdmin\DDD\ValueObjects\Routine\{Implementation, Options, Signature};
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Options, Signature};
 use PhpPgAdmin\DDD\ValueObjects\Server\SslMode;
 use PhpPgAdmin\Enums\RevokeType;
 
@@ -126,6 +126,57 @@ final class PhpPgAdminConnection extends \PDO
             if (is_null($comment) || !self::differOnlyInLineBreaks($comment, $this->getDatabaseComment($dbName))) {
                 $this->setDatabaseComment($dbName, $comment);
             }
+        } catch (\Throwable $e) {
+            $this->rollBack();
+
+            throw $e;
+        }
+
+        $this->commit();
+    }
+
+    /**
+     * Alters the routine in one transaction, all of it or nothing. Only what differs from the routine changes, so what
+     * the form does not show stays as it is, like PARALLEL, LEAKPROOF and SET.
+     *
+     * @param Signature $signature The new schema and name. The arguments cannot change.
+     * @param Implementation $implementation The new code, in the language of the routine, which cannot change.
+     * @param Attributes $attributes Of a procedure, only the security can change, as it has none of the others.
+     * @throws \InvalidArgumentException For code in another language.
+     * @throws \UnexpectedValueException For new code, when the code of the routine changed since it was read.
+     */
+    public function alterRoutine(
+        Routine $routine,
+        Signature $signature,
+        string $owner,
+        Implementation $implementation,
+        Attributes $attributes,
+        string $comment = '',
+    ): void {
+        if ($implementation->Language !== $routine->Implementation->Language) {
+            throw new \InvalidArgumentException(
+                "The language of {$routine->Signature} cannot change to {$implementation->Language}.",
+            );
+        }
+
+        $this->beginTransaction();
+
+        // The caller reports the error, the rollback keeps the connection out of the aborted transaction.
+        try {
+            $this->alterRoutineCode($routine, $implementation);
+            $this->alterRoutineAttributes($routine, $attributes);
+
+            if ($owner !== $routine->Owner) {
+                $escapedOwner = self::escapeIdentifier($owner);
+                $this->exec('ALTER ROUTINE ' . self::identify($routine) . " OWNER TO \"{$escapedOwner}\"");
+            }
+
+            if (!self::differOnlyInLineBreaks($comment, $routine->Comment)) {
+                $this->setRoutineComment($routine, $comment);
+            }
+
+            // The statements before name the routine by its old schema and name.
+            $this->moveRoutine($routine, $signature);
         } catch (\Throwable $e) {
             $this->rollBack();
 
@@ -1053,6 +1104,65 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Sets the attributes that differ from those of the routine.
+     */
+    private function alterRoutineAttributes(Routine $routine, Attributes $attributes): void
+    {
+        $current = $routine->Attributes;
+        $changes = [];
+
+        if ($attributes->Volatility !== $current->Volatility) {
+            $changes[] = $attributes->Volatility->value;
+        }
+
+        if ($attributes->IsStrict !== $current->IsStrict) {
+            $changes[] = $attributes->IsStrict
+                ? 'STRICT'
+                : 'CALLED ON NULL INPUT';
+        }
+
+        if ($attributes->IsSecurityDefiner !== $current->IsSecurityDefiner) {
+            $changes[] = $attributes->IsSecurityDefiner
+                ? 'SECURITY DEFINER'
+                : 'SECURITY INVOKER';
+        }
+
+        if ($attributes->ExecutionCost !== $current->ExecutionCost) {
+            $changes[] = "COST {$attributes->ExecutionCost}";
+        }
+
+        if ($attributes->ResultRows !== $current->ResultRows) {
+            $changes[] = "ROWS {$attributes->ResultRows}";
+        }
+
+        if ($changes === []) {
+            return;
+        }
+
+        $identity = self::identify($routine);
+        $clauses = implode(' ', $changes);
+        $this->exec("ALTER ROUTINE {$identity} {$clauses}");
+    }
+
+    /**
+     * Replaces the code of the routine, where it differs. CREATE OR REPLACE sets all the attributes, so the statement
+     * takes the ones that the routine has from the definition that PostgreSQL writes for it.
+     */
+    private function alterRoutineCode(Routine $routine, Implementation $implementation): void
+    {
+        $code = $routine->Implementation;
+
+        if (
+            self::differOnlyInLineBreaks($implementation->Source, $code->Source)
+            && $implementation->ObjectFile === $code->ObjectFile
+        ) {
+            return;
+        }
+
+        $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+    }
+
+    /**
      * The AS clause with the code, or with the library and the symbol of a C function. A body in standard SQL comes as
      * it is.
      */
@@ -1156,6 +1266,33 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Renames the routine and moves it to the schema of the signature, where they differ.
+     */
+    private function moveRoutine(Routine $routine, Signature $signature): void
+    {
+        $identity = self::identify($routine);
+        $statements = [];
+
+        if ($signature->Name !== $routine->Signature->Name) {
+            $escapedName = self::escapeIdentifier($signature->Name);
+            $statements[] = "ALTER ROUTINE {$identity} RENAME TO \"{$escapedName}\"";
+
+            // The next statement names the routine by its new name.
+            $renamed = new Signature($routine->Signature->Schema, $signature->Name);
+            $identity = self::qualifiedName($renamed) . "({$routine->Signature->IdentityArguments})";
+        }
+
+        if ($signature->Schema !== $routine->Signature->Schema) {
+            $escapedSchema = self::escapeIdentifier($signature->Schema);
+            $statements[] = "ALTER ROUTINE {$identity} SET SCHEMA \"{$escapedSchema}\"";
+        }
+
+        foreach ($statements as $statement) {
+            $this->exec($statement);
+        }
+    }
+
+    /**
      * Revokes membership in a role
      *
      * @param string $role The name of the target role
@@ -1179,6 +1316,38 @@ final class PhpPgAdminConnection extends \PDO
         $sql .= "\"{$escapedRole}\" FROM \"{$escapedRolename}\" {$type->value}";
 
         $this->exec($sql);
+    }
+
+    /**
+     * The definition that PostgreSQL writes for the routine, without the code at its end: CREATE OR REPLACE with the
+     * arguments, the result, the language and all the attributes.
+     *
+     * @throws \UnexpectedValueException When the routine no longer has the code that it had when it was read.
+     */
+    private function selectDefinitionHead(Routine $routine): string
+    {
+        $statement = $this->prepare('SELECT pg_catalog.pg_get_functiondef(:oid)');
+        $statement->execute(['oid' => $routine->Oid]);
+        $definition = $statement->fetchColumn();
+
+        // The code comes last, on a line of its own. PostgreSQL writes a body in standard SQL as it is, and any other
+        // code in dollar quotes, after the library of a C function.
+        $implementation = $routine->Implementation;
+        $library = $implementation->ObjectFile !== ''
+            ? $this->quote($implementation->ObjectFile) . ', '
+            : '';
+        $tag = $routine->Returns === ''
+            ? 'procedure'
+            : 'function';
+        $codes = ['AS ' . $library . self::quoteInDollars($implementation->Source, $tag), $implementation->Source];
+
+        foreach ($codes as $code) {
+            if (is_string($definition) && str_ends_with($definition, "\n{$code}\n")) {
+                return substr($definition, 0, -strlen($code) - 1);
+            }
+        }
+
+        throw new \UnexpectedValueException("The code of {$routine->Signature} changed since it was read.");
     }
 
     /**
@@ -1322,6 +1491,20 @@ final class PhpPgAdminConnection extends \PDO
         $escapedName = self::escapeIdentifier($signature->Name);
 
         return "\"{$escapedSchema}\".\"{$escapedName}\"";
+    }
+
+    /**
+     * Quotes the code like pg_get_functiondef() does: in dollars, with a tag that the code does not contain.
+     */
+    private static function quoteInDollars(string $code, string $tag): string
+    {
+        $delimiter = "\${$tag}";
+
+        while (str_contains($code, $delimiter)) {
+            $delimiter .= 'x';
+        }
+
+        return "{$delimiter}\${$code}{$delimiter}\$";
     }
 
     /**

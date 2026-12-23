@@ -1,0 +1,402 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Database;
+
+use PhpPgAdmin\Database\PhpPgAdminConnection;
+use PhpPgAdmin\DDD\ValueObjects\Routine;
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
+use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
+use PHPUnit\Framework\TestCase;
+use Tests\Support\{RunningServer, TestEnvironment};
+
+/**
+ * Unlike RoutinesTest, without a transaction around each test, as altering a routine opens one itself.
+ */
+#[CoversClass(PhpPgAdminConnection::class)]
+final class AlterRoutinesTest extends TestCase
+{
+    /**
+     * The SQLSTATE of a routine with the name and the arguments of another one (duplicate_function).
+     */
+    private const SQLSTATE_DUPLICATE_FUNCTION = '42723';
+
+    private PhpPgAdminConnection $connection;
+
+    public function testAlterRoutineRenamesAndMovesTheRoutineAndGivesItAnotherOwnerAndComment(): void
+    {
+        // The other function has the new name, so the statement that moves the renamed one must name its arguments.
+        $routine = $this->create(
+            "CREATE FUNCTION %s.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
+            CREATE FUNCTION %1\$s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
+        );
+
+        $this->alter(
+            $routine,
+            signature: new Signature(self::otherSchema(), 'My "total"'),
+            owner: self::owner(),
+            comment: 'Totals <all>',
+        );
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('My "total"', $altered->Signature->Name);
+        self::assertSame(self::owner(), $altered->Owner);
+        self::assertSame('Totals <all>', $altered->Comment);
+    }
+
+    public function testAlterRoutineRenamesTheRoutineInItsSchema(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+
+        $this->alter($routine, signature: new Signature(self::schema(), 'sum'));
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::schema(), $altered->Signature->Schema);
+        self::assertSame('sum', $altered->Signature->Name);
+    }
+
+    public function testAlterRoutineMovesTheRoutineWithItsName(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+
+        $this->alter($routine, signature: new Signature(self::otherSchema(), 'total'));
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('total', $altered->Signature->Name);
+    }
+
+    public function testAlterRoutineRemovesTheComment(): void
+    {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+            COMMENT ON FUNCTION %1\$s.one() IS 'One'",
+        );
+
+        $this->alter($routine, comment: '');
+
+        self::assertSame('', $this->reread($routine)->Comment);
+    }
+
+    public function testAlterRoutineSetsTheAttributesOfAFunction(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.numbers() RETURNS SETOF integer LANGUAGE sql AS 'SELECT 1'");
+
+        $this->alter($routine, attributes: new Attributes(Volatility::Immutable, true, true, 0.5, 20.0));
+
+        $attributes = $this->reread($routine)->Attributes;
+
+        self::assertSame(Volatility::Immutable, $attributes->Volatility);
+        self::assertTrue($attributes->IsStrict);
+        self::assertTrue($attributes->IsSecurityDefiner);
+        self::assertSame(0.5, $attributes->ExecutionCost);
+        self::assertSame(20.0, $attributes->ResultRows);
+    }
+
+    public function testAlterRoutineSetsTheAttributesOfAFunctionBackToTheDefaults(): void
+    {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.numbers() RETURNS SETOF integer LANGUAGE sql
+                STABLE STRICT SECURITY DEFINER COST 3 ROWS 5 AS 'SELECT 1'",
+        );
+
+        $this->alter($routine, attributes: new Attributes(Volatility::Volatile, false, false, 100.0, 1_000.0));
+
+        $attributes = $this->reread($routine)->Attributes;
+
+        self::assertSame(Volatility::Volatile, $attributes->Volatility);
+        self::assertFalse($attributes->IsStrict);
+        self::assertFalse($attributes->IsSecurityDefiner);
+        self::assertSame(100.0, $attributes->ExecutionCost);
+        self::assertSame(1_000.0, $attributes->ResultRows);
+    }
+
+    public function testAlterRoutineSetsTheSecurityOfAProcedure(): void
+    {
+        $routine = $this->create("CREATE PROCEDURE %s.refresh() LANGUAGE sql AS 'SELECT 1'");
+        $attributes = $routine->Attributes;
+
+        $this->alter(
+            $routine,
+            attributes: new Attributes(
+                $attributes->Volatility,
+                $attributes->IsStrict,
+                true,
+                $attributes->ExecutionCost,
+                $attributes->ResultRows,
+            ),
+        );
+
+        self::assertTrue($this->reread($routine)->Attributes->IsSecurityDefiner);
+    }
+
+    public function testAlterRoutineReplacesTheCodeAndKeepsTheAttributesThatTheFormDoesNotShow(): void
+    {
+        // The default value has a line break and the keyword AS, which the definition that PostgreSQL writes has too.
+        $routine = $this->create(
+            "CREATE FUNCTION %s.numbers(a integer, b text DEFAULT 'x
+                AS y') RETURNS SETOF integer LANGUAGE plpgsql STABLE STRICT PARALLEL SAFE LEAKPROOF COST 5 ROWS 7
+                SET search_path = public, pg_temp SET work_mem = '64MB'
+                AS 'BEGIN RETURN NEXT a; END'",
+        );
+        $catalogRow = $this->catalogRow($routine);
+
+        $this->alter($routine, implementation: new Implementation('plpgsql', 'BEGIN RETURN NEXT a + 1; END'));
+
+        self::assertSame('BEGIN RETURN NEXT a + 1; END', $this->reread($routine)->Implementation->Source);
+        self::assertSame($catalogRow, $this->catalogRow($routine));
+    }
+
+    #[TestWith([
+        "CREATE FUNCTION %s.tagged() RETURNS text LANGUAGE sql AS \$q\$SELECT '\$function' || '\$functionx'\$q\$",
+    ])]
+    #[TestWith(["CREATE PROCEDURE %s.tagged() LANGUAGE sql AS \$q\$SELECT '\$procedure'\$q\$"])]
+    public function testAlterRoutineReplacesCodeThatHasTheTagOfTheDollarQuotes(string $statement): void
+    {
+        // PostgreSQL quotes the code in its definition with $function$ or $procedure$, with x added until the code does
+        // not contain the tag.
+        $routine = $this->create($statement);
+
+        $this->alter($routine, implementation: new Implementation('sql', "SELECT 'new'"));
+
+        self::assertSame("SELECT 'new'", $this->reread($routine)->Implementation->Source);
+    }
+
+    #[TestWith(['RETURN a + 2', 'RETURN (a + 2)'])]
+    #[TestWith(['SELECT a + 2', 'SELECT a + 2'])]
+    public function testAlterRoutineReplacesABodyInStandardSql(string $source, string $expected): void
+    {
+        $routine = $this->create('CREATE FUNCTION %s.add(a integer) RETURNS integer LANGUAGE sql RETURN a + 1');
+
+        $this->alter($routine, implementation: new Implementation('sql', $source));
+
+        self::assertSame($expected, $this->reread($routine)->Implementation->Source);
+    }
+
+    #[TestWith(['plpgsql_call_handler', 'plpgsql'])]
+    #[TestWith(['plpgsql_validator', '$libdir/plpgsql'])]
+    public function testAlterRoutineReplacesTheLibraryOrTheSymbolOfACFunction(string $symbol, string $library): void
+    {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.handler() RETURNS language_handler
+                LANGUAGE c AS '\$libdir/plpgsql', 'plpgsql_call_handler'",
+        );
+
+        $this->alter($routine, implementation: new Implementation('c', $symbol, $library));
+
+        $implementation = $this->reread($routine)->Implementation;
+
+        self::assertSame($library, $implementation->ObjectFile);
+        self::assertSame($symbol, $implementation->Source);
+    }
+
+    public function testAlterRoutineWritesNothingThatDidNotChange(): void
+    {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'SELECT 1
+                -- one';
+            COMMENT ON FUNCTION %1\$s.one() IS 'The number
+                one'",
+        );
+        $versions = $this->versions($routine);
+
+        // Browsers post every line break of a textarea as CRLF.
+        $this->alter(
+            $routine,
+            implementation: new Implementation('sql', str_replace("\n", "\r\n", $routine->Implementation->Source)),
+            comment: str_replace("\n", "\r\n", $routine->Comment),
+        );
+
+        self::assertSame($versions, $this->versions($routine));
+    }
+
+    public function testAlterRoutineRefusesCodeInAnotherLanguage(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'SELECT 1'");
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->alter($routine, implementation: new Implementation('plpgsql', 'BEGIN RETURN 1; END'));
+    }
+
+    public function testAlterRoutineRefusesNewCodeForARoutineWhoseCodeChangedSinceItWasRead(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'SELECT 1'");
+        $this->connection->exec(
+            'CREATE OR REPLACE FUNCTION ' . self::quotedSchema() . ".one() RETURNS integer LANGUAGE sql AS 'SELECT 2'",
+        );
+
+        try {
+            $this->alter($routine, implementation: new Implementation('sql', 'SELECT 3'), comment: 'Never set');
+            self::fail('Expected the code that changed to be refused.');
+        } catch (\UnexpectedValueException) {
+            // The rollback below shows that the comment was not set either.
+        }
+
+        $altered = $this->reread($routine);
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertSame('SELECT 2', $altered->Implementation->Source);
+        self::assertSame('', $altered->Comment);
+    }
+
+    public function testAlterRoutineThatFailsLeavesTheConnectionOutOfTheTransactionAndTheRoutineAsItWas(): void
+    {
+        $this->create("CREATE FUNCTION %s.one(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+        $routine = $this->create("CREATE FUNCTION %s.two(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+
+        try {
+            $this->alter($routine, signature: new Signature(self::schema(), 'one'), comment: 'Never set');
+            self::fail('Expected PostgreSQL to refuse the name of the other function.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_DUPLICATE_FUNCTION, $e->getCode());
+        }
+
+        $altered = $this->reread($routine);
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertSame('two', $altered->Signature->Name);
+        self::assertSame('', $altered->Comment);
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        RunningServer::logIn();
+        $this->connection = RunningServer::connection();
+        $this->connection->exec(
+            'CREATE SCHEMA ' . self::quotedSchema() . ';
+            CREATE SCHEMA ' . self::quote(self::otherSchema()) . ';
+            CREATE ROLE ' . self::quote(self::owner()) . ' NOLOGIN',
+        );
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->connection->exec(
+            'DROP SCHEMA ' . self::quotedSchema() . ', ' . self::quote(self::otherSchema()) . ' CASCADE;
+            DROP ROLE ' . self::quote(self::owner()),
+        );
+        $_SESSION = [];
+    }
+
+    /**
+     * Alters the routine, with what the test does not give as it is.
+     */
+    private function alter(
+        Routine $routine,
+        ?Signature $signature = null,
+        ?string $owner = null,
+        ?Implementation $implementation = null,
+        ?Attributes $attributes = null,
+        ?string $comment = null,
+    ): void {
+        $this->connection->alterRoutine(
+            routine: $routine,
+            signature: $signature ?? $routine->Signature,
+            owner: $owner ?? $routine->Owner,
+            implementation: $implementation ?? $routine->Implementation,
+            attributes: $attributes ?? $routine->Attributes,
+            comment: $comment ?? $routine->Comment,
+        );
+    }
+
+    /**
+     * What the routine has besides its code, also what the form does not show, like PARALLEL, LEAKPROOF and SET.
+     *
+     * @return array<mixed>
+     */
+    private function catalogRow(Routine $routine): array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT pg_catalog.pg_get_function_arguments(oid) AS arguments,
+                pg_catalog.pg_get_function_result(oid) AS result,
+                provolatile, proisstrict, proparallel, proleakproof, procost, prorows, proconfig::text AS config
+            FROM pg_catalog.pg_proc
+            WHERE oid = :oid',
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+        $row = $statement->fetch();
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    /**
+     * Creates the routine with the statement, which has %s for the schema, and gives back the last one it creates.
+     */
+    private function create(string $statement): Routine
+    {
+        $this->connection->exec(sprintf($statement, self::quotedSchema()));
+
+        $statement = $this->connection->query(
+            'SELECT max(oid)::bigint FROM pg_catalog.pg_proc WHERE pronamespace = '
+                . $this->connection->quote(self::schema()) . '::regnamespace',
+        );
+        self::assertNotFalse($statement);
+        $oid = $statement->fetchColumn();
+        self::assertIsInt($oid);
+
+        return $this->connection->getRoutine($oid) ?? self::fail('The routine was not created.');
+    }
+
+    private function reread(Routine $routine): Routine
+    {
+        return $this->connection->getRoutine($routine->Oid) ?? self::fail('The routine no longer exists.');
+    }
+
+    /**
+     * The transactions that wrote the routine and its comment last, which a statement that changes nothing writes
+     * too.
+     *
+     * @return array<mixed>
+     */
+    private function versions(Routine $routine): array
+    {
+        $statement = $this->connection->prepare(
+            "SELECT p.xmin::text AS routine, d.xmin::text AS comment
+            FROM pg_catalog.pg_proc p
+                JOIN pg_catalog.pg_description d ON d.objoid = p.oid AND d.classoid = 'pg_catalog.pg_proc'::regclass
+            WHERE p.oid = :oid",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+        $row = $statement->fetch();
+        self::assertIsArray($row);
+
+        return $row;
+    }
+
+    private static function owner(): string
+    {
+        return TestEnvironment::perThread('ppa_test_alter_routines_owner');
+    }
+
+    private static function otherSchema(): string
+    {
+        return TestEnvironment::perThread('ppa_test_alter_routines_moved');
+    }
+
+    private static function quote(string $identifier): string
+    {
+        return '"' . str_replace('"', '""', $identifier) . '"';
+    }
+
+    private static function quotedSchema(): string
+    {
+        return self::quote(self::schema());
+    }
+
+    /**
+     * The quotes show that the name of the schema is quoted in the SQL.
+     */
+    private static function schema(): string
+    {
+        return TestEnvironment::perThread('ppa_test_"alter_routines"');
+    }
+}

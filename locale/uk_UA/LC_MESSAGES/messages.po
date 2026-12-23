@@ -1172,10 +1172,10 @@ msgstr "Функцію видалено."
 msgid "Function drop failed."
 msgstr "Видалення функції перервано."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Функцію оновлено."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Оновлення функції перервано."
 
 # Triggers

@@ -1043,10 +1043,10 @@ msgstr "Functie verwijderd."
 msgid "Function drop failed."
 msgstr "Verwijdering van de functie mislukt."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Functie geupdate."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Het updaten van de functie is mislukt."
 
 msgid "strshowalltriggers"

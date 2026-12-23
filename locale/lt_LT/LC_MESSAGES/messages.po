@@ -1576,10 +1576,10 @@ msgstr "Funkcija pašalinta."
 msgid "Function drop failed."
 msgstr "Nepavyko pašalinti funkcijos."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funkcija atnaujinta."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Nepavyko atnaujinti funkcijos."
 
 msgid "Object File"

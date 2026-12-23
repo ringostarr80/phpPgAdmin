@@ -964,10 +964,10 @@ msgstr "Função eliminada."
 msgid "Function drop failed."
 msgstr "Falha ao eliminar de função."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Função actualizada"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Falha na actualização da função."
 
 # Triggers

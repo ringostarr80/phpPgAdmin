@@ -1346,10 +1346,10 @@ msgstr "Η συνάρτηση διαγράφηκε."
 msgid "Function drop failed."
 msgstr "Η διαγραφή της συνάρτησης απέτυχε."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Η συνάρτηση ενημερώθηκε."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Η ενημέρωση της συνάρτησης απέτυχε."
 
 msgid "Object File"

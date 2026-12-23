@@ -1449,10 +1449,10 @@ msgstr "関数を破棄しました。"
 msgid "Function drop failed."
 msgstr "関数の破棄に失敗しました。"
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "関数を更新しました。"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "関数の更新に失敗しました。"
 
 msgid "Object File"

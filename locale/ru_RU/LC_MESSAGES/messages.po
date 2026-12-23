@@ -1540,10 +1540,10 @@ msgstr "Функция уничтожена."
 msgid "Function drop failed."
 msgstr "Уничтожение функции прервано."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Функция обновлена."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Обновление функции прервано."
 
 msgid "Object File"

@@ -1082,10 +1082,10 @@ msgstr "цеЮЫУЩб еЮЩодЯжХЮС."
 msgid "Function drop failed."
 msgstr "ѕЮЩодЯжХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "цеЮЫУЩб ЯТЮЯзЬХЮС."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "яТЮЯзЬХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
 # Triggers

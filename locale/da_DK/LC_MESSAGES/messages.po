@@ -1196,10 +1196,10 @@ msgstr "Funktionen fjernet."
 msgid "Function drop failed."
 msgstr "Fjernelse af funktionen mislykkedes."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funktion opdateret."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Opdatering af funktion mislykkedes."
 
 # Triggers

@@ -1166,10 +1166,10 @@ msgstr "تم حذف الدالة function بنجاح."
 msgid "Function drop failed."
 msgstr "لقد فشلت عملية حذف الدالة function."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "لقد تم تعديل الدالة function."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "لقد فشل تعديل الدالة function."
 
 # Triggers

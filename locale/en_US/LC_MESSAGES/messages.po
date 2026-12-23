@@ -1727,11 +1727,19 @@ msgstr "Function dropped."
 msgid "Function drop failed."
 msgstr "Function drop failed."
 
-msgid "strfunctionupdated"
+# original: "strfunctionupdated"
+msgid "Function updated."
 msgstr "Function updated."
 
-msgid "strfunctionupdatedbad"
+# original: "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Function update failed."
+
+msgid "Procedure updated."
+msgstr "Procedure updated."
+
+msgid "Procedure update failed."
+msgstr "Procedure update failed."
 
 # original: "strobjectfile"
 msgid "Object File"

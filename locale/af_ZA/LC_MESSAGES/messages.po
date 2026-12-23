@@ -1193,10 +1193,10 @@ msgstr "Funksie is verwyder."
 msgid "Function drop failed."
 msgstr "Verwydering van die funksie het misluk."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funksie is opgedateer."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Opdatering van die funksie het misluk."
 
 msgid "Object File"

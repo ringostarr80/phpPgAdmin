@@ -1252,10 +1252,10 @@ msgstr "Funkcia zmazaná."
 msgid "Function drop failed."
 msgstr "Funkcia nebola zmazaná."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funkcia upravená."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Funkcia nebola upravená."
 
 msgid "Object File"

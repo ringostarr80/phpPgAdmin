@@ -1558,10 +1558,10 @@ msgstr "函数已删除。"
 msgid "Function drop failed."
 msgstr "函数删除失败。"
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "函数已更新。"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "函数更新失败。"
 
 msgid "Object File"

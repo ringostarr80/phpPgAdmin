@@ -1187,10 +1187,10 @@ msgstr "פונקצייה נמחקה."
 msgid "Function drop failed."
 msgstr "מחיקת פונקציה נכשלה."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "פונקציה עודכנה."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "עדכון פונקציה נכשל."
 
 msgid "Object File"

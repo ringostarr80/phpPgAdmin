@@ -1467,11 +1467,17 @@ msgstr "Funktion gelöscht."
 msgid "Function drop failed."
 msgstr "Löschen der Funktion fehlgeschlagen."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funktion geändert."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Ändern der Funktion fehlgeschlagen."
+
+msgid "Procedure updated."
+msgstr "Prozedur geändert."
+
+msgid "Procedure update failed."
+msgstr "Ändern der Prozedur fehlgeschlagen."
 
 msgid "Object File"
 msgstr "Objektdatei"

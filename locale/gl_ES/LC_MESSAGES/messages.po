@@ -1557,10 +1557,10 @@ msgstr "Eliminouse a función."
 msgid "Function drop failed."
 msgstr "Non se conseguiu eliminar a función."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Actualizouse a función."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Non se conseguiu actualizar a función."
 
 msgid "Object File"

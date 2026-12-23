@@ -1552,10 +1552,10 @@ msgstr "A függvény törölve."
 msgid "Function drop failed."
 msgstr "Nem sikerült törölni a függvényt."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "A függvény időszerűsítve."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Nem sikerült a függvényt időszerűsíteni."
 
 msgid "Object File"

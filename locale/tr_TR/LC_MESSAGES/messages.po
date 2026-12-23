@@ -1249,10 +1249,10 @@ msgstr "Fonksiyon kaldırıldı."
 msgid "Function drop failed."
 msgstr "Fonksiyon kaldırma işlemi başarısız oldu."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Fonksiyon güncellendi."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Function güncelleme işlemi başarısız oldu."
 
 msgid "Object File"

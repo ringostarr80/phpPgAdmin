@@ -1124,10 +1124,10 @@ msgstr "Funktionen raderad."
 msgid "Function drop failed."
 msgstr "Misslyckades att radera funktion."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funktion uppdaterad."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Misslyckades att uppdatera funktion."
 
 # Triggers

@@ -1367,10 +1367,10 @@ msgstr "Funcţie ştearsă."
 msgid "Function drop failed."
 msgstr "Ştergere funcţie eşuată."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funcţie actualizată."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Actualizare funcţie eşuată."
 
 msgid "Object File"

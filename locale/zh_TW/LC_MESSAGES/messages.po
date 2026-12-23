@@ -1431,10 +1431,10 @@ msgstr "函數已移除。"
 msgid "Function drop failed."
 msgstr "函數移除已失敗。"
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "函數已更新。"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "函數更新已失敗。"
 
 msgid "Object File"

@@ -13,6 +13,7 @@ use PhpPgAdmin\Application\DTO\{
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Implementation, Options, Signature};
 use PhpPgAdmin\DDD\ValueObjects\Server\SslMode;
 use PhpPgAdmin\Enums\RevokeType;
 
@@ -200,6 +201,77 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Creates the function with its comment, both or neither.
+     *
+     * @param Signature $signature The schema, the name and the arguments, which are SQL like "a integer, b integer
+     *                             DEFAULT 2".
+     * @param string $returns The returned type as SQL, like "SETOF integer" or "TABLE(x integer)". Empty leaves it to
+     *                        the output arguments.
+     */
+    public function createFunction(
+        Signature $signature,
+        string $returns,
+        Implementation $implementation,
+        Options $options,
+        string $comment = '',
+    ): void {
+        $statement = 'CREATE FUNCTION ' . self::qualifiedName($signature) . "({$signature->Arguments})";
+
+        if ($returns !== '') {
+            $statement .= " RETURNS {$returns}";
+        }
+
+        $statement .= ' LANGUAGE "' . self::escapeIdentifier($implementation->Language) . '"';
+
+        if ($options->IsWindow) {
+            $statement .= ' WINDOW';
+        }
+
+        $statement .= ' ' . $options->Volatility->value;
+        $statement .= $options->IsStrict
+            ? ' STRICT'
+            : ' CALLED ON NULL INPUT';
+        $statement .= $options->IsSecurityDefiner
+            ? ' SECURITY DEFINER'
+            : ' SECURITY INVOKER';
+
+        if (!is_null($options->ExecutionCost)) {
+            $statement .= " COST {$options->ExecutionCost}";
+        }
+
+        if (!is_null($options->ResultRows)) {
+            $statement .= " ROWS {$options->ResultRows}";
+        }
+
+        $statement .= ' ' . $this->buildBody($implementation);
+
+        $this->createRoutine($statement, $signature, $comment);
+    }
+
+    /**
+     * Creates the procedure with its comment, both or neither.
+     *
+     * @param Signature $signature The schema, the name and the arguments, which are SQL like "a integer, b integer
+     *                             DEFAULT 2".
+     * @param bool $isSecurityDefiner Whether it runs with the privileges of its owner instead of those of its caller.
+     */
+    public function createProcedure(
+        Signature $signature,
+        Implementation $implementation,
+        bool $isSecurityDefiner = false,
+        string $comment = '',
+    ): void {
+        $statement = 'CREATE PROCEDURE ' . self::qualifiedName($signature) . "({$signature->Arguments})";
+        $statement .= ' LANGUAGE "' . self::escapeIdentifier($implementation->Language) . '"';
+        $statement .= $isSecurityDefiner
+            ? ' SECURITY DEFINER'
+            : ' SECURITY INVOKER';
+        $statement .= ' ' . $this->buildBody($implementation);
+
+        $this->createRoutine($statement, $signature, $comment);
+    }
+
+    /**
      * @param ?array<string> $memberOf Roles to which the new role will be immediately added as a new member
      * @param ?array<string> $members Roles which are automatically added as members of the new role
      * @param ?array<string> $adminMembers Roles which are automatically added as admin members of the new role
@@ -305,19 +377,8 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function dropRoutines(array $routines, bool $cascade = false): void
     {
-        $names = array_map(
-            static function (Routine $routine): string {
-                $escapedSchema = self::escapeIdentifier($routine->Signature->Schema);
-                $escapedName = self::escapeIdentifier($routine->Signature->Name);
-
-                // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
-                return "\"{$escapedSchema}\".\"{$escapedName}\"({$routine->Signature->IdentityArguments})";
-            },
-            $routines,
-        );
-
         // Unlike DROP FUNCTION, it drops procedures too.
-        $statement = 'DROP ROUTINE ' . implode(', ', $names);
+        $statement = 'DROP ROUTINE ' . implode(', ', array_map(self::identify(...), $routines));
 
         if ($cascade) {
             $statement .= ' CASCADE';
@@ -779,6 +840,34 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The types that the arguments and the result of a function can have, as SQL writes them, for the suggestions of
+     * a form. Without the arrays, as [] makes one of any type, and without the row types of the system catalogs.
+     *
+     * @return list<string>
+     */
+    public function getTypeNames(): array
+    {
+        $sql = "SELECT pg_catalog.format_type(t.oid, NULL) AS type_name
+            FROM pg_catalog.pg_type t
+                JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
+            WHERE t.typcategory <> 'A'
+                AND n.nspname <> 'information_schema'
+                AND (n.nspname = 'pg_catalog' AND t.typrelid = 0 OR n.nspname !~ '^pg_')
+            ORDER BY type_name";
+        $statement = $this->prepare($sql);
+        $statement->execute();
+
+        $typeNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($typeName = $statement->fetchColumn())) {
+            $typeNames[] = $typeName;
+        }
+
+        return $typeNames;
+    }
+
+    /**
      * Determines whether or not a user is a super user
      *
      * @param string $username The username of the user
@@ -964,6 +1053,66 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The AS clause with the code, or with the library and the symbol of a C function. A body in standard SQL comes as
+     * it is.
+     */
+    private function buildBody(Implementation $implementation): string
+    {
+        if ($implementation->Language === 'c') {
+            $body = 'AS ' . $this->quote($implementation->ObjectFile);
+
+            // Without the symbol, PostgreSQL takes the name of the function.
+            if ($implementation->Source !== '') {
+                $body .= ', ' . $this->quote($implementation->Source);
+            }
+
+            return $body;
+        }
+
+        // PostgreSQL parses such a body with the statement. As a string, it would be no valid SQL.
+        if (
+            $implementation->Language === 'sql'
+            && preg_match('/^\s*(RETURN|BEGIN\s+ATOMIC)\b/i', $implementation->Source) === 1
+        ) {
+            return $implementation->Source;
+        }
+
+        return 'AS ' . $this->quote($implementation->Source);
+    }
+
+    /**
+     * Runs the statement and sets the comment, both or neither. The caller reports the error, the rollback keeps the
+     * connection out of the aborted transaction.
+     */
+    private function createRoutine(string $statement, Signature $signature, string $comment): void
+    {
+        $this->beginTransaction();
+
+        try {
+            $this->exec($statement);
+
+            if ($comment !== '') {
+                // COMMENT ON needs the arguments without their default values, which PostgreSQL knows by now. The new
+                // routine is the one with the name that this transaction wrote.
+                $routines = $this->selectRoutines(
+                    'n.nspname = :schema AND p.proname = :name AND p.xmin = pg_catalog.pg_current_xact_id()::xid',
+                    ['name' => $signature->Name, 'schema' => $signature->Schema],
+                );
+
+                foreach ($routines as $routine) {
+                    $this->setRoutineComment($routine, $comment);
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->rollBack();
+
+            throw $e;
+        }
+
+        $this->commit();
+    }
+
+    /**
      * Hashes the password with the method that the server sets in password_encryption, like libpq's
      * PQencryptPasswordConn() does, so the password does not reach the server in plain text.
      */
@@ -1087,6 +1236,12 @@ final class PhpPgAdminConnection extends \PDO
         $this->exec($statement);
     }
 
+    private function setRoutineComment(Routine $routine, string $comment): void
+    {
+        // Unlike COMMENT ON FUNCTION, it takes procedures too.
+        $this->exec('COMMENT ON ROUTINE ' . self::identify($routine) . ' IS ' . $this->quote($comment));
+    }
+
     /**
      * @param array<string> $newMemberOf Roles to which the new role will be immediately added as a new member
      */
@@ -1152,6 +1307,23 @@ final class PhpPgAdminConnection extends \PDO
         $lineBreaks = ["\r\n", "\r"];
 
         return str_replace($lineBreaks, "\n", $comment) === str_replace($lineBreaks, "\n", $storedComment);
+    }
+
+    /**
+     * The name with the types of the arguments, which tells the routine from the others with its name.
+     */
+    private static function identify(Routine $routine): string
+    {
+        // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
+        return self::qualifiedName($routine->Signature) . "({$routine->Signature->IdentityArguments})";
+    }
+
+    private static function qualifiedName(Signature $signature): string
+    {
+        $escapedSchema = self::escapeIdentifier($signature->Schema);
+        $escapedName = self::escapeIdentifier($signature->Name);
+
+        return "\"{$escapedSchema}\".\"{$escapedName}\"";
     }
 
     /**

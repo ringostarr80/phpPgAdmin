@@ -1,0 +1,341 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Database;
+
+use PhpPgAdmin\Database\PhpPgAdminConnection;
+use PhpPgAdmin\DDD\ValueObjects\Routine;
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Implementation, Options, Signature, Volatility};
+use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
+use PHPUnit\Framework\TestCase;
+use Tests\Support\{RunningServer, TestEnvironment};
+
+/**
+ * Unlike RoutinesTest, without a transaction around each test, as creating a routine opens one itself.
+ */
+#[CoversClass(PhpPgAdminConnection::class)]
+final class CreateRoutinesTest extends TestCase
+{
+    /**
+     * The SQLSTATE of a type that does not exist (undefined_object).
+     */
+    private const SQLSTATE_UNDEFINED_OBJECT = '42704';
+
+    private PhpPgAdminConnection $connection;
+
+    public function testCreateFunctionCreatesTheFunctionWithItsAttributesAndComment(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('My "numbers"', 'a integer, b integer DEFAULT 2'),
+            returns: 'SETOF integer',
+            implementation: new Implementation('sql', 'SELECT a + b'),
+            options: new Options(
+                volatility: Volatility::Immutable,
+                isStrict: true,
+                isSecurityDefiner: true,
+                executionCost: 0.5,
+                resultRows: 20.0,
+            ),
+            comment: 'Adds <two> numbers',
+        );
+
+        $routine = $this->routine('My "numbers"');
+
+        self::assertSame('a integer, b integer DEFAULT 2', $routine->Signature->Arguments);
+        self::assertSame('SETOF integer', $routine->Returns);
+        self::assertSame('sql', $routine->Implementation->Language);
+        self::assertSame('SELECT a + b', $routine->Implementation->Source);
+        self::assertSame(Volatility::Immutable, $routine->Attributes->Volatility);
+        self::assertTrue($routine->Attributes->IsStrict);
+        self::assertTrue($routine->Attributes->IsSecurityDefiner);
+        self::assertSame(0.5, $routine->Attributes->ExecutionCost);
+        self::assertSame(20.0, $routine->Attributes->ResultRows);
+        self::assertSame('Adds <two> numbers', $routine->Comment);
+    }
+
+    public function testCreateFunctionWithTheDefaultOptionsLeavesTheDefaultsOfPostgreSql(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('one'),
+            returns: 'integer',
+            implementation: new Implementation('sql', 'SELECT 1'),
+            options: new Options(),
+        );
+
+        $routine = $this->routine('one');
+
+        self::assertSame(Volatility::Volatile, $routine->Attributes->Volatility);
+        self::assertFalse($routine->Attributes->IsStrict);
+        self::assertFalse($routine->Attributes->IsSecurityDefiner);
+        self::assertSame(100.0, $routine->Attributes->ExecutionCost, 'The default cost of SQL functions.');
+        self::assertSame(0.0, $routine->Attributes->ResultRows);
+        self::assertSame('', $routine->Comment);
+    }
+
+    #[TestWith(['a integer', 'TABLE(x integer)', 'TABLE(x integer)'])]
+    #[TestWith(['a integer, OUT b integer', '', 'integer'])]
+    public function testCreateFunctionReturnsTheGivenTypeOrThatOfTheOutputArguments(
+        string $arguments,
+        string $returns,
+        string $expected,
+    ): void {
+        $this->connection->createFunction(
+            signature: $this->signature('result', $arguments),
+            returns: $returns,
+            implementation: new Implementation('sql', 'SELECT a'),
+            options: new Options(),
+        );
+
+        self::assertSame($expected, $this->routine('result')->Returns);
+    }
+
+    #[TestWith(['RETURN a + 1', 'RETURN (a + 1)'])]
+    #[TestWith(["\n  return a + 1", 'RETURN (a + 1)'])]
+    #[TestWith(["BEGIN ATOMIC\n  SELECT a + 1;\nEND", 'BEGIN ATOMIC'])]
+    public function testCreateFunctionTakesABodyInStandardSqlAsItIs(string $source, string $expected): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('add_one', 'a integer'),
+            returns: 'integer',
+            implementation: new Implementation('sql', $source),
+            options: new Options(),
+        );
+
+        // PostgreSQL stores such a body parsed, so the source is the whole statement.
+        self::assertStringContainsString($expected, $this->routine('add_one')->Implementation->Source);
+    }
+
+    public function testCreateFunctionQuotesCodeInSqlThatHasTheKeywordsOfABodyInStandardSqlLaterOn(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('greeting'),
+            returns: 'text',
+            implementation: new Implementation('sql', "SELECT 'Return to sender'"),
+            options: new Options(),
+        );
+
+        self::assertSame("SELECT 'Return to sender'", $this->routine('greeting')->Implementation->Source);
+    }
+
+    public function testCreateFunctionQuotesTheCodeOfOtherLanguagesThatStartsLikeABodyInStandardSql(): void
+    {
+        // Like PL/Python, the language takes any code, which it checks only when the function is called.
+        $language = TestEnvironment::perThread('ppa_test_unchecked');
+        $this->connection->exec("CREATE LANGUAGE \"{$language}\" HANDLER plpgsql_call_handler");
+
+        try {
+            $this->connection->createFunction(
+                signature: $this->signature('answer'),
+                returns: 'integer',
+                implementation: new Implementation($language, 'return 42'),
+                options: new Options(),
+            );
+
+            self::assertSame('return 42', $this->routine('answer')->Implementation->Source);
+        } finally {
+            $this->connection->exec("DROP LANGUAGE \"{$language}\" CASCADE");
+        }
+    }
+
+    public function testCreateFunctionCreatesACFunctionWithItsLibraryAndSymbol(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('handler'),
+            returns: 'language_handler',
+            implementation: new Implementation('c', 'plpgsql_call_handler', '$libdir/plpgsql'),
+            options: new Options(),
+        );
+
+        $implementation = $this->routine('handler')->Implementation;
+
+        self::assertSame('$libdir/plpgsql', $implementation->ObjectFile);
+        self::assertSame('plpgsql_call_handler', $implementation->Source);
+    }
+
+    public function testCreateFunctionTakesTheNameOfACFunctionWithoutSymbolAsTheSymbol(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('plpgsql_call_handler'),
+            returns: 'language_handler',
+            implementation: new Implementation('c', '', '$libdir/plpgsql'),
+            options: new Options(),
+        );
+
+        self::assertSame('plpgsql_call_handler', $this->routine('plpgsql_call_handler')->Implementation->Source);
+    }
+
+    public function testCreateFunctionCreatesAnInternalWindowFunction(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('position_in_window'),
+            returns: 'bigint',
+            implementation: new Implementation('internal', 'window_row_number'),
+            options: new Options(isWindow: true),
+        );
+
+        $routine = $this->routine('position_in_window');
+
+        self::assertSame('window_row_number', $routine->Implementation->Source);
+        self::assertSame('w', $this->kind($routine), 'The kind of a window function.');
+    }
+
+    public function testCreateFunctionCommentsOnlyTheNewFunctionOfItsName(): void
+    {
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
+        );
+
+        $this->connection->createFunction(
+            signature: $this->signature('total', 'a bigint DEFAULT 1'),
+            returns: 'bigint',
+            implementation: new Implementation('sql', 'SELECT a'),
+            options: new Options(),
+            comment: 'Totals bigints',
+        );
+
+        self::assertSame('', $this->routine('total', 'integer')->Comment);
+        self::assertSame('Totals bigints', $this->routine('total', 'bigint')->Comment);
+    }
+
+    public function testCreateFunctionThatFailsLeavesTheConnectionOutOfTheTransaction(): void
+    {
+        try {
+            $this->connection->createFunction(
+                signature: $this->signature('broken'),
+                returns: 'no_such_type',
+                implementation: new Implementation('sql', 'SELECT 1'),
+                options: new Options(),
+                comment: 'Never set',
+            );
+            self::fail('Expected PostgreSQL to refuse the function.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_UNDEFINED_OBJECT, $e->getCode());
+        }
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertSame([], $this->connection->getRoutines(self::schema()));
+    }
+
+    public function testCreateProcedureCreatesTheProcedureWithItsComment(): void
+    {
+        $this->connection->createProcedure(
+            signature: $this->signature('refresh', 'a integer, b integer DEFAULT 2'),
+            implementation: new Implementation('sql', 'SELECT a + b'),
+            isSecurityDefiner: true,
+            comment: 'Refreshes <all>',
+        );
+
+        $routine = $this->routine('refresh');
+
+        self::assertSame('IN a integer, IN b integer DEFAULT 2', $routine->Signature->Arguments, 'With their modes.');
+        self::assertSame('', $routine->Returns, 'Procedures return nothing.');
+        self::assertSame('SELECT a + b', $routine->Implementation->Source);
+        self::assertTrue($routine->Attributes->IsSecurityDefiner);
+        self::assertSame('Refreshes <all>', $routine->Comment);
+        self::assertSame('p', $this->kind($routine), 'The kind of a procedure.');
+    }
+
+    public function testCreateProcedureRunsWithThePrivilegesOfItsCallerByDefault(): void
+    {
+        $this->connection->createProcedure(
+            signature: $this->signature('refresh'),
+            implementation: new Implementation('sql', 'BEGIN ATOMIC SELECT 1; END'),
+        );
+
+        $routine = $this->routine('refresh');
+
+        self::assertFalse($routine->Attributes->IsSecurityDefiner);
+        self::assertStringStartsWith('CREATE OR REPLACE PROCEDURE ', $routine->Implementation->Source);
+        self::assertSame('', $routine->Comment);
+    }
+
+    public function testCreateProcedureThatFailsLeavesTheConnectionOutOfTheTransaction(): void
+    {
+        try {
+            $this->connection->createProcedure(
+                signature: $this->signature('broken', 'a no_such_type'),
+                implementation: new Implementation('sql', 'SELECT 1'),
+            );
+            self::fail('Expected PostgreSQL to refuse the procedure.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_UNDEFINED_OBJECT, $e->getCode());
+        }
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertSame([], $this->connection->getRoutines(self::schema()));
+    }
+
+    public function testGetTypeNamesNamesTheTypesAsSqlWritesThemWithoutArrays(): void
+    {
+        $this->connection->exec('CREATE TABLE ' . self::quotedSchema() . '.accounts (id integer)');
+
+        $typeNames = $this->connection->getTypeNames();
+
+        foreach (['integer', 'character varying', 'trigger', 'void', self::quotedSchema() . '.accounts'] as $typeName) {
+            self::assertContains($typeName, $typeNames);
+        }
+
+        foreach (['integer[]', '_int4', 'pg_class', 'information_schema.sql_identifier'] as $typeName) {
+            self::assertNotContains($typeName, $typeNames);
+        }
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        RunningServer::logIn();
+        $this->connection = RunningServer::connection();
+        $this->connection->exec('CREATE SCHEMA ' . self::quotedSchema());
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->connection->exec('DROP SCHEMA ' . self::quotedSchema() . ' CASCADE');
+        $_SESSION = [];
+    }
+
+    /**
+     * 'f' for a function, 'p' for a procedure and 'w' for a window function.
+     */
+    private function kind(Routine $routine): mixed
+    {
+        $statement = $this->connection->prepare('SELECT prokind FROM pg_catalog.pg_proc WHERE oid = :oid');
+        $statement->execute(['oid' => $routine->Oid]);
+
+        return $statement->fetchColumn();
+    }
+
+    private function routine(string $name, ?string $argumentTypes = null): Routine
+    {
+        foreach ($this->connection->getRoutines(self::schema()) as $routine) {
+            if (
+                $routine->Signature->Name === $name
+                && (is_null($argumentTypes) || $routine->Signature->ArgumentTypes === $argumentTypes)
+            ) {
+                return $routine;
+            }
+        }
+
+        self::fail("No routine \"{$name}\" in the schema.");
+    }
+
+    private function signature(string $name, string $arguments = ''): Signature
+    {
+        return new Signature(self::schema(), $name, arguments: $arguments);
+    }
+
+    private static function quotedSchema(): string
+    {
+        return '"' . str_replace('"', '""', self::schema()) . '"';
+    }
+
+    /**
+     * The quotes show that the name of the schema is quoted in the SQL.
+     */
+    private static function schema(): string
+    {
+        return TestEnvironment::perThread('ppa_test_"create_routines"');
+    }
+}

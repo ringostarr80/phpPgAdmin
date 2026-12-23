@@ -31,8 +31,8 @@ export function schemaParams(params: Record<string, string> = {}): string {
   return new URLSearchParams({ database: DATABASE, schema: SCHEMA, server: runningServerId(), ...params }).toString();
 }
 
-/** Runs the SQL through the app, like the SQL window. */
-async function executeSql(page: Page, query: string): Promise<void> {
+/** Runs the SQL through the app, like the SQL window, and expects no error. */
+export async function executeSql(page: Page, query: string): Promise<void> {
   const params = new URLSearchParams({ database: DATABASE, server: runningServerId() });
   const response = await page.request.post(`/sql.php?${params}`, { form: { nohistory: '1', query } });
 
@@ -68,8 +68,8 @@ export function functionRow(frame: Frame, name: string) {
 
 /** What the forms that create and alter a function have fields for. */
 export interface FunctionFields {
-  /** The only argument, as the form that creates a function has a row for it. */
-  argument?: { name: string; type: string };
+  /** As in CREATE FUNCTION, like `a integer, b integer DEFAULT 2`. */
+  arguments?: string;
   comment?: string;
   cost?: string;
   definition?: string;
@@ -77,7 +77,7 @@ export interface FunctionFields {
   name?: string;
   nullInput?: 'CALLED ON NULL INPUT' | 'RETURNS NULL ON NULL INPUT';
   objectFile?: string;
-  /** Like `integer` or `SETOF integer`. */
+  /** As in CREATE FUNCTION, like `integer`, `SETOF integer` or `TABLE(n integer)`. */
   returns?: string;
   rows?: string;
   schema?: string;
@@ -89,7 +89,8 @@ export interface FunctionFields {
 export async function fillFunctionForm(frame: Frame, fields: FunctionFields): Promise<void> {
   const texts: [string | undefined, string][] = [
     [fields.name, 'input[name="formFunction"]'],
-    [fields.argument?.name, 'input[name="formArgName[]"]'],
+    [fields.arguments, 'input[name="formArguments"]'],
+    [fields.returns, 'input[name="formReturns"]'],
     [fields.definition, 'textarea[name="formDefinition"]'],
     [fields.objectFile, 'input[name="formObjectFile"]'],
     [fields.linkSymbol, 'input[name="formLinkSymbol"]'],
@@ -97,17 +98,12 @@ export async function fillFunctionForm(frame: Frame, fields: FunctionFields): Pr
     [fields.rows, 'input[name="formRows"]'],
     [fields.comment, 'textarea[name="formComment"]'],
   ];
-  // The form has a field of its own for SETOF.
-  const returns = fields.returns?.replace(/^SETOF /, '');
-  const setOf = returns === fields.returns ? '' : 'SETOF';
+  // The selects of the attributes are found by one of their options, as the forms name them differently.
   const options: [string | undefined, string][] = [
     [fields.schema, 'select[name="formFuncSchema"]'],
-    [fields.argument?.type, 'select[name="formArgType[]"]'],
-    [returns === undefined ? undefined : setOf, 'select[name="formSetOf"]'],
-    [returns, 'select[name="formReturns"]'],
-    [fields.volatility, 'select[name="formProperties[0]"]'],
-    [fields.nullInput, 'select[name="formProperties[1]"]'],
-    [fields.security, 'select[name="formProperties[2]"]'],
+    [fields.volatility, 'select:has(option[value="IMMUTABLE"])'],
+    [fields.nullInput, 'select:has(option[value="CALLED ON NULL INPUT"])'],
+    [fields.security, 'select:has(option[value="SECURITY DEFINER"])'],
   ];
 
   for (const [value, selector] of texts) {

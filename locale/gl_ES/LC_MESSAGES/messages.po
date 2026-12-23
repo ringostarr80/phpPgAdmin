@@ -1536,16 +1536,16 @@ msgstr "Devolve"
 msgid "Programming language"
 msgstr "Linguaxe de programación"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Debe fornecer un nome para a función."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Debe fornecer unha definición para a función."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Creouse a función."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Non se conseguiu crear a función."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

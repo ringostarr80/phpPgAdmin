@@ -1531,16 +1531,16 @@ msgstr "Retorna"
 msgid "Programming language"
 msgstr "Llenguatge de programació"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Ha de donar un nom a la funció."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Ha de donar una definició a la funció."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funció creada."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "No s'ha pogut crear la funció."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

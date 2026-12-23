@@ -1519,16 +1519,16 @@ msgstr "Возвращаемое значение"
 msgid "Programming language"
 msgstr "Язык"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Вам необходимо указать имя функции."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Вам необходимо определить функцию."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Функция создана."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Создание функции прервано."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

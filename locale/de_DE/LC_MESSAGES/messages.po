@@ -1431,17 +1431,32 @@ msgstr "Rückgabetyp"
 msgid "Programming language"
 msgstr "Programmiersprache"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Sie müssen für die Funktion einen Namen angeben."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Sie müssen für die Funktion eine Definition angeben."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funktion erstellt."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Erstellen der Funktion fehlgeschlagen."
+
+msgid "Create procedure"
+msgstr "Prozedur erstellen"
+
+msgid "You must give a name for your procedure."
+msgstr "Sie müssen für die Prozedur einen Namen angeben."
+
+msgid "You must give a definition for your procedure."
+msgstr "Sie müssen für die Prozedur eine Definition angeben."
+
+msgid "Procedure created."
+msgstr "Prozedur erstellt."
+
+msgid "Procedure creation failed."
+msgstr "Erstellen der Prozedur fehlgeschlagen."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Sind Sie sicher, dass Sie die Funktion \"%s\" löschen möchten?"

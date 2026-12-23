@@ -1325,16 +1325,16 @@ msgstr "Επιστρέφει"
 msgid "Programming language"
 msgstr "Γλώσσα προγραμματισμού"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Πρέπει να δώσετε όνομα στη συνάρτηση."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Πρέπει να δώσετε ορισμό στη συνάρτηση."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Η συνάρτηση δημιουργήθηκε."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Η δημιουργία της συνάρτησης απέτυχε."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

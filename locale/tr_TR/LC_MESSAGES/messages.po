@@ -1228,16 +1228,16 @@ msgstr "Argümanlar"
 msgid "Programming language"
 msgstr "Dil"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Fonksiyona bir ad vermelisiniz."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Fonksiyona bir tanım vermelisiniz."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Fonksiyon yaratıldı."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Fonksiyon yaratma işlemi başarısız oldu."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

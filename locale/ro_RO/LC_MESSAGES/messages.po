@@ -1346,16 +1346,16 @@ msgstr "Întoarce"
 msgid "Programming language"
 msgstr "Limbaj de programare"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Specificaţi un nume pentru funcţie."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Specificaţi o definiţie pentru functie."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funcţie creată."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Creare funcţie eşuată."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

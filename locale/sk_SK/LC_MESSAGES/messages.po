@@ -1231,16 +1231,16 @@ msgstr "Argumenty"
 msgid "Programming language"
 msgstr "Jazyk"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Musíš zadať názov pre tvoju funkciu."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Musíš zadať definíciu pre tvoju funkciu."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkcia vytvorená."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Funkcia nebola vytvorená."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

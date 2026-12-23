@@ -1537,16 +1537,16 @@ msgstr "返回"
 msgid "Programming language"
 msgstr "过程语言"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "必须指定函数名称。"
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "必须指定函数定义。"
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "函数已创建"
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "函数创建失败"
 
 msgid "Are you sure you want to drop the function \"%s\"?"

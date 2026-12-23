@@ -1531,16 +1531,16 @@ msgstr "Vrací"
 msgid "Programming language"
 msgstr "Programovací jazyk"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Musíte zadat název pro funkci."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Musíte zadat definici pro funkci."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkce byl vytvořena."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Nezdařilo se vytvořit funkci."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

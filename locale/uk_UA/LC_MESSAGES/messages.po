@@ -1151,16 +1151,16 @@ msgstr "Аргументи"
 msgid "Programming language"
 msgstr "Мова"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Вам необхідно вказати ім\"я функції."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Вам необхідно визначити функцію."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Функцію створено."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Створення функції перервано."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

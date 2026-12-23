@@ -1428,16 +1428,16 @@ msgstr "返り値"
 msgid "Programming language"
 msgstr "プログラミング言語"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "関数名を指定しなければなりません。"
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "関数の定義をしなければなりあせん。"
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "関数を作成しました。"
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "関数の作成に失敗しました。"
 
 msgid "Are you sure you want to drop the function \"%s\"?"

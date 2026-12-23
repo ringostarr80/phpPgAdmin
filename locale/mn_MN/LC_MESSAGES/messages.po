@@ -1061,16 +1061,16 @@ msgstr "свЧеЭХЮдй"
 msgid "Programming language"
 msgstr "ёкйЫ"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "їСЭ ЮХЯТШЯФЩЭЯ еЫСкСди ЩЭб ЦеЮЫУЩЩ."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "їСЭ ЮХЯТШЯФЩЭЯ ЯавХФХЬЩди ЦеЮЫУЩР."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "цеЮЫУЩб гЯкФСЮС."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "ѓЯкФСЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

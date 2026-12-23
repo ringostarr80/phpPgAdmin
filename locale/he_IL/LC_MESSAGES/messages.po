@@ -1166,16 +1166,16 @@ msgstr "ארגומנטים"
 msgid "Programming language"
 msgstr "שפת תיכנות"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "אתה חייב לתת שם לפונקציה שלך."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "אתה חייב לציין הגדרה לפונקציה."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "פונקצייה נוצרה."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "יצירת פונקצייה נכשלה."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

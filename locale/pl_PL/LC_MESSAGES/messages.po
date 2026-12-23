@@ -1313,16 +1313,16 @@ msgstr "Zwraca"
 msgid "Programming language"
 msgstr "Język"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Musisz nazwać funkcję."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Musisz zdefiniować funkcję."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkcja została utworzona."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Próba utworzenia funkcji się nie powiodła."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

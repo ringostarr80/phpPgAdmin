@@ -1349,16 +1349,16 @@ msgstr "Restituisce"
 msgid "Programming language"
 msgstr "Linguaggio di programmazione"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "È necessario specificare un nome per la funzione."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "È necessario specificare una definizione per la funzione."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funzione creata."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Creazione funzione fallita."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

@@ -1546,16 +1546,16 @@ msgstr "Valeur de sortie"
 msgid "Programming language"
 msgstr "Langage"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Vous devez indiquer un nom pour votre fonction."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Vous devez indiquer une définition pour votre fonction."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Fonction créée."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Échec lors de la création de la fonction."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

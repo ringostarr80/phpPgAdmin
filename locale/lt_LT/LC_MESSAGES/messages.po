@@ -1555,16 +1555,16 @@ msgstr "Grąžina"
 msgid "Programming language"
 msgstr "Programavimo kalba"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Turite suteikti funkcijai pavadinimą."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Turite pateikti funkcijos apibrėžtį."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkcija sukurta."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Nepavyko sukurti funkcijos."
 
 msgid "Are you sure you want to drop the function \"%s\"?"

@@ -788,6 +788,33 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The schemas of the connected database, sorted by name, for the choices of a form. Like the legacy
+     * Postgres::getSchemas(), without the schemas of the system unless show_system is set. Never with the schemas of
+     * TOAST and the temporary ones, also those of the other sessions, as PostgreSQL moves nothing into them.
+     *
+     * @return list<string>
+     */
+    public function getSchemaNames(): array
+    {
+        $whereClause = Config::showSystem()
+            ? "nspname !~ '^pg_(toast|(toast_)?temp_[0-9]+)$'"
+            : "nspname !~ '^pg_' AND nspname <> 'information_schema'";
+        $statement = $this->prepare(
+            "SELECT nspname FROM pg_catalog.pg_namespace WHERE {$whereClause} ORDER BY nspname",
+        );
+        $statement->execute();
+
+        $schemaNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($schemaName = $statement->fetchColumn())) {
+            $schemaNames[] = $schemaName;
+        }
+
+        return $schemaNames;
+    }
+
+    /**
      * Like the legacy Postgres::getSearchPath(), it leaves out the schemas that do not exist, and the ones that
      * PostgreSQL searches without them being in the search path (pg_catalog, pg_temp).
      *

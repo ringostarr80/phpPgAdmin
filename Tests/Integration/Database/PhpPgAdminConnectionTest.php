@@ -221,6 +221,77 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertNotContains('template0', $databases);
     }
 
+    public function testGetSchemaNamesListsTheSchemasOfTheUsersSortedByName(): void
+    {
+        $connection = self::connection();
+        $schemaNames = [
+            TestEnvironment::perThread('ppa_test_schema_b'),
+            TestEnvironment::perThread('ppa_test_schema_a'),
+        ];
+        // In the transaction, which leaves nothing behind.
+        $connection->beginTransaction();
+
+        try {
+            foreach ($schemaNames as $schemaName) {
+                $connection->exec("CREATE SCHEMA \"{$schemaName}\"");
+            }
+
+            $names = $connection->getSchemaNames();
+        } finally {
+            $connection->rollBack();
+        }
+
+        foreach (['public', ...$schemaNames] as $schemaName) {
+            self::assertContains($schemaName, $names);
+        }
+
+        // show_system is off in the test configuration, which hides the schemas of the system.
+        foreach (['information_schema', 'pg_catalog', 'pg_toast'] as $schemaName) {
+            self::assertNotContains($schemaName, $names);
+        }
+
+        $sortedNames = $names;
+        // Like PostgreSQL sorts a name, by its bytes.
+        sort($sortedNames, SORT_STRING);
+        self::assertSame($sortedNames, $names);
+    }
+
+    public function testGetSchemaNamesWithShowSystemListsTheSchemasOfTheSystemButNotTheTemporaryOnes(): void
+    {
+        self::turnOn('show_system');
+        $connection = self::connection();
+        $connection->beginTransaction();
+
+        try {
+            // Creates the temporary schema of the session and the one of its TOAST.
+            $connection->exec('CREATE TEMPORARY TABLE ppa_test_temporary (id integer)');
+            $statement = $connection->query(
+                "SELECT nspname FROM pg_catalog.pg_namespace
+                    WHERE oid = pg_catalog.pg_my_temp_schema()
+                        OR nspname = 'pg_toast_temp_' || substring(
+                            (SELECT nspname FROM pg_catalog.pg_namespace WHERE oid = pg_catalog.pg_my_temp_schema())
+                            FROM '[0-9]+$'
+                        )
+                    ORDER BY nspname",
+            );
+            self::assertNotFalse($statement);
+            $temporarySchemaNames = $statement->fetchAll(\PDO::FETCH_COLUMN);
+            $names = $connection->getSchemaNames();
+        } finally {
+            $connection->rollBack();
+        }
+
+        foreach (['information_schema', 'pg_catalog', 'public'] as $schemaName) {
+            self::assertContains($schemaName, $names);
+        }
+
+        self::assertCount(2, $temporarySchemaNames);
+
+        foreach (['pg_toast', ...$temporarySchemaNames] as $schemaName) {
+            self::assertNotContains($schemaName, $names);
+        }
+    }
+
     public function testGetSearchPathListsTheSchemasInTheOrderOfTheSearchPath(): void
     {
         $connection = self::connection();

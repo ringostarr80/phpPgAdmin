@@ -413,8 +413,9 @@ test('Functions > a new function in SQL takes a body in standard SQL', async ({ 
   await expect(detail.locator('p.message')).toHaveText('Function created.');
   await detail.getByRole('link', { name: 'add_one (integer)', exact: true }).click();
 
-  // PostgreSQL keeps the body parsed, and writes it back with parentheses.
+  // PostgreSQL keeps the body parsed, and writes it back with parentheses, without the statement around it.
   await expect(detail.locator('pre').filter({ hasText: 'RETURN (a + 1)' })).toHaveCount(1);
+  await expect(detail.locator('pre').filter({ hasText: 'CREATE OR REPLACE' })).toHaveCount(0);
 });
 
 test('Functions > a new C function has the object file and the link symbol of the form', async ({ page }) => {

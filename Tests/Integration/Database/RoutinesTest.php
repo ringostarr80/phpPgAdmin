@@ -108,15 +108,12 @@ final class RoutinesTest extends TestCase
         self::assertSame('plpgsql_call_handler', $implementation->Source);
     }
 
-    public function testGetRoutineShowsTheStatementOfAFunctionWithABodyInStandardSql(): void
+    public function testGetRoutineGivesABodyInStandardSqlWithoutTheStatementAroundIt(): void
     {
-        // PostgreSQL stores such a body parsed, and not as text in prosrc.
+        // PostgreSQL stores such a body parsed, and not as text in prosrc. It writes the body back with parentheses.
         $this->create('CREATE FUNCTION add_one(a integer) RETURNS integer RETURN a + 1');
 
-        $source = $this->routine('add_one')->Implementation->Source;
-
-        self::assertStringStartsWith('CREATE OR REPLACE FUNCTION ', $source);
-        self::assertStringContainsString('RETURN (a + 1)', $source);
+        self::assertSame('RETURN (a + 1)', $this->routine('add_one')->Implementation->Source);
     }
 
     public function testGetRoutineTellsAnOwnerThatCannotLogIn(): void

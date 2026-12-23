@@ -1188,7 +1188,8 @@ final class PhpPgAdminConnection extends \PDO
      */
     private function selectRoutines(string $condition, array $sqlParams): array
     {
-        // A body in standard SQL (RETURN or BEGIN ATOMIC) leaves prosrc empty, so the whole statement takes its place.
+        // PostgreSQL stores a body in standard SQL (RETURN or BEGIN ATOMIC) parsed, with prosrc empty, and writes it
+        // back as SQL. For the other bodies, pg_get_function_sqlbody() is NULL.
         $sql = "SELECT p.oid::bigint AS oid, n.nspname, p.proname, l.lanname, p.probin,
                 p.proisstrict, p.prosecdef, p.procost, p.prorows,
                 pg_catalog.oidvectortypes(p.proargtypes) AS argument_types,
@@ -1197,10 +1198,7 @@ final class PhpPgAdminConnection extends \PDO
                 pg_catalog.pg_get_function_result(p.oid) AS returns,
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
                 pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
-                CASE p.prosrc
-                    WHEN '' THEN pg_catalog.pg_get_functiondef(p.oid)
-                    ELSE p.prosrc
-                END AS source,
+                COALESCE(pg_catalog.pg_get_function_sqlbody(p.oid), p.prosrc) AS source,
                 CASE p.provolatile
                     WHEN 'i' THEN 'IMMUTABLE'
                     WHEN 's' THEN 'STABLE'

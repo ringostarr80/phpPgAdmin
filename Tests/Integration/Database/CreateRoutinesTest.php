@@ -92,7 +92,7 @@ final class CreateRoutinesTest extends TestCase
 
     #[TestWith(['RETURN a + 1', 'RETURN (a + 1)'])]
     #[TestWith(["\n  return a + 1", 'RETURN (a + 1)'])]
-    #[TestWith(["BEGIN ATOMIC\n  SELECT a + 1;\nEND", 'BEGIN ATOMIC'])]
+    #[TestWith(["BEGIN ATOMIC\n  SELECT a + 1;\nEND", "BEGIN ATOMIC\n SELECT (a + 1);\nEND"])]
     public function testCreateFunctionTakesABodyInStandardSqlAsItIs(string $source, string $expected): void
     {
         $this->connection->createFunction(
@@ -102,8 +102,8 @@ final class CreateRoutinesTest extends TestCase
             options: new Options(),
         );
 
-        // PostgreSQL stores such a body parsed, so the source is the whole statement.
-        self::assertStringContainsString($expected, $this->routine('add_one')->Implementation->Source);
+        // PostgreSQL stores such a body parsed, and writes it back in its own way.
+        self::assertSame($expected, $this->routine('add_one')->Implementation->Source);
     }
 
     public function testCreateFunctionQuotesCodeInSqlThatHasTheKeywordsOfABodyInStandardSqlLaterOn(): void
@@ -246,7 +246,7 @@ final class CreateRoutinesTest extends TestCase
         $routine = $this->routine('refresh');
 
         self::assertFalse($routine->Attributes->IsSecurityDefiner);
-        self::assertStringStartsWith('CREATE OR REPLACE PROCEDURE ', $routine->Implementation->Source);
+        self::assertSame("BEGIN ATOMIC\n SELECT 1;\nEND", $routine->Implementation->Source);
         self::assertSame('', $routine->Comment);
     }
 

@@ -8,6 +8,7 @@ use PhpPgAdmin\Application\DTO\ServerSession as DTOServerSession;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\DbSize;
+use PhpPgAdmin\Enums\SchemaSection;
 use PhpPgAdmin\Infrastructure\Session\{LastTabs, Logins};
 use PhpPgAdmin\WebsiteComponents\TrailBuilder;
 
@@ -450,8 +451,7 @@ abstract class WebsiteComponents
     /**
      * The tabs of the pages about one schema, as in the legacy Misc::getNavTabs('schema').
      *
-     * @param string $activeTab 'tables'|'views'|'sequences'|'functions'|'fulltext'|'domains'|'aggregates'|'types'|
-     *                          'operators'|'opclasses'|'conversions'|'privileges'|'export'
+     * @param string $activeTab The value of a SchemaSection.
      * @param ?bool $showAdvanced Whether to show the tabs from Aggregates to Conversions; show_advanced by default.
      */
     public static function buildSchemaTabs(
@@ -471,26 +471,17 @@ abstract class WebsiteComponents
             'server' => $serverId,
             'subject' => 'schema',
         ];
-        // Id, label, icon, URL, help page and additional URL parameters.
-        $tabs = [
-            ['tables', _('Tables'), 'Tables', 'tables.php', 'pg.table', []],
-            ['views', _('Views'), 'Views', 'views.php', 'pg.view', []],
-            ['sequences', _('Sequences'), 'Sequences', 'sequences.php', 'pg.sequence', []],
-            ['functions', _('Functions'), 'Functions', 'functions.php', 'pg.function', []],
-            ['fulltext', _('Full Text Search'), 'Fts', 'fulltext.php', 'pg.fts', []],
-            ['domains', _('Domains'), 'Domains', 'domains.php', 'pg.domain', []],
-        ];
-
-        if ($showAdvanced ?? Config::showAdvanced()) {
-            $tabs[] = ['aggregates', _('Aggregates'), 'Aggregates', 'aggregates.php', 'pg.aggregate', []];
-            $tabs[] = ['types', _('Types'), 'Types', 'types.php', 'pg.type', []];
-            $tabs[] = ['operators', _('Operators'), 'Operators', 'operators.php', 'pg.operator', []];
-            $tabs[] = ['opclasses', _('Op Classes'), 'OperatorClasses', 'opclasses.php', 'pg.opclass', []];
-            $tabs[] = ['conversions', _('Conversions'), 'Conversions', 'conversions.php', 'pg.conversion', []];
-        }
-
-        $tabs[] = ['privileges', _('Privileges'), 'Privileges', 'privileges.php', 'pg.privilege', []];
-        $tabs[] = ['export', _('Export'), 'Export', 'schemas.php', null, ['action' => 'export']];
+        $tabs = array_map(
+            static fn (SchemaSection $section): array => [
+                $section->value,
+                $section->label(),
+                $section->icon(),
+                $section->url(),
+                $section->helpPage(),
+                $section->urlParams(),
+            ],
+            SchemaSection::shown($showAdvanced ?? Config::showAdvanced()),
+        );
 
         return self::buildObjectTabs($dom, $serverId, $tabs, $activeTab, $urlParams);
     }

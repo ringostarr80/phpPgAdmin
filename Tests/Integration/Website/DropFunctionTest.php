@@ -182,10 +182,8 @@ final class DropFunctionTest extends TestCase
     {
         $_POST['action'] = 'confirm_drop';
 
-        self::assertSame(
-            self::theList('You must specify at least one function to drop.'),
-            PageRedirect::afterPost(DropFunction::class),
-        );
+        self::assertSame(self::theList(), PageRedirect::afterPost(DropFunction::class));
+        self::assertSame('You must specify at least one function to drop.', Session::consumeMessage());
     }
 
     #[TestWith([''])]
@@ -197,6 +195,7 @@ final class DropFunctionTest extends TestCase
         $_POST['function_oid'] = [(string)self::routine('one')->Oid];
 
         self::assertSame(self::theList(), PageRedirect::afterPost(DropFunction::class));
+        self::assertSame('', Session::consumeMessage());
         self::assertSame(['one ()', 'two ()'], self::signatures());
     }
 
@@ -208,7 +207,8 @@ final class DropFunctionTest extends TestCase
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
         self::assertSame(['two ()'], self::signatures());
-        self::assertSame(self::theList('Function dropped.'), $redirect);
+        self::assertSame(self::theList(), $redirect);
+        self::assertSame('Function dropped.', Session::consumeMessage());
         self::assertTrue(Session::consumeBrowserReloadRequest(), 'The browser tree still shows the function.');
     }
 
@@ -221,7 +221,8 @@ final class DropFunctionTest extends TestCase
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
         self::assertSame(['two ()'], self::signatures());
-        self::assertSame(self::theList("refresh (integer): Function dropped.\none (): Function dropped."), $redirect);
+        self::assertSame(self::theList(), $redirect);
+        self::assertSame("refresh (integer): Function dropped.\none (): Function dropped.", Session::consumeMessage());
     }
 
     public function testAFailedDropRemovesNoneAndLeadsToTheListWithTheErrorOfPostgreSql(): void
@@ -233,11 +234,9 @@ final class DropFunctionTest extends TestCase
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
         self::assertSame(['one ()', 'two ()'], self::signatures());
-        $message = $redirect[1]['message'] ?? null;
-        self::assertIsString($message);
+        self::assertSame(self::theList(), $redirect);
         // 2BP01: dependent_objects_still_exist. The text after it is in the language of the server.
-        self::assertStringStartsWith('Function drop failed. - SQLSTATE[2BP01]: ', $message);
-        self::assertSame(self::theList($message), $redirect);
+        self::assertStringStartsWith('Function drop failed. - SQLSTATE[2BP01]: ', Session::consumeMessage());
         self::assertFalse(Session::consumeBrowserReloadRequest());
     }
 
@@ -251,7 +250,8 @@ final class DropFunctionTest extends TestCase
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
         self::assertSame(['two ()'], self::signatures());
-        self::assertSame(self::theList('Function dropped.'), $redirect);
+        self::assertSame(self::theList(), $redirect);
+        self::assertSame('Function dropped.', Session::consumeMessage());
     }
 
     public function testADropRemovesNoneIfOneOfTheFunctionsIsGone(): void
@@ -263,14 +263,16 @@ final class DropFunctionTest extends TestCase
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
         self::assertSame(['one ()', 'two ()'], self::signatures());
-        self::assertSame(self::theList('Function drop failed.'), $redirect);
+        self::assertSame(self::theList(), $redirect);
+        self::assertSame('Function drop failed.', Session::consumeMessage());
     }
 
     public function testADropOfAFunctionThatIsGoneLeadsToTheListWithAMessage(): void
     {
         $_POST['function_oid'] = [self::oidOfADroppedFunction()];
 
-        self::assertSame(self::theList('Function drop failed.'), PageRedirect::afterPost(DropFunction::class));
+        self::assertSame(self::theList(), PageRedirect::afterPost(DropFunction::class));
+        self::assertSame('Function drop failed.', Session::consumeMessage());
     }
 
     public function testWithoutAFunctionOrADatabaseThePageShowsItselfAgain(): void
@@ -407,13 +409,12 @@ final class DropFunctionTest extends TestCase
     /**
      * @return array{string, array<string, string>}
      */
-    private static function theList(?string $message = null): array
+    private static function theList(): array
     {
         return [
             'functions.php',
             [
                 'database' => self::DATABASE,
-                ...(is_null($message) ? [] : ['message' => $message]),
                 'schema' => self::schema(),
                 'server' => RunningServer::id(),
                 'subject' => 'schema',

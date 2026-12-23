@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Website;
 
 use Locr\Lib\HTTP\StatusCode;
-use PhpPgAdmin\{Config, TrailSubject, Website, WebsiteComponents};
+use PhpPgAdmin\{Config, Session, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Routine;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
@@ -85,8 +85,8 @@ final class Functions extends Website
         );
         $body->appendChild(WebsiteComponents::buildSchemaTabs($dom, $serverId, $database, $schema, 'functions'));
 
-        // What drop_function.php says about the drop.
-        $message = RequestParameter::getString('message') ?? '';
+        // What drop_function.php says about the drop, or functions.php after creating a function.
+        $message = Session::consumeMessage();
 
         if ($message !== '') {
             $body->appendChild(WebsiteComponents::buildMessage($dom, $message));

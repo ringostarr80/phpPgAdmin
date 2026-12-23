@@ -93,7 +93,7 @@ final class DropFunction extends Website
     {
         return match (RequestParameter::getString('action')) {
             'confirm_drop' => self::oids() === []
-                ? self::buildListUrl(_('You must specify at least one function to drop.'))
+                ? self::leadToListWith(_('You must specify at least one function to drop.'))
                 : null,
             'drop' => self::drop(),
             // "--" in the list, which chooses no action.
@@ -160,23 +160,14 @@ final class DropFunction extends Website
         return $form;
     }
 
-    /**
-     * @param ?string $message What the list says above the functions.
-     */
-    private static function buildListUrl(?string $message = null): string
+    private static function buildListUrl(): string
     {
-        $urlParams = [
+        return 'functions.php?' . http_build_query([
             'database' => RequestParameter::getString('database') ?? '',
             'schema' => RequestParameter::getString('schema') ?? '',
             'server' => RequestParameter::getString('server') ?? '',
             'subject' => 'schema',
-        ];
-
-        if (!is_null($message)) {
-            $urlParams['message'] = $message;
-        }
-
-        return 'functions.php?' . http_build_query($urlParams);
+        ]);
     }
 
     private static function connection(): ?PhpPgAdminConnection
@@ -211,13 +202,13 @@ final class DropFunction extends Website
 
         // One that is gone since the page asked fails the drop of all of them, like any other error.
         if ($routines === [] || count($routines) < count($oids)) {
-            return self::buildListUrl(_('Function drop failed.'));
+            return self::leadToListWith(_('Function drop failed.'));
         }
 
         try {
             $connection->dropRoutines($routines, cascade: !is_null(RequestParameter::getString('cascade')));
         } catch (\PDOException $e) {
-            return self::buildListUrl(_('Function drop failed.') . ' - ' . $e->getMessage());
+            return self::leadToListWith(_('Function drop failed.') . ' - ' . $e->getMessage());
         }
 
         Session::requestBrowserReload();
@@ -225,11 +216,23 @@ final class DropFunction extends Website
         // Like the legacy list did for the checked functions.
         $namesEach = count($routines) > 1;
 
-        return self::buildListUrl(implode("\n", array_map(
+        return self::leadToListWith(implode("\n", array_map(
             static fn (Routine $routine): string => ($namesEach ? "{$routine->Signature}: " : '')
                 . _('Function dropped.'),
             $routines,
         )));
+    }
+
+    /**
+     * @param string $message What the list says above the functions.
+     * @return string The URL of the list.
+     */
+    private static function leadToListWith(string $message): string
+    {
+        // One line for each function, or an error with all that depends on them, can be too long for the URL.
+        Session::storeMessage($message);
+
+        return self::buildListUrl();
     }
 
     /**

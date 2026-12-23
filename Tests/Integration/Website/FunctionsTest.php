@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Website;
 
 use PhpPgAdmin\Database\PhpPgAdminConnection;
+use PhpPgAdmin\Session;
 use PhpPgAdmin\Website\Functions;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
@@ -70,20 +71,19 @@ final class FunctionsTest extends TestCase
         self::assertCount(1, PageBody::query($body, './p[text()="No functions found."]'));
     }
 
-    public function testThePageShowsTheMessageThatItIsGiven(): void
+    public function testThePageShowsTheStoredMessageOnce(): void
     {
-        $_GET['message'] = "one (): Function dropped.\ntwo (): Function dropped.";
+        Session::storeMessage("one (): Function dropped.\ntwo (): Function dropped.");
 
         $body = PageBody::of(Functions::class);
 
         self::assertSame(['one (): Function dropped.two (): Function dropped.'], PageBody::messages($body));
         self::assertCount(1, PageBody::query($body, './/p[@class="message"]/br'));
+        self::assertSame([], PageBody::messages(PageBody::of(Functions::class)));
     }
 
     public function testWithoutAMessageThePageShowsNone(): void
     {
-        $_GET['message'] = '';
-
         self::assertSame([], PageBody::messages(PageBody::of(Functions::class)));
     }
 

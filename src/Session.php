@@ -13,6 +13,8 @@ final class Session
     /** The key under which the legacy pages store the query executed last. */
     private const LAST_SQL_QUERY = 'sqlquery';
 
+    private const MESSAGE = 'message';
+
     /**
      * Whether an earlier request asked for a reload of the browser tree (see requestBrowserReload()). Answers true
      * only once, so only the next page reloads it.
@@ -23,6 +25,20 @@ final class Session
         unset($_SESSION[self::BROWSER_RELOAD_REQUESTED]);
 
         return $isRequested;
+    }
+
+    /**
+     * What an earlier request has to say (see storeMessage()). Gives it only once, so only the next page shows it.
+     * Empty without one.
+     */
+    public static function consumeMessage(): string
+    {
+        $message = $_SESSION[self::MESSAGE] ?? null;
+        unset($_SESSION[self::MESSAGE]);
+
+        return is_string($message)
+            ? $message
+            : '';
     }
 
     /**
@@ -44,6 +60,15 @@ final class Session
         return is_string($query)
             ? $query
             : '';
+    }
+
+    /**
+     * Keeps a message for the page that a redirect leads to. Unlike in the URL of the redirect, which web servers
+     * refuse if it gets too long, it can have any length.
+     */
+    public static function storeMessage(string $message): void
+    {
+        $_SESSION[self::MESSAGE] = $message;
     }
 
     public static function destroy(): void

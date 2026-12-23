@@ -724,18 +724,16 @@ function redirectToPage($params)
      */
 function redirectToList($msg = '')
 {
-    $params = array(
+    if ($msg !== '') {
+        PhpPgAdmin\Session::storeMessage($msg);
+    }
+
+    redirectToPage(array(
         'database' => $_REQUEST['database'],
         'schema' => $_REQUEST['schema'],
         'server' => $_REQUEST['server'],
         'subject' => 'schema',
-    );
-
-    if ($msg !== '') {
-        $params['message'] = $msg;
-    }
-
-    redirectToPage($params);
+    ));
 }
 
     /**

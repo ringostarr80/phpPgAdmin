@@ -34,6 +34,31 @@ final class SessionTest extends TestCase
         self::assertSame(['webdbLogin' => ['127.0.0.1:5432:allow' => ['username' => 'postgres']]], $_SESSION);
     }
 
+    public function testAStoredMessageIsConsumedOnce(): void
+    {
+        Session::storeMessage('Function dropped.');
+
+        self::assertSame('Function dropped.', Session::consumeMessage());
+        self::assertSame('', Session::consumeMessage(), 'Only the next page shows the message.');
+    }
+
+    public function testAConsumedMessageLeavesTheRestOfTheSessionAlone(): void
+    {
+        $_SESSION['sqlquery'] = 'SELECT 1';
+
+        Session::storeMessage('Function dropped.');
+        Session::consumeMessage();
+
+        self::assertSame(['sqlquery' => 'SELECT 1'], $_SESSION);
+    }
+
+    public function testAStoredValueThatIsNotAStringGivesNoMessage(): void
+    {
+        $_SESSION['message'] = ['Function dropped.'];
+
+        self::assertSame('', Session::consumeMessage());
+    }
+
     public function testTheLastSqlQueryIsTheStoredOne(): void
     {
         $_SESSION['sqlquery'] = 'SELECT 1';

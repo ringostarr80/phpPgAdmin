@@ -37,7 +37,7 @@
         "infection/infection": "^0.35",
         "php-parallel-lint/php-parallel-lint": "^1.4",
         "phpat/phpat": "^0.12.0",
-        "phpmd/phpmd": "^2.15",
+        "phpmd/phpmd": "^3.0",
         "phpstan/phpstan": "^2.1",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan-deprecation-rules": "^2.0",

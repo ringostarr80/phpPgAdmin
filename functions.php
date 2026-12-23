@@ -13,7 +13,7 @@
 $requestedAction = PhpPgAdmin\Infrastructure\Http\RequestParameter::getString('action') ?? '';
 
 if ($requestedAction === 'tree') {
-    // The browser tree loads the Functions node of a schema from here (see the legacy schemas.php?action=subtree).
+    // The browser tree loads the Functions node of a schema from here (see PhpPgAdmin\Api\Schemas\Tree).
     (new PhpPgAdmin\Api\Functions\Tree())->outputXmlTree();
     exit;
 }

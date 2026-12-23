@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Enums;
 
 /**
- * The sections of a schema, which the pages of a schema show as tabs, like the legacy Misc::getNavTabs('schema').
+ * The sections of a schema, which the pages of a schema show as tabs and the browser tree as nodes of the schema, like
+ * the legacy Misc::getNavTabs('schema').
  */
 enum SchemaSection: string
 {
@@ -22,6 +23,17 @@ enum SchemaSection: string
     case Conversions = 'conversions';
     case Privileges = 'privileges';
     case Export = 'export';
+
+    /**
+     * Whether the node of a schema in the browser tree has a node for the section.
+     */
+    public function hasTreeNode(): bool
+    {
+        return match ($this) {
+            self::Privileges, self::Export => false,
+            default => true,
+        };
+    }
 
     public function helpPage(): ?string
     {

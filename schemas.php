@@ -6,6 +6,15 @@
      * $Id: schemas.php,v 1.22 2007/12/15 22:57:43 ioguix Exp $
      */
 
+    require_once __DIR__ . DIRECTORY_SEPARATOR . 'autoload.php';
+
+// The nodes below a schema in the browser tree come from src/. They go before lib.inc.php, whose call of the legacy
+// Postgres::setSchema() writes a deprecation notice in front of their XML.
+if ((PhpPgAdmin\Infrastructure\Http\RequestParameter::getString('action') ?? '') === 'subtree') {
+    (new PhpPgAdmin\Api\Schemas\Tree())->outputXmlTree();
+    exit;
+}
+
     // Include application functions
     include_once('./libraries/lib.inc.php');
 
@@ -452,41 +461,8 @@ function doTree()
     exit;
 }
 
-function doSubTree()
-{
-    global $misc, $data, $lang;
-
-    $tabs = $misc->getNavTabs('schema');
-
-    $items = $misc->adjustTabsForTree($tabs);
-
-    $reqvars = $misc->getRequestVars('schema');
-
-    $attrs = array(
-        'text'   => field('title'),
-        'icon'   => field('icon'),
-        'action' => url(
-            field('url'),
-            $reqvars,
-            field('urlvars', array())
-        ),
-        'branch' => url(
-            field('url'),
-            $reqvars,
-            field('urlvars'),
-            array('action' => 'tree')
-        )
-    );
-
-    $misc->printTree($items, $attrs, 'schema');
-    exit;
-}
-
 if ($action == 'tree') {
     doTree();
-}
-if ($action == 'subtree') {
-    doSubTree();
 }
 
     $misc->printHeader($lang['strschemas']);

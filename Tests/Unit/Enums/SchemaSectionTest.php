@@ -29,6 +29,19 @@ final class SchemaSectionTest extends TestCase
         );
     }
 
+    public function testAllSectionsButPrivilegesAndExportHaveANodeInTheBrowserTree(): void
+    {
+        self::assertSame(
+            [SchemaSection::Privileges, SchemaSection::Export],
+            array_values(
+                array_filter(
+                    SchemaSection::cases(),
+                    static fn (SchemaSection $section): bool => !$section->hasTreeNode(),
+                ),
+            ),
+        );
+    }
+
     public function testWithShowAdvancedAllSectionsAreShownInTheOrderOfTheLegacyTabs(): void
     {
         self::assertSame(

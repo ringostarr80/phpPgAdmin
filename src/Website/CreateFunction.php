@@ -12,12 +12,15 @@ use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
 
 /**
- * The form that creates a function in SQL or a procedural language, an internal or a C function, or a procedure.
+ * The form that creates a function in SQL or a procedural language, an internal or a C function, or a procedure. The
+ * parts of the form take their values, so that a form that alters a routine can build on them.
  */
-final class CreateFunction extends Website
+class CreateFunction extends Website
 {
-    private const NULL_INPUT_STRICT = 'RETURNS NULL ON NULL INPUT';
-    private const SECURITY_DEFINER = 'SECURITY DEFINER';
+    protected const NULL_INPUT_CALLED = 'CALLED ON NULL INPUT';
+    protected const NULL_INPUT_STRICT = 'RETURNS NULL ON NULL INPUT';
+    protected const SECURITY_DEFINER = 'SECURITY DEFINER';
+    protected const SECURITY_INVOKER = 'SECURITY INVOKER';
 
     public function __construct()
     {
@@ -42,17 +45,7 @@ final class CreateFunction extends Website
         );
 
         [$title, $helpPage] = self::titleAndHelpPage();
-        $h2 = $dom->createElement('h2');
-        $h2->appendChild($dom->createTextNode($title));
-        $h2->appendChild(WebsiteComponents::buildHelpLink(
-            dom: $dom,
-            url: 'help.php',
-            urlParams: [
-                'help' => $helpPage,
-                'server' => $serverId,
-            ],
-        ));
-        $body->appendChild($h2);
+        $body->appendChild(self::buildHeading($dom, $title, $helpPage, $serverId));
 
         if ($this->message !== '') {
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
@@ -64,11 +57,7 @@ final class CreateFunction extends Website
         );
 
         // Posts to the URL of the page, which tells the kind of the routine and the schema.
-        $form = $dom->createElement('form');
-        $form->setAttribute('method', 'post');
-        $form->appendChild(self::buildFormTable($dom, $db));
-        $form->appendChild(self::buildButtons($dom));
-        $body->appendChild($form);
+        $body->appendChild(self::buildForm($dom, self::buildRows($dom, $db), 'create', _('Create')));
 
         return $body;
     }
@@ -80,9 +69,11 @@ final class CreateFunction extends Website
     }
 
     /**
+     * The constructor runs it for a posted form. It is protected, so a page that inherits the constructor runs its own.
+     *
      * @return ?string The list of the functions, or null to show the form again with the message.
      */
-    private function handlePostRequest(): ?string
+    protected function handlePostRequest(): ?string
     {
         $serverId = RequestParameter::getString('server') ?? '';
         [$database, $schema] = self::databaseAndSchema();
@@ -169,12 +160,273 @@ final class CreateFunction extends Website
         return $listUrl;
     }
 
-    private static function buildButtons(\DOMDocument $dom): \DOMElement
+    /**
+     * The fields of the code: the definition, or the library and the symbol of a C function, or the symbol of an
+     * internal one.
+     *
+     * @return list<\DOMElement>
+     */
+    protected static function buildCodeRows(
+        \DOMDocument $dom,
+        ?string $fixedLanguage,
+        ?string $definition,
+        ?string $linkSymbol,
+        ?string $objectFile,
+    ): array {
+        $linkSymbolRow = self::buildInputRow($dom, 'formLinkSymbol', _('Link Symbol'), $linkSymbol);
+
+        return match ($fixedLanguage) {
+            'c' => [
+                self::buildInputRow($dom, 'formObjectFile', _('Object File'), $objectFile, isRequired: true),
+                $linkSymbolRow,
+            ],
+            'internal' => [$linkSymbolRow],
+            default => [
+                WebsiteComponents::buildTableRowForTextareaFormular($dom, [
+                    'id' => 'formDefinition',
+                    'label-text' => _('Definition'),
+                    'value' => [
+                        'cols' => 50,
+                        'content' => $definition,
+                        'required' => true,
+                        'rows' => 20,
+                    ],
+                ]),
+            ],
+        };
+    }
+
+    protected static function buildCommentRow(\DOMDocument $dom, ?string $comment): \DOMElement
+    {
+        return WebsiteComponents::buildTableRowForTextareaFormular($dom, [
+            'id' => 'formComment',
+            'label-text' => _('Comment'),
+            'value' => [
+                'cols' => 50,
+                'content' => $comment,
+                'rows' => 3,
+            ],
+        ]);
+    }
+
+    /**
+     * The form with the rows of its fields, and the buttons that submit or cancel it.
+     *
+     * @param list<\DOMElement> $rows
+     */
+    protected static function buildForm(
+        \DOMDocument $dom,
+        array $rows,
+        string $submitName,
+        string $submitValue,
+    ): \DOMElement {
+        $tBody = $dom->createElement('tbody');
+
+        foreach ($rows as $row) {
+            $tBody->appendChild($row);
+        }
+
+        $table = $dom->createElement('table');
+        $table->appendChild($tBody);
+
+        $form = $dom->createElement('form');
+        $form->setAttribute('method', 'post');
+        $form->appendChild($table);
+        $form->appendChild(self::buildButtons($dom, $submitName, $submitValue));
+
+        return $form;
+    }
+
+    protected static function buildHeading(
+        \DOMDocument $dom,
+        string $title,
+        string $helpPage,
+        string $serverId,
+    ): \DOMElement {
+        $h2 = $dom->createElement('h2');
+        $h2->appendChild($dom->createTextNode($title));
+        $h2->appendChild(WebsiteComponents::buildHelpLink(
+            dom: $dom,
+            url: 'help.php',
+            urlParams: [
+                'help' => $helpPage,
+                'server' => $serverId,
+            ],
+        ));
+
+        return $h2;
+    }
+
+    /**
+     * A row with a text field, which shows the value.
+     */
+    protected static function buildInputRow(
+        \DOMDocument $dom,
+        string $name,
+        string $label,
+        ?string $value,
+        bool $isRequired = false,
+    ): \DOMElement {
+        $fieldValue = ['content' => $value, 'required' => $isRequired];
+
+        if ($name === 'formFunction') {
+            $fieldValue['max-length'] = PhpPgAdminConnection::MAX_NAME_LENGTH;
+        }
+
+        return WebsiteComponents::buildTableRowForInputFormular($dom, [
+            'id' => $name,
+            'label-text' => $label,
+            'value' => $fieldValue,
+        ]);
+    }
+
+    /**
+     * A row with a field for a number that is not negative, and may have decimals.
+     */
+    protected static function buildNumberRow(
+        \DOMDocument $dom,
+        string $name,
+        string $label,
+        ?string $value,
+    ): \DOMElement {
+        $tr = WebsiteComponents::buildTableRowForInputFormular($dom, [
+            'id' => $name,
+            'label-text' => $label,
+            'value' => [
+                'content' => $value,
+                'type' => 'number',
+            ],
+        ]);
+
+        foreach ($tr->getElementsByTagName('input') as $input) {
+            $input->setAttribute('min', '0');
+            $input->setAttribute('step', 'any');
+        }
+
+        return $tr;
+    }
+
+    /**
+     * The attributes as their keywords in CREATE FUNCTION, of which a procedure only takes the security. Each select
+     * has the value selected that is given, else the first one.
+     *
+     * @param ?bool $isWindow Whether the checkbox for WINDOW is checked, null for a form without it.
+     */
+    protected static function buildPropertiesRow(
+        \DOMDocument $dom,
+        bool $isProcedure,
+        ?string $volatility,
+        ?string $nullInput,
+        ?string $security,
+        ?bool $isWindow,
+    ): \DOMElement {
+        // The names, the values and the selected value of the selects, with the default of PostgreSQL first.
+        $volatilities = [Volatility::Volatile->value, Volatility::Stable->value, Volatility::Immutable->value];
+        $securitySelect = ['formSecurity', [self::SECURITY_INVOKER, self::SECURITY_DEFINER], $security];
+        $selects = $isProcedure
+            ? [$securitySelect]
+            : [
+                ['formVolatility', $volatilities, $volatility],
+                ['formNullInput', [self::NULL_INPUT_CALLED, self::NULL_INPUT_STRICT], $nullInput],
+                $securitySelect,
+            ];
+
+        $th = $dom->createElement('th');
+        $th->setAttribute('class', 'data left');
+        $label = $dom->createElement('label');
+        $label->setAttribute('for', $selects[0][0]);
+        $label->appendChild($dom->createTextNode(_('Properties')));
+        $th->appendChild($label);
+
+        $td = $dom->createElement('td');
+        $td->setAttribute('class', 'data1');
+
+        foreach ($selects as [$name, $values, $selectedValue]) {
+            $td->appendChild(self::buildSelect($dom, $name, $values, $selectedValue));
+        }
+
+        if (!is_null($isWindow)) {
+            $checkbox = $dom->createElement('input');
+            $checkbox->setAttribute('type', 'checkbox');
+            $checkbox->setAttribute('name', 'formWindow');
+
+            if ($isWindow) {
+                $checkbox->setAttribute('checked', 'checked');
+            }
+
+            $windowLabel = $dom->createElement('label');
+            $windowLabel->appendChild($checkbox);
+            $windowLabel->appendChild($dom->createTextNode('WINDOW'));
+            $td->appendChild($windowLabel);
+        }
+
+        $tr = $dom->createElement('tr');
+        $tr->appendChild($th);
+        $tr->appendChild($td);
+
+        return $tr;
+    }
+
+    /**
+     * A row with a text that the form cannot change.
+     */
+    protected static function buildTextRow(
+        \DOMDocument $dom,
+        string $label,
+        string $text,
+        bool $isRequired = false,
+    ): \DOMElement {
+        $th = $dom->createElement('th');
+        $th->setAttribute('class', $isRequired ? 'data left required' : 'data left');
+        $th->appendChild($dom->createTextNode($label));
+        $td = $dom->createElement('td');
+        $td->setAttribute('class', 'data1');
+        $td->appendChild($dom->createTextNode($text));
+        $tr = $dom->createElement('tr');
+        $tr->appendChild($th);
+        $tr->appendChild($td);
+
+        return $tr;
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    protected static function databaseAndSchema(): array
+    {
+        $database = RequestParameter::getString('database') ?? '';
+        $schema = RequestParameter::getString('schema') ?? '';
+
+        foreach (['database' => $database, 'schema' => $schema] as $name => $value) {
+            if ($value === '') {
+                throw new \InvalidArgumentException(
+                    "Missing required parameter: {$name}",
+                    StatusCode::BadRequest->value,
+                );
+            }
+        }
+
+        return [$database, $schema];
+    }
+
+    /**
+     * Null for an empty field, which leaves the default of PostgreSQL.
+     */
+    protected static function number(string $name): ?float
+    {
+        $value = RequestParameter::getString($name) ?? '';
+
+        return is_numeric($value)
+            ? (float)$value
+            : null;
+    }
+
+    private static function buildButtons(\DOMDocument $dom, string $submitName, string $submitValue): \DOMElement
     {
         $p = $dom->createElement('p');
 
         // Cancel is a button like in the legacy form, and leads to the list without a message.
-        foreach ([['create', _('Create')], ['cancel', _('Cancel')]] as $position => [$name, $value]) {
+        foreach ([[$submitName, $submitValue], ['cancel', _('Cancel')]] as $position => [$name, $value]) {
             if ($position > 0) {
                 $p->appendChild($dom->createEntityReference('nbsp'));
             }
@@ -190,101 +442,6 @@ final class CreateFunction extends Website
     }
 
     /**
-     * The fields of the code: the definition, or the library and the symbol of a C function, or the symbol of an
-     * internal one.
-     *
-     * @return list<\DOMElement>
-     */
-    private static function buildCodeRows(\DOMDocument $dom, ?string $fixedLanguage): array
-    {
-        $linkSymbolRow = self::buildInputRow($dom, 'formLinkSymbol', _('Link Symbol'));
-
-        return match ($fixedLanguage) {
-            'c' => [self::buildInputRow($dom, 'formObjectFile', _('Object File'), isRequired: true), $linkSymbolRow],
-            'internal' => [$linkSymbolRow],
-            default => [
-                WebsiteComponents::buildTableRowForTextareaFormular($dom, [
-                    'id' => 'formDefinition',
-                    'label-text' => _('Definition'),
-                    'value' => [
-                        'cols' => 50,
-                        'content' => RequestParameter::getString('formDefinition'),
-                        'required' => true,
-                        'rows' => 20,
-                    ],
-                ]),
-            ],
-        };
-    }
-
-    private static function buildFormTable(\DOMDocument $dom, ?PhpPgAdminConnection $db): \DOMElement
-    {
-        $isProcedure = self::isProcedure();
-        $fixedLanguage = self::fixedLanguage();
-
-        $rows = [
-            self::buildInputRow($dom, 'formFunction', _('Name'), isRequired: true),
-            self::buildInputRow($dom, 'formArguments', _('Arguments')),
-        ];
-
-        if (!$isProcedure) {
-            $rows[] = self::buildReturnsRow($dom, $db?->getTypeNames() ?? []);
-        }
-
-        $rows[] = self::buildLanguageRow($dom, $fixedLanguage, $db);
-        array_push($rows, ...self::buildCodeRows($dom, $fixedLanguage));
-        $rows[] = WebsiteComponents::buildTableRowForTextareaFormular($dom, [
-            'id' => 'formComment',
-            'label-text' => _('Comment'),
-            'value' => [
-                'cols' => 50,
-                'content' => RequestParameter::getString('formComment'),
-                'rows' => 3,
-            ],
-        ]);
-
-        if (!$isProcedure) {
-            $rows[] = self::buildNumberRow($dom, 'formCost', _('Execution Cost'));
-            $rows[] = self::buildNumberRow($dom, 'formRows', _('Result Rows'));
-        }
-
-        $rows[] = self::buildPropertiesRow($dom, $isProcedure, $fixedLanguage);
-
-        $tBody = $dom->createElement('tbody');
-
-        foreach ($rows as $row) {
-            $tBody->appendChild($row);
-        }
-
-        $table = $dom->createElement('table');
-        $table->appendChild($tBody);
-
-        return $table;
-    }
-
-    /**
-     * A row with a text field, which shows what was entered before.
-     */
-    private static function buildInputRow(
-        \DOMDocument $dom,
-        string $name,
-        string $label,
-        bool $isRequired = false,
-    ): \DOMElement {
-        $value = ['content' => RequestParameter::getString($name), 'required' => $isRequired];
-
-        if ($name === 'formFunction') {
-            $value['max-length'] = PhpPgAdminConnection::MAX_NAME_LENGTH;
-        }
-
-        return WebsiteComponents::buildTableRowForInputFormular($dom, [
-            'id' => $name,
-            'label-text' => $label,
-            'value' => $value,
-        ]);
-    }
-
-    /**
      * The language of a C or internal function as text, else the SQL and procedural languages to choose from.
      */
     private static function buildLanguageRow(
@@ -293,17 +450,7 @@ final class CreateFunction extends Website
         ?PhpPgAdminConnection $db,
     ): \DOMElement {
         if (!is_null($fixedLanguage)) {
-            $th = $dom->createElement('th');
-            $th->setAttribute('class', 'data left required');
-            $th->appendChild($dom->createTextNode(_('Programming language')));
-            $td = $dom->createElement('td');
-            $td->setAttribute('class', 'data1');
-            $td->appendChild($dom->createTextNode($fixedLanguage));
-            $tr = $dom->createElement('tr');
-            $tr->appendChild($th);
-            $tr->appendChild($td);
-
-            return $tr;
+            return self::buildTextRow($dom, _('Programming language'), $fixedLanguage, isRequired: true);
         }
 
         $languageNames = [];
@@ -327,91 +474,19 @@ final class CreateFunction extends Website
     }
 
     /**
-     * A row with a field for a number that is not negative, and may have decimals.
-     */
-    private static function buildNumberRow(\DOMDocument $dom, string $name, string $label): \DOMElement
-    {
-        $tr = WebsiteComponents::buildTableRowForInputFormular($dom, [
-            'id' => $name,
-            'label-text' => $label,
-            'value' => [
-                'content' => RequestParameter::getString($name),
-                'type' => 'number',
-            ],
-        ]);
-
-        foreach ($tr->getElementsByTagName('input') as $input) {
-            $input->setAttribute('min', '0');
-            $input->setAttribute('step', 'any');
-        }
-
-        return $tr;
-    }
-
-    /**
-     * The attributes as their keywords in CREATE FUNCTION, of which a procedure only takes the security.
-     */
-    private static function buildPropertiesRow(
-        \DOMDocument $dom,
-        bool $isProcedure,
-        ?string $fixedLanguage,
-    ): \DOMElement {
-        // The names and the values of the selects, with the default of PostgreSQL first.
-        $volatilities = [Volatility::Volatile->value, Volatility::Stable->value, Volatility::Immutable->value];
-        $securitySelect = ['formSecurity', ['SECURITY INVOKER', self::SECURITY_DEFINER]];
-        $selects = $isProcedure
-            ? [$securitySelect]
-            : [
-                ['formVolatility', $volatilities],
-                ['formNullInput', ['CALLED ON NULL INPUT', self::NULL_INPUT_STRICT]],
-                $securitySelect,
-            ];
-
-        $th = $dom->createElement('th');
-        $th->setAttribute('class', 'data left');
-        $label = $dom->createElement('label');
-        $label->setAttribute('for', $selects[0][0]);
-        $label->appendChild($dom->createTextNode(_('Properties')));
-        $th->appendChild($label);
-
-        $td = $dom->createElement('td');
-        $td->setAttribute('class', 'data1');
-
-        foreach ($selects as [$name, $values]) {
-            $td->appendChild(self::buildSelect($dom, $name, $values));
-        }
-
-        // Only these languages can implement a window function.
-        if (!is_null($fixedLanguage)) {
-            $checkbox = $dom->createElement('input');
-            $checkbox->setAttribute('type', 'checkbox');
-            $checkbox->setAttribute('name', 'formWindow');
-
-            if (!is_null(RequestParameter::getString('formWindow'))) {
-                $checkbox->setAttribute('checked', 'checked');
-            }
-
-            $windowLabel = $dom->createElement('label');
-            $windowLabel->appendChild($checkbox);
-            $windowLabel->appendChild($dom->createTextNode('WINDOW'));
-            $td->appendChild($windowLabel);
-        }
-
-        $tr = $dom->createElement('tr');
-        $tr->appendChild($th);
-        $tr->appendChild($td);
-
-        return $tr;
-    }
-
-    /**
      * The field of the returned type, which suggests the types and takes SQL like "SETOF integer".
      *
      * @param list<string> $typeNames
      */
     private static function buildReturnsRow(\DOMDocument $dom, array $typeNames): \DOMElement
     {
-        $tr = self::buildInputRow($dom, 'formReturns', _('Returns'), isRequired: true);
+        $tr = self::buildInputRow(
+            $dom,
+            'formReturns',
+            _('Returns'),
+            RequestParameter::getString('formReturns'),
+            isRequired: true,
+        );
 
         $dataList = $dom->createElement('datalist');
         $dataList->setAttribute('id', 'types');
@@ -434,13 +509,74 @@ final class CreateFunction extends Website
     }
 
     /**
-     * A select with the values as their text, which keeps the value that was posted, else has the first one selected.
+     * The rows of the fields, which show what was entered before.
+     *
+     * @return list<\DOMElement>
+     */
+    private static function buildRows(\DOMDocument $dom, ?PhpPgAdminConnection $db): array
+    {
+        $isProcedure = self::isProcedure();
+        $fixedLanguage = self::fixedLanguage();
+
+        $rows = [
+            self::buildInputRow(
+                $dom,
+                'formFunction',
+                _('Name'),
+                RequestParameter::getString('formFunction'),
+                isRequired: true,
+            ),
+            self::buildInputRow($dom, 'formArguments', _('Arguments'), RequestParameter::getString('formArguments')),
+        ];
+
+        if (!$isProcedure) {
+            $rows[] = self::buildReturnsRow($dom, $db?->getTypeNames() ?? []);
+        }
+
+        $rows[] = self::buildLanguageRow($dom, $fixedLanguage, $db);
+        array_push($rows, ...self::buildCodeRows(
+            $dom,
+            $fixedLanguage,
+            definition: RequestParameter::getString('formDefinition'),
+            linkSymbol: RequestParameter::getString('formLinkSymbol'),
+            objectFile: RequestParameter::getString('formObjectFile'),
+        ));
+        $rows[] = self::buildCommentRow($dom, RequestParameter::getString('formComment'));
+
+        if (!$isProcedure) {
+            $rows[] = self::buildNumberRow(
+                $dom,
+                'formCost',
+                _('Execution Cost'),
+                RequestParameter::getString('formCost'),
+            );
+            $rows[] = self::buildNumberRow($dom, 'formRows', _('Result Rows'), RequestParameter::getString('formRows'));
+        }
+
+        $rows[] = self::buildPropertiesRow(
+            $dom,
+            $isProcedure,
+            volatility: RequestParameter::getString('formVolatility'),
+            nullInput: RequestParameter::getString('formNullInput'),
+            security: RequestParameter::getString('formSecurity'),
+            // Only these languages can implement a window function.
+            isWindow: is_null($fixedLanguage) ? null : !is_null(RequestParameter::getString('formWindow')),
+        );
+
+        return $rows;
+    }
+
+    /**
+     * A select with the values as their text, which has the value selected that is given, else the first one.
      *
      * @param list<string> $values
      */
-    private static function buildSelect(\DOMDocument $dom, string $name, array $values): \DOMElement
-    {
-        $postedValue = RequestParameter::getString($name);
+    private static function buildSelect(
+        \DOMDocument $dom,
+        string $name,
+        array $values,
+        ?string $selectedValue,
+    ): \DOMElement {
         $select = $dom->createElement('select');
         $select->setAttribute('name', $name);
         $select->setAttribute('id', $name);
@@ -450,7 +586,7 @@ final class CreateFunction extends Website
             $option->setAttribute('value', $value);
             $option->appendChild($dom->createTextNode($value));
 
-            if ($value === $postedValue) {
+            if ($value === $selectedValue) {
                 $option->setAttribute('selected', 'selected');
             }
 
@@ -466,26 +602,6 @@ final class CreateFunction extends Website
     private static function chosenLanguage(): string
     {
         return RequestParameter::getString('formLanguage') ?? 'sql';
-    }
-
-    /**
-     * @return array{string, string}
-     */
-    private static function databaseAndSchema(): array
-    {
-        $database = RequestParameter::getString('database') ?? '';
-        $schema = RequestParameter::getString('schema') ?? '';
-
-        foreach (['database' => $database, 'schema' => $schema] as $name => $value) {
-            if ($value === '') {
-                throw new \InvalidArgumentException(
-                    "Missing required parameter: {$name}",
-                    StatusCode::BadRequest->value,
-                );
-            }
-        }
-
-        return [$database, $schema];
     }
 
     /**
@@ -519,18 +635,6 @@ final class CreateFunction extends Website
     private static function isProcedure(): bool
     {
         return RequestParameter::getString('kind') === 'procedure';
-    }
-
-    /**
-     * Null for an empty field, which leaves the default of PostgreSQL.
-     */
-    private static function number(string $name): ?float
-    {
-        $value = RequestParameter::getString($name) ?? '';
-
-        return is_numeric($value)
-            ? (float)$value
-            : null;
     }
 
     /**

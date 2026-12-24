@@ -178,6 +178,43 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame($expected, $this->reread($routine)->Implementation->Source);
     }
 
+    public function testAlterRoutineFindsWhatTheNewCodeNamesInTheSchemaOfTheRoutine(): void
+    {
+        $routine = $this->create(
+            "CREATE TABLE %s.accounts (id integer);
+            CREATE FUNCTION %1\$s.count_accounts() RETURNS bigint LANGUAGE sql AS 'SELECT 0::bigint'",
+        );
+
+        // PostgreSQL looks for the table when it replaces the function.
+        $this->alter($routine, implementation: new Implementation('sql', 'SELECT count(*) FROM accounts'));
+
+        self::assertSame('SELECT count(*) FROM accounts', $this->reread($routine)->Implementation->Source);
+    }
+
+    public function testAlterRoutineAltersTheRoutineWhoseTypeHasANamesakeInItsSchema(): void
+    {
+        // The search path has only the other schema, so the arguments name the type of that schema without it.
+        $otherSchema = self::quote(self::otherSchema());
+        $this->connection->exec("SET search_path = {$otherSchema}");
+        $namesake = $this->create(
+            "CREATE TYPE %s.amount AS (total integer);
+            CREATE TYPE {$otherSchema}.amount AS (total integer);
+            CREATE FUNCTION %1\$s.total(a %1\$s.amount) RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+        );
+        $routine = $this->create(
+            "CREATE FUNCTION %s.total(a {$otherSchema}.amount) RETURNS integer LANGUAGE sql AS 'SELECT 2'",
+        );
+        self::assertSame('a amount', $routine->Signature->IdentityArguments);
+
+        $this->alter($routine, implementation: new Implementation('sql', 'SELECT 3'), comment: 'Totals');
+
+        $altered = $this->reread($routine);
+        $unaltered = $this->reread($namesake);
+
+        self::assertSame(['SELECT 3', 'Totals'], [$altered->Implementation->Source, $altered->Comment]);
+        self::assertSame(['SELECT 1', ''], [$unaltered->Implementation->Source, $unaltered->Comment]);
+    }
+
     #[TestWith(['plpgsql_call_handler', 'plpgsql'])]
     #[TestWith(['plpgsql_validator', '$libdir/plpgsql'])]
     public function testAlterRoutineReplacesTheLibraryOrTheSymbolOfACFunction(string $symbol, string $library): void

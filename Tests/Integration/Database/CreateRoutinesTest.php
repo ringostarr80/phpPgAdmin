@@ -198,6 +198,52 @@ final class CreateRoutinesTest extends TestCase
         self::assertSame('Totals bigints', $this->routine('total', 'bigint')->Comment);
     }
 
+    #[TestWith(['public'])]
+    #[TestWith([''])]
+    public function testCreateFunctionFindsWhatItsCodeNamesInItsSchema(string $searchPath): void
+    {
+        $this->connection->exec('CREATE TABLE ' . self::quotedSchema() . '.accounts (id integer)');
+        $this->connection->exec("SELECT pg_catalog.set_config('search_path', '{$searchPath}', false)");
+
+        // PostgreSQL looks for the table when it creates the function.
+        $this->connection->createFunction(
+            signature: $this->signature('count_accounts'),
+            returns: 'bigint',
+            implementation: new Implementation('sql', 'SELECT count(*) FROM accounts'),
+            options: new Options(),
+        );
+
+        self::assertSame('SELECT count(*) FROM accounts', $this->routine('count_accounts')->Implementation->Source);
+        self::assertSame($searchPath, $this->searchPath(), 'Only the statement has the schema in the search path.');
+    }
+
+    public function testCreateProcedureFindsTheTypesOfItsArgumentsInItsSchemaFirst(): void
+    {
+        // The search path finds the type of the same name in another schema.
+        $otherSchema = '"' . TestEnvironment::perThread('ppa_test_create_routines_other') . '"';
+        $this->connection->exec(
+            "CREATE SCHEMA {$otherSchema};
+            CREATE TYPE {$otherSchema}.amount AS (total integer);
+            CREATE TYPE " . self::quotedSchema() . ".amount AS (total integer);
+            SET search_path = {$otherSchema}",
+        );
+
+        try {
+            $this->connection->createProcedure(
+                signature: $this->signature('book', 'a amount'),
+                implementation: new Implementation('sql', 'SELECT a'),
+                comment: 'Books an amount',
+            );
+
+            $routine = $this->routine('book');
+
+            self::assertSame(self::quotedSchema() . '.amount', $routine->Signature->ArgumentTypes);
+            self::assertSame('Books an amount', $routine->Comment);
+        } finally {
+            $this->connection->exec("DROP SCHEMA {$otherSchema} CASCADE");
+        }
+    }
+
     public function testCreateFunctionThatFailsLeavesTheConnectionOutOfTheTransaction(): void
     {
         try {
@@ -319,6 +365,14 @@ final class CreateRoutinesTest extends TestCase
         }
 
         self::fail("No routine \"{$name}\" in the schema.");
+    }
+
+    private function searchPath(): mixed
+    {
+        $statement = $this->connection->prepare("SELECT pg_catalog.current_setting('search_path')");
+        $statement->execute();
+
+        return $statement->fetchColumn();
     }
 
     private function signature(string $name, string $arguments = ''): Signature

@@ -1186,7 +1186,12 @@ final class PhpPgAdminConnection extends \PDO
             return;
         }
 
+        // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
+        $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
         $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+
+        // The other statements name the types of the arguments as they were read, with the search path from before.
+        $this->setSearchPath($searchPath);
     }
 
     /**
@@ -1226,6 +1231,7 @@ final class PhpPgAdminConnection extends \PDO
         $this->beginTransaction();
 
         try {
+            $this->searchSchemaFirst($signature->Schema);
             $this->exec($statement);
 
             if ($comment !== '') {
@@ -1346,6 +1352,24 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Puts the schema first in the search path until the end of the transaction, like the legacy pages did for the
+     * whole page. So the types and the code of a routine can name what is in its schema without the schema.
+     *
+     * @return string The search path from before.
+     */
+    private function searchSchemaFirst(string $schema): string
+    {
+        $statement = $this->prepare("SELECT pg_catalog.current_setting('search_path')");
+        $statement->execute();
+        $searchPath = (string)$statement->fetchColumn();
+        $quotedSchema = '"' . self::escapeIdentifier($schema) . '"';
+
+        $this->setSearchPath($searchPath === '' ? $quotedSchema : "{$quotedSchema}, {$searchPath}");
+
+        return $searchPath;
+    }
+
+    /**
      * The definition that PostgreSQL writes for the routine, without the code at its end: CREATE OR REPLACE with the
      * arguments, the result, the language and all the attributes.
      *
@@ -1434,6 +1458,15 @@ final class PhpPgAdminConnection extends \PDO
     {
         // Unlike COMMENT ON FUNCTION, it takes procedures too.
         $this->exec('COMMENT ON ROUTINE ' . self::identify($routine) . ' IS ' . $this->quote($comment));
+    }
+
+    /**
+     * Sets the search path until the end of the transaction.
+     */
+    private function setSearchPath(string $searchPath): void
+    {
+        $statement = $this->prepare("SELECT pg_catalog.set_config('search_path', :search_path, true)");
+        $statement->execute(['search_path' => $searchPath]);
     }
 
     /**

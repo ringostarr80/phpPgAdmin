@@ -1,0 +1,384 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpPgAdmin\Website;
+
+use PhpPgAdmin\{Config, Session, TrailSubject, Website, WebsiteComponents};
+use PhpPgAdmin\Database\PhpPgAdminConnection;
+use PhpPgAdmin\DDD\ValueObjects\{Role, Routine};
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
+use PhpPgAdmin\Infrastructure\Http\RequestParameter;
+use PhpPgAdmin\Infrastructure\Session\Logins;
+
+/**
+ * The form that alters a function or a procedure. PostgreSQL changes the arguments, the returned type and the language
+ * only by creating the routine again, so the form shows them as text. What it does not show stays as it is, like
+ * PARALLEL, LEAKPROOF and SET.
+ */
+final class AlterFunction extends CreateFunction
+{
+    #[\Override]
+    protected function buildHtmlBody(\DOMDocument $dom): \DOMElement
+    {
+        $serverId = RequestParameter::getString('server') ?? '';
+        [$database, $schema] = self::databaseAndSchema();
+
+        $body = Website::buildHtmlBody($dom);
+
+        $body->appendChild(WebsiteComponents::buildTopBar($dom, $database, $schema));
+        $body->appendChild(WebsiteComponents::buildTrail($dom, [
+            TrailSubject::Server,
+            TrailSubject::Database,
+            TrailSubject::Schema,
+            TrailSubject::Function,
+        ]));
+
+        $db = self::connection($serverId, $database);
+        $routine = self::routine($db);
+
+        $body->appendChild(self::buildHeading(
+            $dom,
+            _('Alter'),
+            !is_null($routine) && self::isProcedureRoutine($routine) ? 'pg.procedure.alter' : 'pg.function.alter',
+            $serverId,
+        ));
+
+        if ($this->message !== '') {
+            $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
+        }
+
+        if (is_null($db) || is_null($routine)) {
+            $p = $dom->createElement('p');
+            $p->appendChild($dom->createTextNode(_('No functions found.')));
+            $body->appendChild($p);
+
+            return $body;
+        }
+
+        // Posts to the URL of the page, which tells the routine.
+        $body->appendChild(self::buildForm($dom, self::buildRoutineRows($dom, $db, $routine), 'alter', _('Alter')));
+
+        return $body;
+    }
+
+    /**
+     * The constructor inherited from the create page runs it in place of the create.
+     *
+     * @return ?string The properties of the routine, the list of the functions after a cancel, or null to show the form
+     *  again with the message.
+     */
+    #[\Override]
+    protected function handlePostRequest(): ?string
+    {
+        $serverId = RequestParameter::getString('server') ?? '';
+        [$database, $schema] = self::databaseAndSchema();
+
+        if (!is_null(RequestParameter::getString('cancel'))) {
+            return 'functions.php?' . http_build_query([
+                'database' => $database,
+                'schema' => $schema,
+                'server' => $serverId,
+                'subject' => 'schema',
+            ]);
+        }
+
+        $db = self::connection($serverId, $database);
+        $routine = self::routine($db);
+
+        // The page says that there is no such routine.
+        if (is_null($db) || is_null($routine)) {
+            return null;
+        }
+
+        $isProcedure = self::isProcedureRoutine($routine);
+        $implementation = self::enteredImplementation($routine);
+        $name = self::entered('formFunction', $routine->Signature->Name);
+
+        if ($name === '') {
+            $this->message = $isProcedure
+                ? _('You must give a name for your procedure.')
+                : _('You must give a name for your function.');
+
+            return null;
+        }
+
+        // The code of a C or internal function is in a library or PostgreSQL itself.
+        if (is_null(self::fixedLanguageOf($routine)) && $implementation->Source === '') {
+            $this->message = $isProcedure
+                ? _('You must give a definition for your procedure.')
+                : _('You must give a definition for your function.');
+
+            return null;
+        }
+
+        $signature = new Signature(
+            self::entered('formSchema', $routine->Signature->Schema),
+            $name,
+            $routine->Signature->ArgumentTypes,
+        );
+
+        try {
+            $db->alterRoutine(
+                routine: $routine,
+                signature: $signature,
+                owner: self::entered('formOwner', $routine->Owner),
+                implementation: $implementation,
+                attributes: self::enteredAttributes($routine),
+                comment: self::entered('formComment', $routine->Comment),
+            );
+        } catch (\PDOException | \UnexpectedValueException $e) {
+            $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.'))
+                . ' - ' . $e->getMessage();
+
+            return null;
+        }
+
+        // The browser tree shows the routine by its name, in the node of its schema.
+        if ($signature->Name !== $routine->Signature->Name || $signature->Schema !== $routine->Signature->Schema) {
+            Session::requestBrowserReload();
+        }
+
+        return 'functions.php?' . http_build_query([
+            'action' => 'properties',
+            'database' => $database,
+            'function' => (string)$signature,
+            'function_oid' => $routine->Oid,
+            'message' => $isProcedure ? _('Procedure updated.') : _('Function updated.'),
+            'schema' => $signature->Schema,
+            'server' => $serverId,
+            'subject' => 'function',
+        ]);
+    }
+
+    /**
+     * The rows of the fields, which show what was entered before, else the values of the routine.
+     *
+     * @return list<\DOMElement>
+     */
+    private static function buildRoutineRows(\DOMDocument $dom, PhpPgAdminConnection $db, Routine $routine): array
+    {
+        $isProcedure = self::isProcedureRoutine($routine);
+        $implementation = $routine->Implementation;
+        $attributes = $routine->Attributes;
+
+        $rows = [
+            self::buildSelectionRow(
+                $dom,
+                'formSchema',
+                _('Schema'),
+                self::withValue($db->getSchemaNames(), $routine->Signature->Schema),
+                self::entered('formSchema', $routine->Signature->Schema),
+            ),
+            self::buildInputRow(
+                $dom,
+                'formFunction',
+                _('Name'),
+                self::entered('formFunction', $routine->Signature->Name),
+                isRequired: true,
+            ),
+            self::buildTextRow($dom, _('Arguments'), $routine->Signature->Arguments),
+        ];
+
+        if (!$isProcedure) {
+            $rows[] = self::buildTextRow($dom, _('Returns'), $routine->Returns, isRequired: true);
+        }
+
+        $rows[] = self::buildTextRow($dom, _('Programming language'), $implementation->Language, isRequired: true);
+        array_push($rows, ...self::buildCodeRows(
+            $dom,
+            self::fixedLanguageOf($routine),
+            definition: self::entered('formDefinition', $implementation->Source),
+            linkSymbol: self::entered('formLinkSymbol', $implementation->Source),
+            objectFile: self::entered('formObjectFile', $implementation->ObjectFile),
+        ));
+        $rows[] = self::buildCommentRow($dom, self::entered('formComment', $routine->Comment));
+
+        if (!$isProcedure) {
+            $rows[] = self::buildNumberRow(
+                $dom,
+                'formCost',
+                _('Execution Cost'),
+                self::entered('formCost', (string)$attributes->ExecutionCost),
+            );
+
+            // PostgreSQL estimates the rows of a function that returns a set, and has 0 for the others.
+            if ($attributes->ResultRows > 0) {
+                $rows[] = self::buildNumberRow(
+                    $dom,
+                    'formRows',
+                    _('Result Rows'),
+                    self::entered('formRows', (string)$attributes->ResultRows),
+                );
+            }
+        }
+
+        $rows[] = self::buildPropertiesRow(
+            $dom,
+            $isProcedure,
+            volatility: self::entered('formVolatility', $attributes->Volatility->value),
+            nullInput: self::entered(
+                'formNullInput',
+                $attributes->IsStrict ? self::NULL_INPUT_STRICT : self::NULL_INPUT_CALLED,
+            ),
+            security: self::entered(
+                'formSecurity',
+                $attributes->IsSecurityDefiner ? self::SECURITY_DEFINER : self::SECURITY_INVOKER,
+            ),
+            // PostgreSQL cannot change whether a function is a window function.
+            isWindow: null,
+        );
+        $rows[] = self::buildSelectionRow(
+            $dom,
+            'formOwner',
+            _('Owner'),
+            array_map(static fn (Role $role): string => $role->Name, $db->getRoles()),
+            self::entered('formOwner', $routine->Owner),
+        );
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string> $values Like the values of WebsiteComponents::buildTableRowForSelectionFormular().
+     */
+    private static function buildSelectionRow(
+        \DOMDocument $dom,
+        string $name,
+        string $label,
+        array $values,
+        string $selectedValue,
+    ): \DOMElement {
+        return WebsiteComponents::buildTableRowForSelectionFormular($dom, [
+            'id' => $name,
+            'label-text' => $label,
+            'value' => [
+                'is-multiple' => false,
+                'required' => true,
+                'selected-values' => [$selectedValue],
+                'values' => $values,
+            ],
+        ]);
+    }
+
+    private static function connection(string $serverId, string $database): ?PhpPgAdminConnection
+    {
+        return PhpPgAdminConnection::createFromServerSession(
+            Logins::serverSession($serverId, Config::getServers()),
+            $database,
+        );
+    }
+
+    /**
+     * What was entered in the field, else the value of the routine, which the form shows at first.
+     */
+    private static function entered(string $name, string $value): string
+    {
+        return RequestParameter::getString($name) ?? $value;
+    }
+
+    /**
+     * The attributes that were chosen, else those of the routine. A procedure has none of them but the security.
+     */
+    private static function enteredAttributes(Routine $routine): Attributes
+    {
+        $attributes = $routine->Attributes;
+        $isSecurityDefiner = match (RequestParameter::getString('formSecurity')) {
+            self::SECURITY_DEFINER => true,
+            self::SECURITY_INVOKER => false,
+            default => $attributes->IsSecurityDefiner,
+        };
+
+        if (self::isProcedureRoutine($routine)) {
+            return new Attributes(
+                volatility: $attributes->Volatility,
+                isStrict: $attributes->IsStrict,
+                isSecurityDefiner: $isSecurityDefiner,
+                executionCost: $attributes->ExecutionCost,
+                resultRows: $attributes->ResultRows,
+            );
+        }
+
+        return new Attributes(
+            volatility: Volatility::tryFrom(RequestParameter::getString('formVolatility') ?? '')
+                ?? $attributes->Volatility,
+            isStrict: match (RequestParameter::getString('formNullInput')) {
+                self::NULL_INPUT_STRICT => true,
+                self::NULL_INPUT_CALLED => false,
+                default => $attributes->IsStrict,
+            },
+            isSecurityDefiner: $isSecurityDefiner,
+            executionCost: self::number('formCost') ?? $attributes->ExecutionCost,
+            resultRows: self::number('formRows') ?? $attributes->ResultRows,
+        );
+    }
+
+    /**
+     * The code that was entered, else the one of the routine, in the language of the routine.
+     */
+    private static function enteredImplementation(Routine $routine): Implementation
+    {
+        $implementation = $routine->Implementation;
+        $linkSymbol = self::entered('formLinkSymbol', $implementation->Source);
+
+        return match (self::fixedLanguageOf($routine)) {
+            'c' => new Implementation(
+                'c',
+                $linkSymbol,
+                self::entered('formObjectFile', $implementation->ObjectFile),
+            ),
+            'internal' => new Implementation('internal', $linkSymbol),
+            default => new Implementation(
+                $implementation->Language,
+                self::entered('formDefinition', $implementation->Source),
+            ),
+        };
+    }
+
+    /**
+     * 'c' or 'internal' for a routine in these languages, which has its code in a library or PostgreSQL itself, null
+     * for one in SQL or a procedural language, which has a definition.
+     */
+    private static function fixedLanguageOf(Routine $routine): ?string
+    {
+        $language = $routine->Implementation->Language;
+
+        return in_array($language, ['c', 'internal'], true)
+            ? $language
+            : null;
+    }
+
+    /**
+     * A procedure returns nothing, not even void.
+     */
+    private static function isProcedureRoutine(Routine $routine): bool
+    {
+        return $routine->Returns === '';
+    }
+
+    /**
+     * The routine of the request, null if there is none with its OID or no login to the server.
+     */
+    private static function routine(?PhpPgAdminConnection $db): ?Routine
+    {
+        $oid = filter_var(RequestParameter::getString('function_oid') ?? '', FILTER_VALIDATE_INT);
+
+        return $oid === false
+            ? null
+            : $db?->getRoutine($oid);
+    }
+
+    /**
+     * The values with the one of the routine, which the form must offer, as a select without it selects the first
+     * value. The schemas leave out those of the system, unless show_system is set.
+     *
+     * @param list<string> $values
+     * @return list<string>
+     */
+    private static function withValue(array $values, string $value): array
+    {
+        return in_array($value, $values, true)
+            ? $values
+            : [$value, ...$values];
+    }
+}

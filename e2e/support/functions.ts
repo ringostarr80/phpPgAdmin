@@ -98,12 +98,11 @@ export async function fillFunctionForm(frame: Frame, fields: FunctionFields): Pr
     [fields.rows, 'input[name="formRows"]'],
     [fields.comment, 'textarea[name="formComment"]'],
   ];
-  // The selects of the attributes are found by one of their options, as the forms name them differently.
   const options: [string | undefined, string][] = [
-    [fields.schema, 'select[name="formFuncSchema"]'],
-    [fields.volatility, 'select:has(option[value="IMMUTABLE"])'],
-    [fields.nullInput, 'select:has(option[value="CALLED ON NULL INPUT"])'],
-    [fields.security, 'select:has(option[value="SECURITY DEFINER"])'],
+    [fields.schema, 'select[name="formSchema"]'],
+    [fields.volatility, 'select[name="formVolatility"]'],
+    [fields.nullInput, 'select[name="formNullInput"]'],
+    [fields.security, 'select[name="formSecurity"]'],
   ];
 
   for (const [value, selector] of texts) {

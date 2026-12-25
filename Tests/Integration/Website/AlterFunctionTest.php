@@ -40,6 +40,8 @@ final class AlterFunctionTest extends TestCase
     private const DATABASE = 'postgres';
     private const DO_NOTHING = "CREATE PROCEDURE %s.do_nothing(a integer) LANGUAGE sql AS 'SELECT a';
         COMMENT ON PROCEDURE %1\$s.do_nothing(integer) IS 'Does <nothing>'";
+    private const EMPTY_FUNCTION = "CREATE FUNCTION %s.nothing() RETURNS void LANGUAGE sql AS ''";
+    private const EMPTY_PROCEDURE = "CREATE PROCEDURE %s.nothing() LANGUAGE sql AS ''";
     private const HANDLER = "CREATE FUNCTION %s.handler() RETURNS language_handler
         LANGUAGE c AS '\$libdir/plpgsql', 'plpgsql_call_handler'";
     private const ROW_COUNT = "CREATE FUNCTION %s.row_count() RETURNS bigint
@@ -451,6 +453,21 @@ final class AlterFunctionTest extends TestCase
         self::assertNull(PageRedirect::afterPost(AlterFunction::class));
         self::assertSame([$message], PageBody::messages(PageBody::afterPost(AlterFunction::class)));
         self::assertSame($routine->Comment, $this->reread($routine)->Comment);
+    }
+
+    #[TestWith([self::EMPTY_FUNCTION])]
+    #[TestWith([self::EMPTY_PROCEDURE])]
+    public function testAnAlterOfARoutineWithAnEmptyDefinitionLeavesItEmpty(string $statement): void
+    {
+        $routine = $this->create($statement);
+        // The browser posts the field of the definition as the form shows it.
+        $_POST = ['alter' => 'Alter', 'formComment' => 'Does nothing', 'formDefinition' => ''];
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+        $altered = $this->reread($routine);
+
+        self::assertSame('Does nothing', $altered->Comment);
+        self::assertSame('', $altered->Implementation->Source);
     }
 
     /**

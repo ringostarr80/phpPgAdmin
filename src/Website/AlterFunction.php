@@ -103,8 +103,13 @@ final class AlterFunction extends CreateFunction
             return null;
         }
 
-        // The code of a C or internal function is in a library or PostgreSQL itself.
-        if (is_null(self::fixedLanguageOf($routine)) && $implementation->Source === '') {
+        // The code of a C or internal function is in a library or PostgreSQL itself. PostgreSQL allows an empty
+        // definition, so a routine that has one can keep it.
+        if (
+            is_null(self::fixedLanguageOf($routine))
+            && $implementation->Source === ''
+            && $routine->Implementation->Source !== ''
+        ) {
             $this->message = $isProcedure
                 ? _('You must give a definition for your procedure.')
                 : _('You must give a definition for your function.');

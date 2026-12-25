@@ -116,6 +116,19 @@ final class RoutinesTest extends TestCase
         self::assertSame('RETURN (a + 1)', $this->routine('add_one')->Implementation->Source);
     }
 
+    public function testGetRoutineReadsTheCodeOnAServerWithoutBodiesInStandardSql(): void
+    {
+        $this->create(
+            "CREATE FUNCTION one() RETURNS integer LANGUAGE sql AS 'SELECT 1';
+            CREATE PROCEDURE two() LANGUAGE sql AS 'SELECT 2'",
+        );
+        // Before PostgreSQL 14, the server does not have this function. The rollback gives it its name back.
+        $this->connection->exec('ALTER FUNCTION pg_catalog.pg_get_function_sqlbody(oid) RENAME TO ppa_test_renamed');
+
+        self::assertSame('SELECT 1', $this->routine('one')->Implementation->Source);
+        self::assertSame('SELECT 2', $this->routine('two')->Implementation->Source);
+    }
+
     public function testGetRoutineTellsAnOwnerThatCannotLogIn(): void
     {
         // The legacy list took the owner from pg_user, which leaves out these roles.

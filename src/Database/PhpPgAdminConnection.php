@@ -1299,6 +1299,18 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Tells whether the server knows bodies in standard SQL, which came with PostgreSQL 14.
+     */
+    private function hasBodiesInStandardSql(): bool
+    {
+        // The name of the function, or NULL if there is none.
+        $statement = $this->prepare("SELECT pg_catalog.to_regprocedure('pg_catalog.pg_get_function_sqlbody(oid)')");
+        $statement->execute();
+
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
      * Renames the routine and moves it to the schema of the signature, where they differ.
      */
     private function moveRoutine(Routine $routine, Signature $signature): void
@@ -1410,6 +1422,9 @@ final class PhpPgAdminConnection extends \PDO
     {
         // PostgreSQL stores a body in standard SQL (RETURN or BEGIN ATOMIC) parsed, with prosrc empty, and writes it
         // back as SQL. For the other bodies, pg_get_function_sqlbody() is NULL.
+        $source = $this->hasBodiesInStandardSql()
+            ? 'COALESCE(pg_catalog.pg_get_function_sqlbody(p.oid), p.prosrc)'
+            : 'p.prosrc';
         $sql = "SELECT p.oid::bigint AS oid, n.nspname, p.proname, l.lanname, p.probin,
                 p.proisstrict, p.prosecdef, p.procost, p.prorows,
                 pg_catalog.oidvectortypes(p.proargtypes) AS argument_types,
@@ -1418,7 +1433,7 @@ final class PhpPgAdminConnection extends \PDO
                 pg_catalog.pg_get_function_result(p.oid) AS returns,
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
                 pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
-                COALESCE(pg_catalog.pg_get_function_sqlbody(p.oid), p.prosrc) AS source,
+                {$source} AS source,
                 CASE p.provolatile
                     WHEN 'i' THEN 'IMMUTABLE'
                     WHEN 's' THEN 'STABLE'

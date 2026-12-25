@@ -148,7 +148,7 @@ class CreateFunction extends Website
                     comment: $comment,
                 );
             }
-        } catch (\PDOException $e) {
+        } catch (\PDOException | \UnexpectedValueException $e) {
             $this->message = ($isProcedure ? _('Procedure creation failed.') : _('Function creation failed.'))
                 . ' - ' . $e->getMessage();
 

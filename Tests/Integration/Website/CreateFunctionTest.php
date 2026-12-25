@@ -11,7 +11,7 @@ use PhpPgAdmin\Session;
 use PhpPgAdmin\Website\CreateFunction;
 use PHPUnit\Framework\Attributes\{CoversClass, DataProvider, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{PageBody, PageRedirect, RunningServer, TestEnvironment};
+use Tests\Support\{EventTriggerDatabase, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversClass(CreateFunction::class)]
 final class CreateFunctionTest extends TestCase
@@ -433,6 +433,30 @@ final class CreateFunctionTest extends TestCase
         self::assertCount(1, $messages);
         self::assertStringStartsWith($message, $messages[0]);
         self::assertSame([], self::signatures());
+    }
+
+    public function testACreateThatWouldLoseTheCommentShowsAnErrorAndCreatesNothing(): void
+    {
+        $database = EventTriggerDatabase::create(EventTriggerDatabase::RENAME_THE_FUNCTION);
+
+        try {
+            $_GET['database'] = EventTriggerDatabase::name();
+            $_GET['schema'] = 'public';
+            self::postAFunction();
+            $_POST['formComment'] = 'Adds <two> numbers';
+
+            self::assertNull(PageRedirect::afterPost(CreateFunction::class));
+            self::assertSame(
+                [
+                    'Function creation failed. - Cannot tell which routine "add_numbers" is the new one, to set its '
+                    . 'comment.',
+                ],
+                PageBody::messages(PageBody::afterPost(CreateFunction::class)),
+            );
+            self::assertSame([], RunningServer::connection(EventTriggerDatabase::name())->getRoutines('public'));
+        } finally {
+            $database->drop();
+        }
     }
 
     public function testAfterAFailedCreateTheFormShowsTheEnteredValues(): void

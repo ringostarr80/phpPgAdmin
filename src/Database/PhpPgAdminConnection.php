@@ -1227,6 +1227,8 @@ final class PhpPgAdminConnection extends \PDO
     /**
      * Runs the statement and sets the comment, both or neither. The caller reports the error, the rollback keeps the
      * connection out of the aborted transaction.
+     *
+     * @throws \UnexpectedValueException When it is not clear which routine is the new one, which gets the comment.
      */
     private function createRoutine(string $statement, Signature $signature, string $comment): void
     {
@@ -1234,17 +1236,21 @@ final class PhpPgAdminConnection extends \PDO
 
         try {
             $this->searchSchemaFirst($signature->Schema);
+            $oldRoutines = $this->selectRoutinesByName($signature);
             $this->exec($statement);
 
             if ($comment !== '') {
-                // COMMENT ON needs the arguments without their default values, which PostgreSQL knows by now. The new
-                // routine is the one with the name that this transaction wrote.
-                $routines = $this->selectRoutines(
-                    'n.nspname = :schema AND p.proname = :name AND p.xmin = pg_catalog.pg_current_xact_id()::xid',
-                    ['name' => $signature->Name, 'schema' => $signature->Schema],
-                );
+                // COMMENT ON needs the arguments without their default values, which PostgreSQL knows by now.
+                $newRoutines = array_diff_key($this->selectRoutinesByName($signature), $oldRoutines);
 
-                foreach ($routines as $routine) {
+                // An event trigger can rename the new routine or create another one, and so can other users meanwhile.
+                if (count($newRoutines) !== 1) {
+                    throw new \UnexpectedValueException(
+                        "Cannot tell which routine \"{$signature->Name}\" is the new one, to set its comment.",
+                    );
+                }
+
+                foreach ($newRoutines as $routine) {
                     $this->setRoutineComment($routine, $comment);
                 }
             }
@@ -1458,6 +1464,24 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         return $routines;
+    }
+
+    /**
+     * @return array<int, Routine> The routines with the name of the signature in its schema, by their OIDs.
+     */
+    private function selectRoutinesByName(Signature $signature): array
+    {
+        $routines = $this->selectRoutines(
+            'n.nspname = :schema AND p.proname = :name',
+            ['name' => $signature->Name, 'schema' => $signature->Schema],
+        );
+        $routinesByOid = [];
+
+        foreach ($routines as $routine) {
+            $routinesByOid[$routine->Oid] = $routine;
+        }
+
+        return $routinesByOid;
     }
 
     private function setDatabaseComment(string $database, ?string $comment = null): void

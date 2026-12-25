@@ -26,9 +26,12 @@ final class AlterRoutinesTest extends TestCase
 
     public function testAlterRoutineRenamesAndMovesTheRoutineAndGivesItAnotherOwnerAndComment(): void
     {
-        // The other function has the new name, so the statement that moves the renamed one must name its arguments.
+        // Both schemas have another function with the new name, so the statements after the renaming must name the
+        // arguments.
+        $otherSchema = self::quote(self::otherSchema());
         $routine = $this->create(
-            "CREATE FUNCTION %s.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
+            "CREATE FUNCTION {$otherSchema}.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
+            CREATE FUNCTION %s.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
             CREATE FUNCTION %1\$s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
         );
 
@@ -69,6 +72,40 @@ final class AlterRoutinesTest extends TestCase
 
         self::assertSame(self::otherSchema(), $altered->Signature->Schema);
         self::assertSame('total', $altered->Signature->Name);
+    }
+
+    public function testAlterRoutineGivesTheRoutineAnotherOwnerAfterTheChangesThatOnlyItsOwnerMayMake(): void
+    {
+        $member = self::quote(self::member());
+        $owner = self::quote(self::owner());
+        $schema = self::quotedSchema();
+        $otherSchema = self::quote(self::otherSchema());
+
+        // The member may give the routine to the other role, but does not have the privileges of that role itself.
+        $this->connection->exec(
+            "GRANT {$owner} TO {$member};
+            GRANT USAGE, CREATE ON SCHEMA {$schema}, {$otherSchema} TO {$member};
+            GRANT USAGE, CREATE ON SCHEMA {$otherSchema} TO {$owner};
+            SET ROLE {$member}",
+        );
+        $routine = $this->create("CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+        self::assertSame(self::member(), $routine->Owner);
+
+        $this->alter(
+            $routine,
+            signature: new Signature(self::otherSchema(), 'sum'),
+            owner: self::owner(),
+            implementation: new Implementation('sql', 'SELECT a + 1'),
+            comment: 'Totals',
+        );
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::owner(), $altered->Owner);
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('sum', $altered->Signature->Name);
+        self::assertSame('SELECT a + 1', $altered->Implementation->Source);
+        self::assertSame('Totals', $altered->Comment);
     }
 
     public function testAlterRoutineRemovesTheComment(): void
@@ -309,7 +346,8 @@ final class AlterRoutinesTest extends TestCase
         $this->connection->exec(
             'CREATE SCHEMA ' . self::quotedSchema() . ';
             CREATE SCHEMA ' . self::quote(self::otherSchema()) . ';
-            CREATE ROLE ' . self::quote(self::owner()) . ' NOLOGIN',
+            CREATE ROLE ' . self::quote(self::owner()) . ' NOLOGIN;
+            CREATE ROLE ' . self::quote(self::member()) . ' NOLOGIN NOINHERIT',
         );
     }
 
@@ -317,8 +355,9 @@ final class AlterRoutinesTest extends TestCase
     protected function tearDown(): void
     {
         $this->connection->exec(
-            'DROP SCHEMA ' . self::quotedSchema() . ', ' . self::quote(self::otherSchema()) . ' CASCADE;
-            DROP ROLE ' . self::quote(self::owner()),
+            'RESET ROLE;
+            DROP SCHEMA ' . self::quotedSchema() . ', ' . self::quote(self::otherSchema()) . ' CASCADE;
+            DROP ROLE ' . self::quote(self::owner()) . ', ' . self::quote(self::member()),
         );
         $_SESSION = [];
     }
@@ -407,6 +446,11 @@ final class AlterRoutinesTest extends TestCase
         self::assertIsArray($row);
 
         return $row;
+    }
+
+    private static function member(): string
+    {
+        return TestEnvironment::perThread('ppa_test_alter_routines_member');
     }
 
     private static function owner(): string

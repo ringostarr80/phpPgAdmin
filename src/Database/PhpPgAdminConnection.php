@@ -166,17 +166,19 @@ final class PhpPgAdminConnection extends \PDO
             $this->alterRoutineCode($routine, $implementation);
             $this->alterRoutineAttributes($routine, $attributes);
 
-            if ($owner !== $routine->Owner) {
-                $escapedOwner = self::escapeIdentifier($owner);
-                $this->exec('ALTER ROUTINE ' . self::identify($routine) . " OWNER TO \"{$escapedOwner}\"");
-            }
-
             if (!self::differOnlyInLineBreaks($comment, $routine->Comment)) {
                 $this->setRoutineComment($routine, $comment);
             }
 
             // The statements before name the routine by its old schema and name.
             $this->moveRoutine($routine, $signature);
+
+            // At the end, as the user may no longer make the other changes to a routine that belongs to another role.
+            if ($owner !== $routine->Owner) {
+                $identity = self::qualifiedName($signature) . "({$routine->Signature->IdentityArguments})";
+                $escapedOwner = self::escapeIdentifier($owner);
+                $this->exec("ALTER ROUTINE {$identity} OWNER TO \"{$escapedOwner}\"");
+            }
         } catch (\Throwable $e) {
             $this->rollBack();
 

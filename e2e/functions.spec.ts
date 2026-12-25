@@ -610,6 +610,33 @@ test('Functions > an altered function keeps what the form does not show', async 
   );
 });
 
+test('Functions > an altered function keeps the control characters of its definition and comment', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    `CREATE FUNCTION add_numbers(a integer, b integer) RETURNS integer
+      LANGUAGE sql AS E'SELECT a /* \\x1B[1m \\x0B */\\f+ b';
+    COMMENT ON FUNCTION add_numbers(integer, integer) IS E'Adds \\x1B[1mtwo\\f numbers';`,
+  );
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { cost: '10' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+
+  // The properties do not show the control characters. The SQL fails unless the function still has them.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = 'add_numbers' AND procost = 10
+          AND prosrc = E'SELECT a /* \\x1B[1m \\x0B */\\f+ b'
+          AND pg_catalog.obj_description(oid, 'pg_proc') = E'Adds \\x1B[1mtwo\\f numbers') THEN
+        RAISE EXCEPTION 'add_numbers lost control characters';
+      END IF;
+    END $$`,
+  );
+});
+
 test('Functions > an altered window function is still called with OVER', async ({ page }) => {
   const detail = await openFunctions(
     page,

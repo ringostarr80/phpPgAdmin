@@ -900,11 +900,24 @@ abstract class WebsiteComponents
     /**
      * The HTML parser drops a line break right after the start tag of a textarea, so the text starts with an extra
      * one. Without it, a text that starts with a line break would lose it.
+     *
+     * DOMDocument leaves the control characters of a text out of the HTML, though browsers show and post them. Without
+     * them, a form that posts the text unedited would change it. DOMDocument writes a CDATA section as it is, so only
+     * the control characters are in one, and the rest is still escaped.
      */
     public static function buildTextarea(\DOMDocument $dom, string $text): \DOMElement
     {
         $textarea = $dom->createElement('textarea');
-        $textarea->appendChild($dom->createTextNode("\n" . $text));
+        // Tab, line feed and carriage return need no CDATA section. Every second part is a run of the others.
+        $parts = preg_split('/([\x01-\x08\x0B\x0C\x0E-\x1F]+)/', "\n" . $text, flags: PREG_SPLIT_DELIM_CAPTURE);
+
+        foreach ($parts ?: [] as $index => $part) {
+            $textarea->appendChild(
+                $index % 2 === 0
+                    ? $dom->createTextNode($part)
+                    : $dom->createCDATASection($part),
+            );
+        }
 
         return $textarea;
     }

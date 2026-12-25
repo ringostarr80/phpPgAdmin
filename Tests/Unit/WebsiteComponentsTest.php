@@ -1034,6 +1034,22 @@ final class WebsiteComponentsTest extends TestCase
     }
 
     /**
+     * Tab, line feed and carriage return are control characters as well, but DOMDocument writes them itself.
+     */
+    public function testTextareaIsWrittenWithTheControlCharactersOfItsText(): void
+    {
+        $controlCharacters = implode('', array_map(chr(...), [...range(0x01, 0x08), 0x0B, 0x0C, ...range(0x0E, 0x1F)]));
+        $dom = new \DOMDocument();
+
+        $textarea = WebsiteComponents::buildTextarea($dom, "\f<b>{$controlCharacters}</b>\t&\e");
+
+        self::assertSame(
+            "<textarea>\n\f&lt;b&gt;{$controlCharacters}&lt;/b&gt;\t&amp;\e</textarea>",
+            $dom->saveHTML($textarea),
+        );
+    }
+
+    /**
      * @return iterable<string, array{string, string, string, string, array<string, string>}>
      */
     public static function databaseTabs(): iterable

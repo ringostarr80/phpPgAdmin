@@ -1188,6 +1188,14 @@ final class PhpPgAdminConnection extends \PDO
             return;
         }
 
+        // PostgreSQL wrote a body in standard SQL for the search path of the moment, like the definition. With another
+        // one, its names could mean other tables and functions.
+        if (self::isInStandardSql($code)) {
+            $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+
+            return;
+        }
+
         // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
         $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
         $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
@@ -1214,10 +1222,7 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         // PostgreSQL parses such a body with the statement. As a string, it would be no valid SQL.
-        if (
-            $implementation->Language === 'sql'
-            && preg_match('/^\s*(RETURN|BEGIN\s+ATOMIC)\b/i', $implementation->Source) === 1
-        ) {
+        if (self::isInStandardSql($implementation)) {
             return $implementation->Source;
         }
 
@@ -1584,6 +1589,15 @@ final class PhpPgAdminConnection extends \PDO
     {
         // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
         return self::qualifiedName($routine->Signature) . "({$routine->Signature->IdentityArguments})";
+    }
+
+    /**
+     * Tells whether the code is a body in standard SQL, which has no quotes in the statement that creates the routine.
+     */
+    private static function isInStandardSql(Implementation $implementation): bool
+    {
+        return $implementation->Language === 'sql'
+            && preg_match('/^\s*(RETURN|BEGIN\s+ATOMIC)\b/i', $implementation->Source) === 1;
     }
 
     private static function qualifiedName(Signature $signature): string

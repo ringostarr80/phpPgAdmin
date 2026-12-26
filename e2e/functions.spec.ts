@@ -1,4 +1,4 @@
-import { test, expect, type Frame } from '@playwright/test';
+import { test, expect, type Frame, type Page } from '@playwright/test';
 import { RUNNING_SERVER_DESC, pathOf, runningServerId, testUsername } from './support/environment';
 import {
   ADD_NUMBERS,
@@ -59,6 +59,23 @@ async function expectPropertiesOfAddNumbers(detail: Frame): Promise<void> {
     'integer',
     'sql',
   ]);
+}
+
+/**
+ * The browser posts the line breaks of a textarea as CRLF, which the pages do not show. The SQL fails unless
+ * add_numbers has the definition and the comment, both written like in E'…'.
+ */
+async function expectStoredTexts(page: Page, definition: string, comment: string): Promise<void> {
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = 'add_numbers' AND prosrc = E'${definition}'
+          AND pg_catalog.obj_description(oid, 'pg_proc') = E'${comment}') THEN
+        RAISE EXCEPTION 'add_numbers has another definition or comment';
+      END IF;
+    END $$`,
+  );
 }
 
 test.afterEach(async ({ page }) => {
@@ -635,6 +652,28 @@ test('Functions > an altered function keeps the control characters of its defini
       END IF;
     END $$`,
   );
+});
+
+test('Functions > the definition and the comment of a function keep line feeds as line breaks', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'a integer, b integer',
+    comment: 'Adds\ntwo numbers',
+    definition: 'SELECT a\n  + b',
+    name: 'add_numbers',
+    returns: 'integer',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await expectStoredTexts(page, 'SELECT a\\n  + b', 'Adds\\ntwo numbers');
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { comment: 'Adds\nboth numbers', definition: 'SELECT b\n  + a' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expectStoredTexts(page, 'SELECT b\\n  + a', 'Adds\\nboth numbers');
 });
 
 test('Functions > an altered window function is still called with OVER', async ({ page }) => {

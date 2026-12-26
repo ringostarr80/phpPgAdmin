@@ -262,6 +262,23 @@ final class CreateFunctionTest extends TestCase
         self::assertSame([2.5, 20.0], [$routine->Attributes->ExecutionCost, $routine->Attributes->ResultRows]);
     }
 
+    #[TestWith(['function'])]
+    #[TestWith(['procedure'])]
+    public function testACreateStoresTheLineBreaksOfTheTextareasAsLineFeeds(string $kind): void
+    {
+        $_GET['kind'] = $kind;
+        self::postAFunction();
+        // Browsers post every line break of a textarea as CRLF.
+        $_POST['formComment'] = "Adds\r\ntwo numbers";
+        $_POST['formDefinition'] = "SELECT a\r\n  + b";
+
+        PageRedirect::afterPost(CreateFunction::class);
+        $routine = self::routine('add_numbers');
+
+        self::assertSame("SELECT a\n  + b", $routine->Implementation->Source);
+        self::assertSame("Adds\ntwo numbers", $routine->Comment);
+    }
+
     #[TestWith(['', ''])]
     #[TestWith(['NONSENSE', 'many'])]
     public function testACreateWithoutValidAttributesLeavesTheDefaultsOfPostgreSql(string $choice, string $number): void

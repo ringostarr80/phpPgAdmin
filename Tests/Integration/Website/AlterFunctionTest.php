@@ -327,6 +327,23 @@ final class AlterFunctionTest extends TestCase
         ]);
     }
 
+    public function testAnAlterStoresTheLineBreaksOfTheTextareasAsLineFeeds(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        // Browsers post every line break of a textarea as CRLF.
+        $_POST = [
+            'alter' => 'Alter',
+            'formComment' => "Adds\r\ntwo numbers",
+            'formDefinition' => "SELECT a\r\n  + b",
+        ];
+
+        PageRedirect::afterPost(AlterFunction::class);
+        $altered = $this->reread($routine);
+
+        self::assertSame("SELECT a\n  + b", $altered->Implementation->Source);
+        self::assertSame("Adds\ntwo numbers", $altered->Comment);
+    }
+
     public function testAnAlterMakesAFunctionReturnNullForNullArguments(): void
     {
         $routine = $this->create(self::COUNT_TO);

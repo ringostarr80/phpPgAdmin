@@ -47,6 +47,18 @@ final class RequestParameterTest extends TestCase
         self::assertSame('default', RequestParameter::getString('server', 'default'));
     }
 
+    public function testGetTextReturnsTheLineBreaksOfATextareaAsLineFeeds(): void
+    {
+        $_POST['comment'] = "first\r\n\r\nthird\nfourth";
+
+        self::assertSame("first\n\nthird\nfourth", RequestParameter::getText('comment'));
+    }
+
+    public function testGetTextWithoutTheParameterReturnsNull(): void
+    {
+        self::assertNull(RequestParameter::getText('comment'));
+    }
+
     public function testGetArrayReturnsTheValueOfTheQuery(): void
     {
         $_GET['ids'] = ['1', '2'];

@@ -130,7 +130,7 @@ final class AlterFunction extends CreateFunction
                 owner: self::entered('formOwner', $routine->Owner),
                 implementation: $implementation,
                 attributes: self::enteredAttributes($routine),
-                comment: self::entered('formComment', $routine->Comment),
+                comment: RequestParameter::getText('formComment') ?? $routine->Comment,
             );
         } catch (\PDOException | \UnexpectedValueException $e) {
             $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.'))
@@ -335,7 +335,7 @@ final class AlterFunction extends CreateFunction
             'internal' => new Implementation('internal', $linkSymbol),
             default => new Implementation(
                 $implementation->Language,
-                self::entered('formDefinition', $implementation->Source),
+                RequestParameter::getText('formDefinition') ?? $implementation->Source,
             ),
         };
     }

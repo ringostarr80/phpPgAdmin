@@ -91,7 +91,7 @@ class CreateFunction extends Website
         $isProcedure = self::isProcedure();
         $fixedLanguage = self::fixedLanguage();
         $name = RequestParameter::getString('formFunction') ?? '';
-        $definition = RequestParameter::getString('formDefinition') ?? '';
+        $definition = RequestParameter::getText('formDefinition') ?? '';
 
         if ($name === '') {
             $this->message = $isProcedure
@@ -120,7 +120,7 @@ class CreateFunction extends Website
         }
 
         $signature = new Signature($schema, $name, arguments: RequestParameter::getString('formArguments') ?? '');
-        $comment = RequestParameter::getString('formComment') ?? '';
+        $comment = RequestParameter::getText('formComment') ?? '';
         $isSecurityDefiner = RequestParameter::getString('formSecurity') === self::SECURITY_DEFINER;
 
         try {

@@ -45,4 +45,17 @@ final class RequestParameter
 
         return $value;
     }
+
+    /**
+     * The text of a textarea with its line breaks as LF, which browsers post as CRLF. PostgreSQL would store the
+     * carriage returns with the text.
+     */
+    public static function getText(string $name): ?string
+    {
+        $value = self::getString($name);
+
+        return is_null($value)
+            ? null
+            : str_replace("\r\n", "\n", $value);
+    }
 }

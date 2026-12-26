@@ -93,6 +93,9 @@ final class CreateRoutinesTest extends TestCase
     #[TestWith(['RETURN a + 1', 'RETURN (a + 1)'])]
     #[TestWith(["\n  return a + 1", 'RETURN (a + 1)'])]
     #[TestWith(["BEGIN ATOMIC\n  SELECT a + 1;\nEND", "BEGIN ATOMIC\n SELECT (a + 1);\nEND"])]
+    #[TestWith(["-- The next number\n--\nRETURN a + 1", 'RETURN (a + 1)'])]
+    #[TestWith(["/***\n * The next /* or last */ number\n ***/RETURN a + 1", 'RETURN (a + 1)'])]
+    #[TestWith(["BEGIN/* all */ATOMIC -- or none\n  SELECT a + 1;\nEND", "BEGIN ATOMIC\n SELECT (a + 1);\nEND"])]
     public function testCreateFunctionTakesABodyInStandardSqlAsItIs(string $source, string $expected): void
     {
         $this->connection->createFunction(
@@ -106,16 +109,20 @@ final class CreateRoutinesTest extends TestCase
         self::assertSame($expected, $this->routine('add_one')->Implementation->Source);
     }
 
-    public function testCreateFunctionQuotesCodeInSqlThatHasTheKeywordsOfABodyInStandardSqlLaterOn(): void
-    {
+    #[TestWith(["SELECT 'Return to sender'"])]
+    #[TestWith(["-- Return to sender\nSELECT 'Hello'"])]
+    #[TestWith(["/* A /* nested */ return to sender */ SELECT 'Hello'"])]
+    public function testCreateFunctionQuotesCodeInSqlThatHasTheKeywordsOfABodyInStandardSqlLaterOn(
+        string $source,
+    ): void {
         $this->connection->createFunction(
             signature: $this->signature('greeting'),
             returns: 'text',
-            implementation: new Implementation('sql', "SELECT 'Return to sender'"),
+            implementation: new Implementation('sql', $source),
             options: new Options(),
         );
 
-        self::assertSame("SELECT 'Return to sender'", $this->routine('greeting')->Implementation->Source);
+        self::assertSame($source, $this->routine('greeting')->Implementation->Source);
     }
 
     public function testCreateFunctionQuotesTheCodeOfOtherLanguagesThatStartsLikeABodyInStandardSql(): void

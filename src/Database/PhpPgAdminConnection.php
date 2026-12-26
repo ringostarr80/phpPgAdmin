@@ -62,6 +62,15 @@ final class PhpPgAdminConnection extends \PDO
     ];
     public const MAX_NAME_LENGTH = 63;
 
+    /**
+     * The start of a body in standard SQL: RETURN or BEGIN ATOMIC, with the whitespace and the comments before and
+     * between the keywords. As in PostgreSQL, a comment can have others in it. The possessive quantifiers keep each
+     * comment whole, so that a keyword in it does not count.
+     */
+    private const START_OF_STANDARD_SQL = '~^'
+        . '(?<gap>(?:\s++|--[^\r\n]*+|(?<comment>/\*(?:[^*/]++|\*(?!/)|/(?!\*)|(?&comment))*+\*/))*+)'
+        . '(?:RETURN|BEGIN(?&gap)ATOMIC)\b~i';
+
     public static function create(
         string $host,
         int $port,
@@ -1597,7 +1606,7 @@ final class PhpPgAdminConnection extends \PDO
     private static function isInStandardSql(Implementation $implementation): bool
     {
         return $implementation->Language === 'sql'
-            && preg_match('/^\s*(RETURN|BEGIN\s+ATOMIC)\b/i', $implementation->Source) === 1;
+            && preg_match(self::START_OF_STANDARD_SQL, $implementation->Source) === 1;
     }
 
     private static function qualifiedName(Signature $signature): string

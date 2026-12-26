@@ -205,6 +205,7 @@ final class AlterRoutinesTest extends TestCase
     }
 
     #[TestWith(['RETURN a + 2', 'RETURN (a + 2)'])]
+    #[TestWith(["-- The number after the next\nRETURN a + 2", 'RETURN (a + 2)'])]
     #[TestWith(['SELECT a + 2', 'SELECT a + 2'])]
     public function testAlterRoutineReplacesABodyInStandardSql(string $source, string $expected): void
     {

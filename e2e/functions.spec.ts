@@ -660,9 +660,11 @@ test('Functions > an altered function keeps the control characters of its name',
     'CREATE FUNCTION U&"add\\001B_\\000Aone"(a integer) RETURNS integer LANGUAGE sql AS $$SELECT a + 1$$;',
   );
 
-  await functionRow(detail, 'add_ one (integer)').getByRole('link', { name: 'Alter', exact: true }).click();
-  // The field can show neither the escape character nor the line break.
-  await expect(detail.locator('input[name="formFunction"]')).toHaveValue('add_one');
+  // The only function of the list. Whether the page has the escape character of its name depends on the version of
+  // libxml2 that PHP uses.
+  await detail.getByRole('link', { name: 'Alter', exact: true }).click();
+  // The field cannot have the line break.
+  await expect(detail.locator('input[name="formFunction"]')).toHaveValue(/^add.?_one$/);
   await fillFunctionForm(detail, { cost: '10' });
   await detail.getByRole('button', { name: 'Alter', exact: true }).click();
   await expect(detail.locator('p.message')).toHaveText('Function updated.');

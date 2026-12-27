@@ -654,6 +654,31 @@ test('Functions > an altered function keeps the control characters of its defini
   );
 });
 
+test('Functions > an altered function keeps the control characters of its name', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    'CREATE FUNCTION U&"add\\001B_\\000Aone"(a integer) RETURNS integer LANGUAGE sql AS $$SELECT a + 1$$;',
+  );
+
+  await functionRow(detail, 'add_ one (integer)').getByRole('link', { name: 'Alter', exact: true }).click();
+  // The field can show neither the escape character nor the line break.
+  await expect(detail.locator('input[name="formFunction"]')).toHaveValue('add_one');
+  await fillFunctionForm(detail, { cost: '10' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+
+  // The SQL fails unless the function still has them.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = E'add\\x1B_\\none' AND procost = 10) THEN
+        RAISE EXCEPTION 'The function lost the control characters of its name';
+      END IF;
+    END $$`,
+  );
+});
+
 test('Functions > the definition and the comment of a function keep line feeds as line breaks', async ({ page }) => {
   const detail = await openFunctions(page, '');
 

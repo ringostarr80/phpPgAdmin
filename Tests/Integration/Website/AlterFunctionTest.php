@@ -344,6 +344,72 @@ final class AlterFunctionTest extends TestCase
         self::assertSame("Adds\ntwo numbers", $altered->Comment);
     }
 
+    /**
+     * The name of a schema, a role or a function can have control characters, which the fields of the form do not keep.
+     */
+    public function testAnAlterKeepsTheControlCharactersThatTheFieldsLose(): void
+    {
+        $handler = $this->create(self::HANDLER);
+        $schema = self::withControlCharacters(self::otherSchema());
+        $owner = self::withControlCharacters(self::owner());
+        $this->connection->exec(sprintf(
+            'CREATE SCHEMA %2$s; CREATE ROLE %3$s;
+            ALTER FUNCTION %1$s.handler() OWNER TO %3$s;
+            ALTER FUNCTION %1$s.handler() RENAME TO %4$s;
+            ALTER FUNCTION %1$s.%4$s() SET SCHEMA %2$s',
+            self::quote(self::schema()),
+            self::quote($schema),
+            self::quote($owner),
+            self::quote(self::withControlCharacters('handler')),
+        ));
+        // PostgreSQL looks for the code when it creates a function in C, and there is none with such names.
+        $this->connection->prepare('UPDATE pg_catalog.pg_proc SET probin = :file, prosrc = :symbol WHERE oid = :oid')
+            ->execute([
+                'file' => self::withControlCharacters('$libdir/plpgsql'),
+                'oid' => $handler->Oid,
+                'symbol' => self::withControlCharacters('plpgsql_call_handler'),
+            ]);
+        $routine = $this->reread($handler);
+        // What browsers post for the unedited fields. Only a select keeps the line breaks, as CRLF.
+        $_POST = [
+            'alter' => 'Alter',
+            'formCost' => '5',
+            'formFunction' => 'handler.',
+            'formLinkSymbol' => 'plpgsql_call_handler.',
+            'formObjectFile' => '$libdir/plpgsql.',
+            'formOwner' => self::owner() . "\r\n.",
+            'formSchema' => self::otherSchema() . "\r\n.",
+        ];
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+        $altered = $this->reread($routine);
+
+        self::assertSame(5.0, $altered->Attributes->ExecutionCost);
+        self::assertEquals($routine->Signature, $altered->Signature);
+        self::assertSame($routine->Owner, $altered->Owner);
+        self::assertEquals($routine->Implementation, $altered->Implementation);
+        self::assertSame(self::withControlCharacters('handler'), $altered->Signature->Name);
+        self::assertFalse(Session::consumeBrowserReloadRequest());
+    }
+
+    /**
+     * Browsers post a tab as it is, so a name without it was edited.
+     */
+    #[TestWith(["add\x1Bnumbers", 'add numbers'])]
+    #[TestWith(["add\x1Bnumbers", 'sum'])]
+    #[TestWith(["add\tnumbers", 'addnumbers'])]
+    public function testAnAlterTakesAnEditedNameInPlaceOfOneWithControlCharacters(string $name, string $entered): void
+    {
+        $routine = $this->create(str_replace('add_numbers', self::quote($name), self::ADD_NUMBERS));
+        $_POST = ['alter' => 'Alter', 'formFunction' => $entered];
+
+        self::assertSame($name, $routine->Signature->Name);
+
+        PageRedirect::afterPost(AlterFunction::class);
+
+        self::assertSame($entered, $this->reread($routine)->Signature->Name);
+    }
+
     public function testAnAlterMakesAFunctionReturnNullForNullArguments(): void
     {
         $routine = $this->create(self::COUNT_TO);
@@ -532,6 +598,36 @@ final class AlterFunctionTest extends TestCase
         }
     }
 
+    /**
+     * A select without the schema or the owner would select the first one, which the next post would take.
+     */
+    public function testAfterAFailedAlterTheFormStillSelectsNamesWithControlCharacters(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $schema = self::withControlCharacters(self::otherSchema());
+        $owner = self::withControlCharacters(self::owner());
+        $this->connection->exec(sprintf(
+            'CREATE SCHEMA %2$s; CREATE ROLE %3$s;
+            ALTER FUNCTION %1$s.add_numbers(integer, integer) OWNER TO %3$s;
+            ALTER FUNCTION %1$s.add_numbers(integer, integer) SET SCHEMA %2$s',
+            self::quote(self::schema()),
+            self::quote($schema),
+            self::quote($owner),
+        ));
+        $_POST = [
+            'alter' => 'Alter',
+            'formDefinition' => 'SELECT missing_column',
+            'formOwner' => self::owner() . "\r\n.",
+            'formSchema' => self::otherSchema() . "\r\n.",
+        ];
+
+        $form = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
+
+        self::assertSame($schema, $this->reread($routine)->Signature->Schema);
+        self::assertSame([$schema], PageBody::selectedValues($form, 'formSchema'));
+        self::assertSame([$owner], PageBody::selectedValues($form, 'formOwner'));
+    }
+
     public function testWithoutALoginThePageSaysThereIsNoRoutineAndAltersNothing(): void
     {
         $routine = $this->create(self::ADD_NUMBERS);
@@ -713,10 +809,13 @@ final class AlterFunctionTest extends TestCase
 
     private function dropSchemasAndOwner(): void
     {
+        $schemas = [self::schema(), self::otherSchema(), self::withControlCharacters(self::otherSchema())];
+        $owners = [self::owner(), self::withControlCharacters(self::owner())];
+
         $this->connection->exec(
             'SET client_min_messages TO warning;
-            DROP SCHEMA IF EXISTS ' . self::quote(self::schema()) . ', ' . self::quote(self::otherSchema()) . ' CASCADE;
-            DROP ROLE IF EXISTS ' . self::quote(self::owner()),
+            DROP SCHEMA IF EXISTS ' . implode(', ', array_map(self::quote(...), $schemas)) . ' CASCADE;
+            DROP ROLE IF EXISTS ' . implode(', ', array_map(self::quote(...), $owners)),
         );
     }
 
@@ -805,5 +904,13 @@ final class AlterFunctionTest extends TestCase
     private static function values(\DOMElement $context, string $expression): array
     {
         return self::attributes($context, $expression, 'value');
+    }
+
+    /**
+     * The name with the first and the last control characters around the tab, and a line break, before a dot.
+     */
+    private static function withControlCharacters(string $name): string
+    {
+        return $name . "\x01\x08\x1F\n.";
     }
 }

@@ -93,7 +93,7 @@ final class AlterFunction extends CreateFunction
 
         $isProcedure = self::isProcedureRoutine($routine);
         $implementation = self::enteredImplementation($routine);
-        $name = self::entered('formFunction', $routine->Signature->Name);
+        $name = self::enteredInAttribute('formFunction', $routine->Signature->Name);
 
         if ($name === '') {
             $this->message = $isProcedure
@@ -118,7 +118,7 @@ final class AlterFunction extends CreateFunction
         }
 
         $signature = new Signature(
-            self::entered('formSchema', $routine->Signature->Schema),
+            self::enteredInAttribute('formSchema', $routine->Signature->Schema),
             $name,
             $routine->Signature->ArgumentTypes,
         );
@@ -127,7 +127,7 @@ final class AlterFunction extends CreateFunction
             $db->alterRoutine(
                 routine: $routine,
                 signature: $signature,
-                owner: self::entered('formOwner', $routine->Owner),
+                owner: self::enteredInAttribute('formOwner', $routine->Owner),
                 implementation: $implementation,
                 attributes: self::enteredAttributes($routine),
                 comment: RequestParameter::getText('formComment') ?? $routine->Comment,
@@ -173,7 +173,7 @@ final class AlterFunction extends CreateFunction
                 'formSchema',
                 _('Schema'),
                 self::withValue($db->getSchemaNames(), $routine->Signature->Schema),
-                self::entered('formSchema', $routine->Signature->Schema),
+                self::enteredInAttribute('formSchema', $routine->Signature->Schema),
             ),
             self::buildInputRow(
                 $dom,
@@ -238,7 +238,7 @@ final class AlterFunction extends CreateFunction
             'formOwner',
             _('Owner'),
             array_map(static fn (Role $role): string => $role->Name, $db->getRoles()),
-            self::entered('formOwner', $routine->Owner),
+            self::enteredInAttribute('formOwner', $routine->Owner),
         );
 
         return $rows;
@@ -319,18 +319,32 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
+     * Like entered(), for an input or a select, which have their values in attributes. DOMDocument leaves the control
+     * characters out of an attribute, and browsers change its line breaks. A value that differs from the one of the
+     * routine only in these was not edited, and taking it would rename the routine or move it.
+     */
+    private static function enteredInAttribute(string $name, string $value): string
+    {
+        $entered = self::entered($name, $value);
+
+        return self::withoutControlCharacters($entered) === self::withoutControlCharacters($value)
+            ? $value
+            : $entered;
+    }
+
+    /**
      * The code that was entered, else the one of the routine, in the language of the routine.
      */
     private static function enteredImplementation(Routine $routine): Implementation
     {
         $implementation = $routine->Implementation;
-        $linkSymbol = self::entered('formLinkSymbol', $implementation->Source);
+        $linkSymbol = self::enteredInAttribute('formLinkSymbol', $implementation->Source);
 
         return match (self::fixedLanguageOf($routine)) {
             'c' => new Implementation(
                 'c',
                 $linkSymbol,
-                self::entered('formObjectFile', $implementation->ObjectFile),
+                self::enteredInAttribute('formObjectFile', $implementation->ObjectFile),
             ),
             'internal' => new Implementation('internal', $linkSymbol),
             default => new Implementation(
@@ -385,5 +399,13 @@ final class AlterFunction extends CreateFunction
         return in_array($value, $values, true)
             ? $values
             : [$value, ...$values];
+    }
+
+    /**
+     * The text without its control characters but the tabs, which an attribute keeps.
+     */
+    private static function withoutControlCharacters(string $text): string
+    {
+        return preg_replace('/[\x01-\x08\x0A-\x1F]/', '', $text) ?? $text;
     }
 }

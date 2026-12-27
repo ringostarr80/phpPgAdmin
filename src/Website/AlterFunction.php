@@ -319,9 +319,10 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * Like entered(), for an input or a select, which have their values in attributes. DOMDocument leaves the control
-     * characters out of an attribute, and browsers change its line breaks. A value that differs from the one of the
-     * routine only in these was not edited, and taking it would rename the routine or move it.
+     * Like entered(), for an input or a select, which have their values in attributes. Depending on the version of
+     * libxml2, DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A
+     * value that differs from the one of the routine only in these was not edited, and taking it would rename the
+     * routine or move it.
      */
     private static function enteredInAttribute(string $name, string $value): string
     {

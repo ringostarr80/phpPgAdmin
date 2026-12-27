@@ -901,9 +901,9 @@ abstract class WebsiteComponents
      * The HTML parser drops a line break right after the start tag of a textarea, so the text starts with an extra
      * one. Without it, a text that starts with a line break would lose it.
      *
-     * DOMDocument leaves the control characters of a text out of the HTML, though browsers show and post them. Without
-     * them, a form that posts the text unedited would change it. DOMDocument writes a CDATA section as it is, so only
-     * the control characters are in one, and the rest is still escaped.
+     * Depending on the version of libxml2, DOMDocument leaves the control characters of a text out of the HTML, though
+     * browsers show and post them. Without them, a form that posts the text unedited would change it. DOMDocument
+     * writes a CDATA section as it is, so only the control characters are in one, and the rest is still escaped.
      */
     public static function buildTextarea(\DOMDocument $dom, string $text): \DOMElement
     {

@@ -1361,6 +1361,21 @@ msgstr "Funzione creata."
 msgid "Function creation failed."
 msgstr "Creazione funzione fallita."
 
+msgid "Create procedure"
+msgstr "Crea procedura"
+
+msgid "You must give a name for your procedure."
+msgstr "È necessario specificare un nome per la procedura."
+
+msgid "You must give a definition for your procedure."
+msgstr "È necessario specificare una definizione per la procedura."
+
+msgid "Procedure created."
+msgstr "Procedura creata."
+
+msgid "Procedure creation failed."
+msgstr "Creazione della procedura fallita."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Eliminare la funzione \"%s\"?"
 
@@ -1375,6 +1390,12 @@ msgstr "Funzione aggiornata."
 
 msgid "Function update failed."
 msgstr "Aggiornamento della funzione fallito."
+
+msgid "Procedure updated."
+msgstr "Procedura aggiornata."
+
+msgid "Procedure update failed."
+msgstr "Aggiornamento della procedura fallito."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "È stata modificata dopo l'apertura di questo modulo. Riaprire il modulo per vedere i valori attuali."

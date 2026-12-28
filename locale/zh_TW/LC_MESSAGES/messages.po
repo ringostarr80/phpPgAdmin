@@ -1422,6 +1422,21 @@ msgstr "函數已建立。"
 msgid "Function creation failed."
 msgstr "函數建立已失敗。"
 
+msgid "Create procedure"
+msgstr "建立預存程序"
+
+msgid "You must give a name for your procedure."
+msgstr "您必需為您的預存程序給一個名稱。"
+
+msgid "You must give a definition for your procedure."
+msgstr "您必需為您的預存程序給一個定義。"
+
+msgid "Procedure created."
+msgstr "預存程序已建立。"
+
+msgid "Procedure creation failed."
+msgstr "預存程序建立已失敗。"
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "您確定您要移除這個函數 \"%s\"?"
 
@@ -1436,6 +1451,12 @@ msgstr "函數已更新。"
 
 msgid "Function update failed."
 msgstr "函數更新已失敗。"
+
+msgid "Procedure updated."
+msgstr "預存程序已更新。"
+
+msgid "Procedure update failed."
+msgstr "預存程序更新已失敗。"
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "此表單開啟後，該物件已被變更。請重新開啟表單以檢視目前的值。"

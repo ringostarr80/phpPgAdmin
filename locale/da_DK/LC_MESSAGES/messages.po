@@ -1184,6 +1184,21 @@ msgstr "Funktion oprettet."
 msgid "Function creation failed."
 msgstr "Oprettelse af funktion mislykkedes."
 
+msgid "Create procedure"
+msgstr "Opret procedure"
+
+msgid "You must give a name for your procedure."
+msgstr "Proceduren skal have et navn."
+
+msgid "You must give a definition for your procedure."
+msgstr "Proceduren skal defineres."
+
+msgid "Procedure created."
+msgstr "Procedure oprettet."
+
+msgid "Procedure creation failed."
+msgstr "Oprettelse af procedure mislykkedes."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Er du sikker på at du vil slette funktionen \"%s\"?"
 
@@ -1201,6 +1216,12 @@ msgstr "Funktion opdateret."
 
 msgid "Function update failed."
 msgstr "Opdatering af funktion mislykkedes."
+
+msgid "Procedure updated."
+msgstr "Procedure opdateret."
+
+msgid "Procedure update failed."
+msgstr "Opdatering af procedure mislykkedes."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Den blev ændret, efter at denne formular blev åbnet. Åbn formularen igen for at se de aktuelle værdier."

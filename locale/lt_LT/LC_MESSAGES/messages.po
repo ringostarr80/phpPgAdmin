@@ -1567,6 +1567,21 @@ msgstr "Funkcija sukurta."
 msgid "Function creation failed."
 msgstr "Nepavyko sukurti funkcijos."
 
+msgid "Create procedure"
+msgstr "Kurti procedūrą"
+
+msgid "You must give a name for your procedure."
+msgstr "Turite suteikti procedūrai pavadinimą."
+
+msgid "You must give a definition for your procedure."
+msgstr "Turite pateikti procedūros apibrėžtį."
+
+msgid "Procedure created."
+msgstr "Procedūra sukurta."
+
+msgid "Procedure creation failed."
+msgstr "Nepavyko sukurti procedūros."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Ar tikrai norite šalinti funkciją \"%s\"?"
 
@@ -1581,6 +1596,12 @@ msgstr "Funkcija atnaujinta."
 
 msgid "Function update failed."
 msgstr "Nepavyko atnaujinti funkcijos."
+
+msgid "Procedure updated."
+msgstr "Procedūra atnaujinta."
+
+msgid "Procedure update failed."
+msgstr "Nepavyko atnaujinti procedūros."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Ji buvo pakeista po to, kai ši forma buvo atidaryta. Atidarykite formą iš naujo, kad pamatytumėte dabartines reikšmes."

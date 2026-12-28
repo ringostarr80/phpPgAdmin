@@ -1178,6 +1178,21 @@ msgstr "פונקצייה נוצרה."
 msgid "Function creation failed."
 msgstr "יצירת פונקצייה נכשלה."
 
+msgid "Create procedure"
+msgstr "צור פרוצדורה"
+
+msgid "You must give a name for your procedure."
+msgstr "אתה חייב לתת שם לפרוצדורה שלך."
+
+msgid "You must give a definition for your procedure."
+msgstr "אתה חייב לציין הגדרה לפרוצדורה."
+
+msgid "Procedure created."
+msgstr "פרוצדורה נוצרה."
+
+msgid "Procedure creation failed."
+msgstr "יצירת פרוצדורה נכשלה."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "האם אתה בטוח שברצונך למחוק את הפונקצייה \"%s\"?"
 
@@ -1192,6 +1207,12 @@ msgstr "פונקציה עודכנה."
 
 msgid "Function update failed."
 msgstr "עדכון פונקציה נכשל."
+
+msgid "Procedure updated."
+msgstr "פרוצדורה עודכנה."
+
+msgid "Procedure update failed."
+msgstr "עדכון פרוצדורה נכשל."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "היא שונתה לאחר שטופס זה נפתח. פתח את הטופס שוב כדי לראות את הערכים הנוכחיים."

@@ -1549,6 +1549,21 @@ msgstr "函数已创建"
 msgid "Function creation failed."
 msgstr "函数创建失败"
 
+msgid "Create procedure"
+msgstr "创建存储过程"
+
+msgid "You must give a name for your procedure."
+msgstr "必须指定存储过程名称。"
+
+msgid "You must give a definition for your procedure."
+msgstr "必须指定存储过程定义。"
+
+msgid "Procedure created."
+msgstr "存储过程已创建。"
+
+msgid "Procedure creation failed."
+msgstr "存储过程创建失败。"
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "确定要删除函数\"%s\"吗？"
 
@@ -1563,6 +1578,12 @@ msgstr "函数已更新。"
 
 msgid "Function update failed."
 msgstr "函数更新失败。"
+
+msgid "Procedure updated."
+msgstr "存储过程已更新。"
+
+msgid "Procedure update failed."
+msgstr "存储过程更新失败。"
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "此表单打开后，该对象已被更改。请重新打开表单以查看当前值。"

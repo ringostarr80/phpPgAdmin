@@ -1112,6 +1112,21 @@ msgstr "Funktion skapad."
 msgid "Function creation failed."
 msgstr "Misslyckades att skapa funktion."
 
+msgid "Create procedure"
+msgstr "Skapa procedur"
+
+msgid "You must give a name for your procedure."
+msgstr "Du måste namnge din procedur."
+
+msgid "You must give a definition for your procedure."
+msgstr "Du måste definiera din procedur."
+
+msgid "Procedure created."
+msgstr "Procedur skapad."
+
+msgid "Procedure creation failed."
+msgstr "Misslyckades att skapa procedur."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Är du säker på att du vill radera funktionen \"%s\"?"
 
@@ -1129,6 +1144,12 @@ msgstr "Funktion uppdaterad."
 
 msgid "Function update failed."
 msgstr "Misslyckades att uppdatera funktion."
+
+msgid "Procedure updated."
+msgstr "Procedur uppdaterad."
+
+msgid "Procedure update failed."
+msgstr "Misslyckades att uppdatera procedur."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Den ändrades efter att det här formuläret öppnades. Öppna formuläret igen för att se de aktuella värdena."

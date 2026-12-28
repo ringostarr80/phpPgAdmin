@@ -1358,6 +1358,21 @@ msgstr "Funcţie creată."
 msgid "Function creation failed."
 msgstr "Creare funcţie eşuată."
 
+msgid "Create procedure"
+msgstr "Creare procedură"
+
+msgid "You must give a name for your procedure."
+msgstr "Specificaţi un nume pentru procedură."
+
+msgid "You must give a definition for your procedure."
+msgstr "Specificaţi o definiţie pentru procedură."
+
+msgid "Procedure created."
+msgstr "Procedură creată."
+
+msgid "Procedure creation failed."
+msgstr "Creare procedură eşuată."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Sigur ştergeţi funcţia \"%s\"?"
 
@@ -1372,6 +1387,12 @@ msgstr "Funcţie actualizată."
 
 msgid "Function update failed."
 msgstr "Actualizare funcţie eşuată."
+
+msgid "Procedure updated."
+msgstr "Procedură actualizată."
+
+msgid "Procedure update failed."
+msgstr "Actualizare procedură eşuată."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "A fost modificată după deschiderea acestui formular. Deschideţi din nou formularul pentru a vedea valorile curente."

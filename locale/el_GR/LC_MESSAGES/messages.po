@@ -1337,6 +1337,21 @@ msgstr "Η συνάρτηση δημιουργήθηκε."
 msgid "Function creation failed."
 msgstr "Η δημιουργία της συνάρτησης απέτυχε."
 
+msgid "Create procedure"
+msgstr "Δημιουργία διαδικασίας"
+
+msgid "You must give a name for your procedure."
+msgstr "Πρέπει να δώσετε όνομα στη διαδικασία."
+
+msgid "You must give a definition for your procedure."
+msgstr "Πρέπει να δώσετε ορισμό στη διαδικασία."
+
+msgid "Procedure created."
+msgstr "Η διαδικασία δημιουργήθηκε."
+
+msgid "Procedure creation failed."
+msgstr "Η δημιουργία της διαδικασίας απέτυχε."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Να διαγραφεί η συνάρτηση \"%s\"?"
 
@@ -1351,6 +1366,12 @@ msgstr "Η συνάρτηση ενημερώθηκε."
 
 msgid "Function update failed."
 msgstr "Η ενημέρωση της συνάρτησης απέτυχε."
+
+msgid "Procedure updated."
+msgstr "Η διαδικασία ενημερώθηκε."
+
+msgid "Procedure update failed."
+msgstr "Η ενημέρωση της διαδικασίας απέτυχε."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Άλλαξε αφού ανοίχτηκε αυτή η φόρμα. Ανοίξτε ξανά τη φόρμα για να δείτε τις τρέχουσες τιμές."

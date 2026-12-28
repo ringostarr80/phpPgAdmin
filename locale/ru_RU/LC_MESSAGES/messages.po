@@ -1531,6 +1531,21 @@ msgstr "Функция создана."
 msgid "Function creation failed."
 msgstr "Создание функции прервано."
 
+msgid "Create procedure"
+msgstr "Создать процедуру"
+
+msgid "You must give a name for your procedure."
+msgstr "Вам необходимо указать имя процедуры."
+
+msgid "You must give a definition for your procedure."
+msgstr "Вам необходимо определить процедуру."
+
+msgid "Procedure created."
+msgstr "Процедура создана."
+
+msgid "Procedure creation failed."
+msgstr "Создание процедуры прервано."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Вы уверены, что хотите уничтожить функцию \"%s\"?"
 
@@ -1545,6 +1560,12 @@ msgstr "Функция обновлена."
 
 msgid "Function update failed."
 msgstr "Обновление функции прервано."
+
+msgid "Procedure updated."
+msgstr "Процедура обновлена."
+
+msgid "Procedure update failed."
+msgstr "Обновление процедуры прервано."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Она была изменена после открытия этой формы. Откройте форму снова, чтобы увидеть текущие значения."

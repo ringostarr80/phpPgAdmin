@@ -1543,6 +1543,21 @@ msgstr "Funció creada."
 msgid "Function creation failed."
 msgstr "No s'ha pogut crear la funció."
 
+msgid "Create procedure"
+msgstr "Crea un procediment"
+
+msgid "You must give a name for your procedure."
+msgstr "Ha de donar un nom al procediment."
+
+msgid "You must give a definition for your procedure."
+msgstr "Ha de donar una definició al procediment."
+
+msgid "Procedure created."
+msgstr "Procediment creat."
+
+msgid "Procedure creation failed."
+msgstr "No s'ha pogut crear el procediment."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Està segur de voler eliminar la funció \"%s\"?"
 
@@ -1557,6 +1572,12 @@ msgstr "Funció actualitzada."
 
 msgid "Function update failed."
 msgstr "No s'ha pogut actualitzar la funció."
+
+msgid "Procedure updated."
+msgstr "Procediment actualitzat."
+
+msgid "Procedure update failed."
+msgstr "No s'ha pogut actualitzar el procediment."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "S'ha modificat després d'obrir aquest formulari. Torni a obrir el formulari per veure els valors actuals."

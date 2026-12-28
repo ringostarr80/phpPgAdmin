@@ -1184,6 +1184,21 @@ msgstr "Funksie is geskep."
 msgid "Function creation failed."
 msgstr "Die funksie kon nie geskep word nie."
 
+msgid "Create procedure"
+msgstr "Skep prosedure"
+
+msgid "You must give a name for your procedure."
+msgstr "Jy moet die prosedure 'n naam gee."
+
+msgid "You must give a definition for your procedure."
+msgstr "Jy moet die prosedure definieer."
+
+msgid "Procedure created."
+msgstr "Prosedure is geskep."
+
+msgid "Procedure creation failed."
+msgstr "Die prosedure kon nie geskep word nie."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Is jy seker dat jy die funksie \"%s\" wil verwyder?"
 
@@ -1198,6 +1213,12 @@ msgstr "Funksie is opgedateer."
 
 msgid "Function update failed."
 msgstr "Opdatering van die funksie het misluk."
+
+msgid "Procedure updated."
+msgstr "Prosedure is opgedateer."
+
+msgid "Procedure update failed."
+msgstr "Opdatering van die prosedure het misluk."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Dit is verander nadat hierdie vorm oopgemaak is. Maak die vorm weer oop om die huidige waardes te sien."

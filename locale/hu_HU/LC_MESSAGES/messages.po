@@ -1543,6 +1543,21 @@ msgstr "A függvény megteremtve."
 msgid "Function creation failed."
 msgstr "Nem sikerült megteremteni a függvényt."
 
+msgid "Create procedure"
+msgstr "Eljárást teremt"
+
+msgid "You must give a name for your procedure."
+msgstr "Meg kell adni az eljárás nevét."
+
+msgid "You must give a definition for your procedure."
+msgstr "Meg kell adni az eljárás definícióját."
+
+msgid "Procedure created."
+msgstr "Az eljárás megteremtve."
+
+msgid "Procedure creation failed."
+msgstr "Nem sikerült megteremteni az eljárást."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Biztosan törölni kívánja „%s” függvényt?"
 
@@ -1557,6 +1572,12 @@ msgstr "A függvény időszerűsítve."
 
 msgid "Function update failed."
 msgstr "Nem sikerült a függvényt időszerűsíteni."
+
+msgid "Procedure updated."
+msgstr "Az eljárás időszerűsítve."
+
+msgid "Procedure update failed."
+msgstr "Nem sikerült az eljárást időszerűsíteni."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Az űrlap megnyitása után módosult. Nyissa meg újra az űrlapot az aktuális értékek megtekintéséhez."

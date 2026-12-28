@@ -1325,6 +1325,21 @@ msgstr "Funkcja została utworzona."
 msgid "Function creation failed."
 msgstr "Próba utworzenia funkcji się nie powiodła."
 
+msgid "Create procedure"
+msgstr "Utwórz procedurę"
+
+msgid "You must give a name for your procedure."
+msgstr "Musisz nazwać procedurę."
+
+msgid "You must give a definition for your procedure."
+msgstr "Musisz zdefiniować procedurę."
+
+msgid "Procedure created."
+msgstr "Procedura została utworzona."
+
+msgid "Procedure creation failed."
+msgstr "Próba utworzenia procedury się nie powiodła."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Czy na pewno chcesz usunąć funkcję \"%s\"?"
 
@@ -1339,6 +1354,12 @@ msgstr "Funkcja została zaktualizowana."
 
 msgid "Function update failed."
 msgstr "Próba aktualizacji funkcji się nie powiodła."
+
+msgid "Procedure updated."
+msgstr "Procedura została zaktualizowana."
+
+msgid "Procedure update failed."
+msgstr "Próba aktualizacji procedury się nie powiodła."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Została zmieniona po otwarciu tego formularza. Otwórz formularz ponownie, aby zobaczyć aktualne wartości."

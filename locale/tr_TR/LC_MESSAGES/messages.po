@@ -1240,6 +1240,21 @@ msgstr "Fonksiyon yaratıldı."
 msgid "Function creation failed."
 msgstr "Fonksiyon yaratma işlemi başarısız oldu."
 
+msgid "Create procedure"
+msgstr "Prosedür yarat"
+
+msgid "You must give a name for your procedure."
+msgstr "Prosedüre bir ad vermelisiniz."
+
+msgid "You must give a definition for your procedure."
+msgstr "Prosedüre bir tanım vermelisiniz."
+
+msgid "Procedure created."
+msgstr "Prosedür yaratıldı."
+
+msgid "Procedure creation failed."
+msgstr "Prosedür yaratma işlemi başarısız oldu."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "\"%s\" fonksiyonunu kaldırmak istediğinize emin misiniz?"
 
@@ -1254,6 +1269,12 @@ msgstr "Fonksiyon güncellendi."
 
 msgid "Function update failed."
 msgstr "Function güncelleme işlemi başarısız oldu."
+
+msgid "Procedure updated."
+msgstr "Prosedür güncellendi."
+
+msgid "Procedure update failed."
+msgstr "Prosedür güncelleme işlemi başarısız oldu."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Bu form açıldıktan sonra değiştirildi. Geçerli değerleri görmek için formu yeniden açın."

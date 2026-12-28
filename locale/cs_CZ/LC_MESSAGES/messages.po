@@ -1543,6 +1543,21 @@ msgstr "Funkce byl vytvořena."
 msgid "Function creation failed."
 msgstr "Nezdařilo se vytvořit funkci."
 
+msgid "Create procedure"
+msgstr "Vytvořit proceduru"
+
+msgid "You must give a name for your procedure."
+msgstr "Musíte zadat název pro proceduru."
+
+msgid "You must give a definition for your procedure."
+msgstr "Musíte zadat definici pro proceduru."
+
+msgid "Procedure created."
+msgstr "Procedura byla vytvořena."
+
+msgid "Procedure creation failed."
+msgstr "Nezdařilo se vytvořit proceduru."
+
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Opravdu chcete odstranit funkci „%s“?"
 
@@ -1557,6 +1572,12 @@ msgstr "Funkce byla aktualizována."
 
 msgid "Function update failed."
 msgstr "Nezdařilo se aktualizovat funkci."
+
+msgid "Procedure updated."
+msgstr "Procedura byla aktualizována."
+
+msgid "Procedure update failed."
+msgstr "Nezdařilo se aktualizovat proceduru."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Po otevření tohoto formuláře byla změněna. Otevřete formulář znovu, abyste viděli aktuální hodnoty."

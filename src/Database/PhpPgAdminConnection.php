@@ -1197,20 +1197,25 @@ final class PhpPgAdminConnection extends \PDO
             return;
         }
 
+        $estimates = $this->selectEstimates($routine);
+
         // PostgreSQL wrote a body in standard SQL for the search path of the moment, like the definition. With another
         // one, its names could mean other tables and functions.
         if (self::isInStandardSql($code)) {
             $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+        } else {
+            // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds
+            // itself.
+            $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
+            $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
 
-            return;
+            // The other statements name the types of the arguments as they were read, with the search path from before.
+            $this->setSearchPath($searchPath);
         }
 
-        // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
-        $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
-        $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
-
-        // The other statements name the types of the arguments as they were read, with the search path from before.
-        $this->setSearchPath($searchPath);
+        if ($estimates !== '') {
+            $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$estimates}");
+        }
     }
 
     /**
@@ -1433,6 +1438,26 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         throw new \UnexpectedValueException("The code of {$routine->Signature} changed since it was read.");
+    }
+
+    /**
+     * The clauses that set the cost and the rows of the function to what they are. The definition that PostgreSQL
+     * writes has only six digits of them.
+     *
+     * @return string Empty for a procedure, which has neither.
+     */
+    private function selectEstimates(Routine $routine): string
+    {
+        // As double precision, they have all their digits even where the server shows fewer digits of a real.
+        $statement = $this->prepare(
+            "SELECT 'COST ' || procost::float8
+                || CASE WHEN prorows > 0 THEN ' ROWS ' || prorows::float8 ELSE '' END
+            FROM pg_catalog.pg_proc
+            WHERE oid = :oid AND prokind <> 'p'",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        return (string)$statement->fetchColumn();
     }
 
     /**

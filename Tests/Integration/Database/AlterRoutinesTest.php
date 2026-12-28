@@ -189,6 +189,66 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame($catalogRow, $this->catalogRow($routine));
     }
 
+    #[TestWith(["AS 'SELECT 1'", 'SELECT 2'])]
+    #[TestWith(['BEGIN ATOMIC SELECT 1; END', 'BEGIN ATOMIC SELECT 2; END'])]
+    public function testAlterRoutineReplacesTheCodeAndKeepsAllDigitsOfTheCostAndTheRows(
+        string $body,
+        string $source,
+    ): void {
+        // The definition that PostgreSQL writes has only six digits of them.
+        $routine = $this->create(
+            "CREATE FUNCTION %s.numbers() RETURNS SETOF integer LANGUAGE sql COST 1234567 ROWS 7654321 {$body}",
+        );
+        $catalogRow = $this->catalogRow($routine);
+
+        $this->alter($routine, implementation: new Implementation('sql', $source));
+
+        self::assertStringContainsString('SELECT 2', $this->reread($routine)->Implementation->Source);
+        self::assertSame($catalogRow, $this->catalogRow($routine));
+    }
+
+    public function testAlterRoutineKeepsAllDigitsOfTheCostWithAServerThatShowsOnlySix(): void
+    {
+        // The default before PostgreSQL 12. The routine is read with six digits too, so they are not all there.
+        $this->connection->exec('SET extra_float_digits = 0');
+        $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql COST 1234567 AS 'SELECT 1'");
+        self::assertSame(1_234_570.0, $routine->Attributes->ExecutionCost);
+
+        $this->alter($routine, implementation: new Implementation('sql', 'SELECT 2'));
+
+        $this->connection->exec('RESET extra_float_digits');
+        $altered = $this->reread($routine);
+
+        self::assertSame('SELECT 2', $altered->Implementation->Source);
+        self::assertSame(1_234_567.0, $altered->Attributes->ExecutionCost);
+    }
+
+    public function testAlterRoutineReplacesTheCodeAndSetsAnotherCost(): void
+    {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.numbers() RETURNS SETOF integer LANGUAGE sql COST 1234567 ROWS 7654321 AS 'SELECT 1'",
+        );
+        $attributes = $routine->Attributes;
+
+        $this->alter(
+            $routine,
+            implementation: new Implementation('sql', 'SELECT 2'),
+            attributes: new Attributes(
+                $attributes->Volatility,
+                $attributes->IsStrict,
+                $attributes->IsSecurityDefiner,
+                2_345_678.0,
+                $attributes->ResultRows,
+            ),
+        );
+
+        $altered = $this->reread($routine);
+
+        self::assertSame('SELECT 2', $altered->Implementation->Source);
+        self::assertSame(2_345_678.0, $altered->Attributes->ExecutionCost);
+        self::assertSame(7_654_321.0, $altered->Attributes->ResultRows);
+    }
+
     #[TestWith([
         "CREATE FUNCTION %s.tagged() RETURNS text LANGUAGE sql AS \$q\$SELECT '\$function' || '\$functionx'\$q\$",
     ])]

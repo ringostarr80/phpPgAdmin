@@ -651,8 +651,8 @@ test('Functions > an altered function keeps the control characters of its defini
   const detail = await openFunctions(
     page,
     `CREATE FUNCTION add_numbers(a integer, b integer) RETURNS integer
-      LANGUAGE sql AS E'SELECT a /* \\x1B[1m \\x0B */\\f+ b';
-    COMMENT ON FUNCTION add_numbers(integer, integer) IS E'Adds \\x1B[1mtwo\\f numbers';`,
+      LANGUAGE sql AS E'SELECT a /* \\x1B[1m \\x0B \\u0092 */\\f+ b';
+    COMMENT ON FUNCTION add_numbers(integer, integer) IS E'Adds \\x1B[1mtwo\\f \\u0092numbers';`,
   );
 
   await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
@@ -666,8 +666,8 @@ test('Functions > an altered function keeps the control characters of its defini
     `DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
           AND proname = 'add_numbers' AND procost = 10
-          AND prosrc = E'SELECT a /* \\x1B[1m \\x0B */\\f+ b'
-          AND pg_catalog.obj_description(oid, 'pg_proc') = E'Adds \\x1B[1mtwo\\f numbers') THEN
+          AND prosrc = E'SELECT a /* \\x1B[1m \\x0B \\u0092 */\\f+ b'
+          AND pg_catalog.obj_description(oid, 'pg_proc') = E'Adds \\x1B[1mtwo\\f \\u0092numbers') THEN
         RAISE EXCEPTION 'add_numbers lost control characters';
       END IF;
     END $$`,
@@ -677,14 +677,14 @@ test('Functions > an altered function keeps the control characters of its defini
 test('Functions > an altered function keeps the control characters of its name', async ({ page }) => {
   const detail = await openFunctions(
     page,
-    'CREATE FUNCTION U&"add\\001B_\\000Aone"(a integer) RETURNS integer LANGUAGE sql AS $$SELECT a + 1$$;',
+    'CREATE FUNCTION U&"add\\001B_\\0092\\000Aone"(a integer) RETURNS integer LANGUAGE sql AS $$SELECT a + 1$$;',
   );
 
   // The only function of the list. Whether the page has the escape character of its name depends on the version of
   // libxml2 that PHP uses.
   await detail.getByRole('link', { name: 'Alter', exact: true }).click();
   // The field cannot have the line break.
-  await expect(detail.locator('input[name="formFunction"]')).toHaveValue(/^add.?_one$/);
+  await expect(detail.locator('input[name="formFunction"]')).toHaveValue(/^add.?_\u0092one$/);
   await fillFunctionForm(detail, { cost: '10' });
   await detail.getByRole('button', { name: 'Alter', exact: true }).click();
   await expect(detail.locator('p.message')).toHaveText('Function updated.');
@@ -694,7 +694,7 @@ test('Functions > an altered function keeps the control characters of its name',
     page,
     `DO $$ BEGIN
       IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
-          AND proname = E'add\\x1B_\\none' AND procost = 10) THEN
+          AND proname = E'add\\x1B_\\u0092\\none' AND procost = 10) THEN
         RAISE EXCEPTION 'The function lost the control characters of its name';
       END IF;
     END $$`,

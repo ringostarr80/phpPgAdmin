@@ -45,6 +45,7 @@ use Tests\Support\PageBody;
 #[CoversMethod(Website::class, 'belongsInTheDetailFrame')]
 #[CoversMethod(Website::class, 'buildHtmlDocument')]
 #[CoversMethod(Website::class, 'buildHtmlHead')]
+#[CoversMethod(Website::class, 'buildHtmlString')]
 #[CoversMethod(Website::class, 'requiresServerLogin')]
 #[CoversMethod(Website::class, 'title')]
 #[CoversMethod(AllDb::class, 'title')]
@@ -103,6 +104,21 @@ final class WebsiteTest extends TestCase
         // The locale en_US of the test configuration, as a language tag.
         self::assertSame('en-US', $html->getAttribute('lang'));
         self::assertSame(['head', 'body'], self::childElementNames($html));
+    }
+
+    /**
+     * Not as numeric references: browsers read the ones from &#128; to &#159; as other characters.
+     */
+    public function testAPageIsWrittenInUtf8(): void
+    {
+        $page = self::page("\u{80} It\u{92}s \u{9F} \u{A0} ü € \u{1F600}");
+
+        self::assertStringContainsString(
+            "<title>phpPgAdmin - \u{80} It\u{92}s \u{9F} \u{A0} ü € \u{1F600}</title>",
+            $page->buildHtmlString(),
+        );
+        // Older versions of libxml2 write UTF-8 without it as well, because of the meta element.
+        self::assertSame('UTF-8', $page->buildHtmlDocument()->encoding);
     }
 
     public function testHead(): void

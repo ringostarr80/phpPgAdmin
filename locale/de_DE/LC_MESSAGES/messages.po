@@ -1479,6 +1479,9 @@ msgstr "Prozedur geändert."
 msgid "Procedure update failed."
 msgstr "Ändern der Prozedur fehlgeschlagen."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Sie wurde geändert, nachdem dieses Formular geöffnet wurde. Öffnen Sie das Formular erneut, um die aktuellen Werte zu sehen."
+
 msgid "Object File"
 msgstr "Objektdatei"
 

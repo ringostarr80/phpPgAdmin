@@ -1376,6 +1376,9 @@ msgstr "Funzione aggiornata."
 msgid "Function update failed."
 msgstr "Aggiornamento della funzione fallito."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "È stata modificata dopo l'apertura di questo modulo. Riaprire il modulo per vedere i valori attuali."
+
 msgid "Object File"
 msgstr "File oggetto"
 

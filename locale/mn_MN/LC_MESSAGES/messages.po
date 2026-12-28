@@ -1088,6 +1088,9 @@ msgstr "цеЮЫУЩб ЯТЮЯзЬХЮС."
 msgid "Function update failed."
 msgstr "яТЮЯзЬХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Энэ маягтыг нээсний дараа өөрчлөгдсөн байна. Одоогийн утгуудыг харахын тулд маягтыг дахин нээнэ үү."
+
 # Triggers
 msgid "Trigger"
 msgstr "євЩЧЧХв"

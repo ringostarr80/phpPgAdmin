@@ -1546,6 +1546,9 @@ msgstr "Функция обновлена."
 msgid "Function update failed."
 msgstr "Обновление функции прервано."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Она была изменена после открытия этой формы. Откройте форму снова, чтобы увидеть текущие значения."
+
 msgid "Object File"
 msgstr "Объектный файл"
 

@@ -1564,6 +1564,9 @@ msgstr "函数已更新。"
 msgid "Function update failed."
 msgstr "函数更新失败。"
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "此表单打开后，该对象已被更改。请重新打开表单以查看当前值。"
+
 msgid "Object File"
 msgstr "对象文件"
 

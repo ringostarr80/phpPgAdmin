@@ -580,6 +580,26 @@ test('Functions > a function is not altered, and the form keeps what was entered
   await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
 });
 
+test('Functions > a function that changed after the form was opened is not altered', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { comment: 'Adds numbers' });
+  await executeSql(
+    page,
+    `CREATE OR REPLACE FUNCTION ${SCHEMA}.add_numbers(a integer, b integer) RETURNS integer
+      LANGUAGE sql AS 'SELECT b + a'`,
+  );
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText(
+    'Function update failed. - It was changed after this form was opened.' +
+      ' Open the form again to see its current values.',
+  );
+  await expect(detail.locator('textarea[name="formComment"]')).toHaveValue('Adds numbers');
+  await expectStoredTexts(page, 'SELECT b + a', 'Adds <two> numbers');
+});
+
 test('Functions > an altered function keeps the default values of its arguments and returns a table', async ({
   page,
 }) => {

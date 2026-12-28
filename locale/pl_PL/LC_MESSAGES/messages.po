@@ -1340,6 +1340,9 @@ msgstr "Funkcja została zaktualizowana."
 msgid "Function update failed."
 msgstr "Próba aktualizacji funkcji się nie powiodła."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Została zmieniona po otwarciu tego formularza. Otwórz formularz ponownie, aby zobaczyć aktualne wartości."
+
 msgid "Object File"
 msgstr "Plik obiektów"
 

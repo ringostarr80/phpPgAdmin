@@ -1373,6 +1373,9 @@ msgstr "Funcţie actualizată."
 msgid "Function update failed."
 msgstr "Actualizare funcţie eşuată."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "A fost modificată după deschiderea acestui formular. Deschideţi din nou formularul pentru a vedea valorile curente."
+
 msgid "Object File"
 msgstr "Fişier obiect"
 

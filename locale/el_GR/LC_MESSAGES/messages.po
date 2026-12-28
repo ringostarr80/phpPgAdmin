@@ -1352,6 +1352,9 @@ msgstr "Η συνάρτηση ενημερώθηκε."
 msgid "Function update failed."
 msgstr "Η ενημέρωση της συνάρτησης απέτυχε."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Άλλαξε αφού ανοίχτηκε αυτή η φόρμα. Ανοίξτε ξανά τη φόρμα για να δείτε τις τρέχουσες τιμές."
+
 msgid "Object File"
 msgstr "Αρχείο αντικειμένου"
 

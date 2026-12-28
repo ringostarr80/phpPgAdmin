@@ -114,7 +114,7 @@ final class AlterFunctionTest extends TestCase
             self::attributes($form, './table/tbody/tr/th', 'class'),
         );
         self::assertSame(
-            $names,
+            [...$names, 'formVersion'],
             array_map(
                 static fn (\DOMElement $field): string => $field->getAttribute('name'),
                 PageBody::query($form, './/*[@name]'),
@@ -410,6 +410,57 @@ final class AlterFunctionTest extends TestCase
         self::assertSame($entered, $this->reread($routine)->Signature->Name);
     }
 
+    /**
+     * The form posts its unedited fields too, with the values from when it was opened.
+     */
+    #[DataProvider('changesOfOthers')]
+    public function testAnAlterRefusesAFormThatWasOpenedBeforeTheRoutineChanged(
+        string $statement,
+        string $change,
+        string $message,
+    ): void {
+        $routine = $this->create($statement);
+        $form = self::form();
+        $version = PageBody::hiddenFields($form);
+        self::assertSame(['formVersion'], array_column($version, 0));
+        $_POST = ['alter' => 'Alter', 'formCost' => '7', ...array_column($version, 1, 0)];
+        $this->connection->exec(
+            'CREATE ROLE ' . self::quote(self::owner()) . ';'
+                . sprintf($change, self::quote(self::schema()), self::quote(self::owner())),
+        );
+        $changed = $this->reread($routine);
+        self::assertNotEquals($routine, $changed);
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+        $body = PageBody::afterPost(AlterFunction::class);
+
+        self::assertEquals($changed, $this->reread($routine));
+        self::assertSame(
+            [
+                $message . ' - It was changed after this form was opened.'
+                    . ' Open the form again to see its current values.',
+            ],
+            PageBody::messages($body),
+        );
+        // With the new version, posting the form once more would undo the change.
+        self::assertSame($version, PageBody::hiddenFields($body));
+    }
+
+    public function testAnAlterTakesAFormThatWasOpenedBeforeAChangeThatItKeeps(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $_POST = ['alter' => 'Alter', 'formCost' => '7', ...array_column(PageBody::hiddenFields(self::form()), 1, 0)];
+        $this->connection->exec(sprintf(
+            'REVOKE EXECUTE ON FUNCTION %1$s.add_numbers(integer, integer) FROM PUBLIC;
+            ALTER FUNCTION %1$s.add_numbers(integer, integer) PARALLEL SAFE',
+            self::quote(self::schema()),
+        ));
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+
+        self::assertSame(7.0, $this->reread($routine)->Attributes->ExecutionCost);
+    }
+
     public function testAnAlterMakesAFunctionReturnNullForNullArguments(): void
     {
         $routine = $this->create(self::COUNT_TO);
@@ -666,6 +717,35 @@ final class AlterFunctionTest extends TestCase
         $this->expectExceptionMessage("Missing required parameter: {$parameter}");
 
         PageRedirect::afterPost(AlterFunction::class);
+    }
+
+    /**
+     * The SQL has %1$s for the schema of the routine and %2$s for the role that becomes its owner.
+     *
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function changesOfOthers(): iterable
+    {
+        $function = '%1$s.add_numbers(integer, integer)';
+        $changes = [
+            'code' => 'CREATE OR REPLACE FUNCTION %1$s.add_numbers(a integer, b integer DEFAULT 2) RETURNS integer
+                LANGUAGE sql IMMUTABLE STRICT SECURITY DEFINER COST 50 AS \'SELECT b + a\'',
+            'comment' => "COMMENT ON FUNCTION {$function} IS 'Adds numbers'",
+            'cost' => "ALTER FUNCTION {$function} COST 60",
+            'name' => "ALTER FUNCTION {$function} RENAME TO sum_numbers",
+            'owner' => "ALTER FUNCTION {$function} OWNER TO %2\$s",
+            'volatility' => "ALTER FUNCTION {$function} STABLE",
+        ];
+
+        foreach ($changes as $name => $change) {
+            yield $name => [self::ADD_NUMBERS, $change, 'Function update failed.'];
+        }
+
+        yield 'owner of a procedure' => [
+            self::DO_NOTHING,
+            'ALTER PROCEDURE %1$s.do_nothing(integer) OWNER TO %2$s',
+            'Procedure update failed.',
+        ];
     }
 
     /**

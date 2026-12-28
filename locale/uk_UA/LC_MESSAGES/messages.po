@@ -1178,6 +1178,9 @@ msgstr "Функцію оновлено."
 msgid "Function update failed."
 msgstr "Оновлення функції перервано."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Її було змінено після відкриття цієї форми. Відкрийте форму знову, щоб побачити поточні значення."
+
 # Triggers
 msgid "Trigger"
 msgstr "Трігер"

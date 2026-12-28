@@ -1130,6 +1130,9 @@ msgstr "Funktion uppdaterad."
 msgid "Function update failed."
 msgstr "Misslyckades att uppdatera funktion."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Den ändrades efter att det här formuläret öppnades. Öppna formuläret igen för att se de aktuella värdena."
+
 # Triggers
 msgid "Trigger"
 msgstr "Mekanism"

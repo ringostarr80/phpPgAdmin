@@ -1558,6 +1558,9 @@ msgstr "A függvény időszerűsítve."
 msgid "Function update failed."
 msgstr "Nem sikerült a függvényt időszerűsíteni."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Az űrlap megnyitása után módosult. Nyissa meg újra az űrlapot az aktuális értékek megtekintéséhez."
+
 msgid "Object File"
 msgstr "Célkód fájl"
 

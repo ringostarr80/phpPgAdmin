@@ -1563,6 +1563,9 @@ msgstr "Actualizouse a función."
 msgid "Function update failed."
 msgstr "Non se conseguiu actualizar a función."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Modificouse despois de abrir este formulario. Abra de novo o formulario para ver os valores actuais."
+
 msgid "Object File"
 msgstr "Ficheiro de obxecto"
 

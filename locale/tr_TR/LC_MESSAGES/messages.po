@@ -1255,6 +1255,9 @@ msgstr "Fonksiyon güncellendi."
 msgid "Function update failed."
 msgstr "Function güncelleme işlemi başarısız oldu."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Bu form açıldıktan sonra değiştirildi. Geçerli değerleri görmek için formu yeniden açın."
+
 msgid "Object File"
 msgstr "Nesne dosyası"
 

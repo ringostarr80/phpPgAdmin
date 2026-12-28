@@ -1049,6 +1049,9 @@ msgstr "Functie geupdate."
 msgid "Function update failed."
 msgstr "Het updaten van de functie is mislukt."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Deze is gewijzigd nadat dit formulier werd geopend. Open het formulier opnieuw om de huidige waarden te zien."
+
 msgid "strshowalltriggers"
 msgstr "Toon alle triggers"
 

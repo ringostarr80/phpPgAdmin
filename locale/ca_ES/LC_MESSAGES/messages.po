@@ -1558,6 +1558,9 @@ msgstr "Funció actualitzada."
 msgid "Function update failed."
 msgstr "No s'ha pogut actualitzar la funció."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "S'ha modificat després d'obrir aquest formulari. Torni a obrir el formulari per veure els valors actuals."
+
 msgid "Object File"
 msgstr "Fitxer objecte"
 

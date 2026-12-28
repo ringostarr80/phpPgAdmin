@@ -1172,6 +1172,9 @@ msgstr "لقد تم تعديل الدالة function."
 msgid "Function update failed."
 msgstr "لقد فشل تعديل الدالة function."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "حدث تغيير بعد فتح هذا النموذج. افتح النموذج مرة أخرى لرؤية القيم الحالية."
+
 # Triggers
 msgid "Trigger"
 msgstr "محفّز Trigger"

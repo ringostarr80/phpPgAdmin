@@ -1199,6 +1199,9 @@ msgstr "Funksie is opgedateer."
 msgid "Function update failed."
 msgstr "Opdatering van die funksie het misluk."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Dit is verander nadat hierdie vorm oopgemaak is. Maak die vorm weer oop om die huidige waardes te sien."
+
 msgid "Object File"
 msgstr "Objeklêer"
 

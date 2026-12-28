@@ -1437,6 +1437,9 @@ msgstr "函數已更新。"
 msgid "Function update failed."
 msgstr "函數更新已失敗。"
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "此表單開啟後，該物件已被變更。請重新開啟表單以檢視目前的值。"
+
 msgid "Object File"
 msgstr "物件檔案"
 

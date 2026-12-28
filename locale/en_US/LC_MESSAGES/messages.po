@@ -1741,6 +1741,9 @@ msgstr "Procedure updated."
 msgid "Procedure update failed."
 msgstr "Procedure update failed."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "It was changed after this form was opened. Open the form again to see its current values."
+
 # original: "strobjectfile"
 msgid "Object File"
 msgstr "Object File"

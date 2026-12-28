@@ -1193,6 +1193,9 @@ msgstr "פונקציה עודכנה."
 msgid "Function update failed."
 msgstr "עדכון פונקציה נכשל."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "היא שונתה לאחר שטופס זה נפתח. פתח את הטופס שוב כדי לראות את הערכים הנוכחיים."
+
 msgid "Object File"
 msgstr "קובץ אובייקט"
 

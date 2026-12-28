@@ -970,6 +970,9 @@ msgstr "Função actualizada"
 msgid "Function update failed."
 msgstr "Falha na actualização da função."
 
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Houve uma alteração depois de este formulário ter sido aberto. Abra novamente o formulário para ver os valores actuais."
+
 # Triggers
 msgid "Trigger"
 msgstr "Gatilho"

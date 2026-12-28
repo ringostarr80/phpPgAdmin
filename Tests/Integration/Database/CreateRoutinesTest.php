@@ -323,14 +323,66 @@ final class CreateRoutinesTest extends TestCase
     {
         $this->connection->exec('CREATE TABLE ' . self::quotedSchema() . '.accounts (id integer)');
 
-        $typeNames = $this->connection->getTypeNames();
+        $typeNames = $this->connection->getTypeNames(self::schema());
 
-        foreach (['integer', 'character varying', 'trigger', 'void', self::quotedSchema() . '.accounts'] as $typeName) {
+        foreach (['integer', 'character varying', 'trigger', 'void', 'accounts'] as $typeName) {
             self::assertContains($typeName, $typeNames);
         }
 
         foreach (['integer[]', '_int4', 'pg_class', 'information_schema.sql_identifier'] as $typeName) {
             self::assertNotContains($typeName, $typeNames);
+        }
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testCreateFunctionTakesTheNamesOfGetTypeNamesForTheSameTypes(bool $isOtherSchemaSearched): void
+    {
+        $otherSchema = TestEnvironment::perThread('ppa_test_create_routines_other');
+        $searchPath = $isOtherSchemaSearched
+            ? $otherSchema
+            : '';
+        $this->connection->exec(
+            "CREATE SCHEMA {$otherSchema};
+            CREATE TYPE {$otherSchema}.amount AS (total integer);
+            CREATE TYPE {$otherSchema}.price AS (total integer);
+            CREATE TYPE " . self::quotedSchema() . ".amount AS (total integer);
+            SELECT pg_catalog.set_config('search_path', '{$searchPath}', false)",
+        );
+        $priceName = $isOtherSchemaSearched
+            ? 'price'
+            : "{$otherSchema}.price";
+        // The suggested names, and the names with the schemas of the types that they are for.
+        $typeNames = [
+            "{$otherSchema}.amount" => "{$otherSchema}.amount",
+            $priceName => "{$otherSchema}.price",
+            'amount' => self::quotedSchema() . '.amount',
+        ];
+
+        try {
+            $suggestedNames = $this->connection->getTypeNames(self::schema());
+
+            self::assertSame($searchPath, $this->searchPath(), 'Only the query has the schema in the search path.');
+            self::assertFalse($this->connection->inTransaction());
+
+            foreach (array_keys($typeNames) as $position => $typeName) {
+                self::assertContains($typeName, $suggestedNames);
+                $this->connection->createFunction(
+                    signature: $this->signature("returns_type_{$position}"),
+                    returns: $typeName,
+                    implementation: new Implementation('sql', 'SELECT 1'),
+                    options: new Options(),
+                );
+            }
+
+            // Without a search path, PostgreSQL names the types with their schemas.
+            $this->connection->exec("SELECT pg_catalog.set_config('search_path', '', false)");
+
+            foreach (array_values($typeNames) as $position => $qualifiedName) {
+                self::assertSame($qualifiedName, $this->routine("returns_type_{$position}")->Returns);
+            }
+        } finally {
+            $this->connection->exec("DROP SCHEMA {$otherSchema} CASCADE");
         }
     }
 

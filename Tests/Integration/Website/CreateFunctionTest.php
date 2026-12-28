@@ -130,10 +130,14 @@ final class CreateFunctionTest extends TestCase
 
     public function testTheReturnedTypeSuggestsTheTypesOfTheDatabase(): void
     {
+        self::connection()->exec('CREATE TABLE ' . self::quotedSchema() . '.accounts (id integer)');
+
         $form = self::form();
+        $typeNames = self::values($form, './/datalist[@id="types"]/option');
 
         self::assertSame('types', PageBody::field($form, 'formReturns')->getAttribute('list'));
-        self::assertSame(self::connection()->getTypeNames(), self::values($form, './/datalist[@id="types"]/option'));
+        self::assertSame(self::connection()->getTypeNames(self::schema()), $typeNames);
+        self::assertContains('accounts', $typeNames, 'A type in the schema of the function needs no schema.');
     }
 
     public function testTheNameTakesAtMostTheLengthOfANameInPostgreSql(): void

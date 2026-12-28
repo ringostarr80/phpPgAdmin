@@ -932,9 +932,11 @@ final class PhpPgAdminConnection extends \PDO
      * The types that the arguments and the result of a function can have, as SQL writes them, for the suggestions of
      * a form. Without the arrays, as [] makes one of any type, and without the row types of the system catalogs.
      *
+     * @param string $schema The schema of the function. A type has its schema in the name unless creating a function in
+     *                       this schema finds it without.
      * @return list<string>
      */
-    public function getTypeNames(): array
+    public function getTypeNames(string $schema): array
     {
         $sql = "SELECT pg_catalog.format_type(t.oid, NULL) AS type_name
             FROM pg_catalog.pg_type t
@@ -943,14 +945,22 @@ final class PhpPgAdminConnection extends \PDO
                 AND n.nspname <> 'information_schema'
                 AND (n.nspname = 'pg_catalog' AND t.typrelid = 0 OR n.nspname !~ '^pg_')
             ORDER BY type_name";
-        $statement = $this->prepare($sql);
-        $statement->execute();
-
         $typeNames = [];
+        $this->beginTransaction();
 
-        // fetchColumn() gives false after the last row.
-        while (is_string($typeName = $statement->fetchColumn())) {
-            $typeNames[] = $typeName;
+        try {
+            // The same search path as in createRoutine(), so that each name leads to its type there.
+            $this->searchSchemaFirst($schema);
+            $statement = $this->prepare($sql);
+            $statement->execute();
+
+            // fetchColumn() gives false after the last row.
+            while (is_string($typeName = $statement->fetchColumn())) {
+                $typeNames[] = $typeName;
+            }
+        } finally {
+            // Brings back the search path. There is nothing to commit.
+            $this->rollBack();
         }
 
         return $typeNames;

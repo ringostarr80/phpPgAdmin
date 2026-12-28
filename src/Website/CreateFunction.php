@@ -57,7 +57,7 @@ class CreateFunction extends Website
         );
 
         // Posts to the URL of the page, which tells the kind of the routine and the schema.
-        $body->appendChild(self::buildForm($dom, self::buildRows($dom, $db), 'create', _('Create')));
+        $body->appendChild(self::buildForm($dom, self::buildRows($dom, $db, $schema), 'create', _('Create')));
 
         return $body;
     }
@@ -513,7 +513,7 @@ class CreateFunction extends Website
      *
      * @return list<\DOMElement>
      */
-    private static function buildRows(\DOMDocument $dom, ?PhpPgAdminConnection $db): array
+    private static function buildRows(\DOMDocument $dom, ?PhpPgAdminConnection $db, string $schema): array
     {
         $isProcedure = self::isProcedure();
         $fixedLanguage = self::fixedLanguage();
@@ -530,7 +530,7 @@ class CreateFunction extends Website
         ];
 
         if (!$isProcedure) {
-            $rows[] = self::buildReturnsRow($dom, $db?->getTypeNames() ?? []);
+            $rows[] = self::buildReturnsRow($dom, $db?->getTypeNames($schema) ?? []);
         }
 
         $rows[] = self::buildLanguageRow($dom, $fixedLanguage, $db);

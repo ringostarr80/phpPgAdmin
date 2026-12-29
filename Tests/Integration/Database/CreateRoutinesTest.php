@@ -174,6 +174,28 @@ final class CreateRoutinesTest extends TestCase
         self::assertSame($expected, $this->routine('placeholders')->Implementation->Source);
     }
 
+    #[TestWith(["'a'\n'b\\'", 'ab\\'])]
+    #[TestWith(["'a' -- it's\n -- one string\n 'b\\' || ':a?'", 'ab\\:a?'])]
+    #[TestWith(["E'a'\n'b\\'c\\\\' || ':a?'", "ab'c\\:a?"])]
+    #[TestWith(["E'\\x4'\n'1'", "\x041"])]
+    #[TestWith(["U&'\\0061'\n'\\0062\\\\'", 'ab\\'])]
+    #[TestWith(["U&'\\0061' UESCAPE '\\' || ':a?'", 'a:a?'])]
+    #[TestWith(["N'a\\' || ':a?'", 'a\\:a?'])]
+    public function testCreateFunctionKeepsTheStringsOfABodyInStandardSql(string $strings, string $expected): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('greeting'),
+            returns: 'text',
+            implementation: new Implementation('sql', "RETURN {$strings}"),
+            options: new Options(),
+        );
+
+        $statement = $this->connection->query('SELECT ' . self::quotedSchema() . '.greeting()');
+
+        self::assertNotFalse($statement);
+        self::assertSame($expected, $statement->fetchColumn());
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function testCreateFunctionRefusesOtherCommandsAfterABodyInStandardSql(bool $isPreparingEmulated): void

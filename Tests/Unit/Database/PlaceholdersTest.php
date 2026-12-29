@@ -55,6 +55,43 @@ final class PlaceholdersTest extends TestCase
     }
 
     /**
+     * PostgreSQL reads a string after a line break as a part of the one before it, so it has no letters of its own.
+     */
+    #[TestWith(["RETURN 'a'\n'b?'", "RETURN 'a'\n'b?'"])]
+    #[TestWith(["RETURN 'a'\n'b\\'", "RETURN  U&'a'\n'b\\\\'"])]
+    #[TestWith(["RETURN 'a\\'\r\n\t 'b'\n'c'", "RETURN  U&'a\\\\'\r\n\t 'b'\n'c'"])]
+    #[TestWith(["RETURN 'a' -- it's ?\n -- ?\r'b\\'", "RETURN  U&'a' \n \r'b\\\\'"])]
+    #[TestWith(["RETURN '--'\n'''--\\'", "RETURN  U&'--'\n'''--\\\\'"])]
+    #[TestWith(["RETURN E'\\''\n'b\\'?\\\\\\'\\n\\\\'", "RETURN E''''\n'b''?\\\\''\\n\\\\'"])]
+    #[TestWith(["RETURN e'a'-- it's ?\n'\\'?'", "RETURN e'a'\n'''?'"])]
+    #[TestWith(["RETURN U&'a' -- it's ?\n'\\?' UESCAPE '!'", "RETURN U&'a' \n'\\?' UESCAPE '!'"])]
+    #[TestWith(["RETURN E'a'\n|| '\\'", "RETURN E'a'\n||  U&'\\\\'"])]
+    #[TestWith(["RETURN 'a'\n|| E'\\'' || '\\'", "RETURN 'a'\n|| E'\\'' ||  U&'\\\\'"])]
+    public function testAStringThatGoesOnInAnotherLineStaysOneString(string $sql, string $expected): void
+    {
+        self::assertSame($expected, Placeholders::escape($sql));
+    }
+
+    /**
+     * After an N, PostgreSQL takes no Unicode escapes, but N'a' is short for NCHAR 'a'.
+     */
+    #[TestWith(["RETURN N'a\\'", "RETURN NCHAR  U&'a\\\\'"])]
+    #[TestWith(["RETURN n'a'\n'b\\'", "RETURN NCHAR  U&'a'\n'b\\\\'"])]
+    #[TestWith(['RETURN n - N - n', 'RETURN n - N - n'])]
+    public function testNationalStringsHaveTheirKeyword(string $sql, string $expected): void
+    {
+        self::assertSame($expected, Placeholders::escape($sql));
+    }
+
+    #[TestWith(["RETURN U&'a' UESCAPE '\\'", "RETURN U&'a' UESCAPE  E'\\\\'"])]
+    #[TestWith(["RETURN U&'a' uescape'\\' || '\\'", "RETURN U&'a' uescape E'\\\\' ||  U&'\\\\'"])]
+    #[TestWith(["RETURN U&'a' UESCAPE '!' || '\\'", "RETURN U&'a' UESCAPE '!' ||  U&'\\\\'"])]
+    public function testTheEscapeCharacterHasNoUnicodeEscapes(string $sql, string $expected): void
+    {
+        self::assertSame($expected, Placeholders::escape($sql));
+    }
+
+    /**
      * Before PHP 8.4, PDO does not know dollar quotes.
      */
     #[TestWith(['RETURN $$it\'s :a?$$', "RETURN  'it''s :a?'"])]

@@ -336,6 +336,50 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame($catalogRow, $this->catalogRow($routine));
     }
 
+    /**
+     * DROP EXTENSION drops the routines that depend on the extension. In a database of its own, as the tests of the
+     * other threads would find the extension in the one that all of them use.
+     *
+     * @param 'FUNCTION'|'PROCEDURE' $kind
+     */
+    #[TestWith(['FUNCTION', 'RETURNS integer'])]
+    #[TestWith(['PROCEDURE', ''])]
+    public function testAlterRoutineReplacesTheCodeAndKeepsTheExtensionsThatTheRoutineDependsOn(
+        string $kind,
+        string $returns,
+    ): void {
+        $databaseName = TestEnvironment::perThread('ppa_test_alter_routines_extensions');
+        $database = self::quote($databaseName);
+        $administrator = $this->connection;
+        // Removes what an aborted run left behind.
+        $administrator->exec("DROP DATABASE IF EXISTS {$database}");
+        $administrator->exec("CREATE DATABASE {$database} TEMPLATE template0");
+
+        try {
+            $this->connection = RunningServer::connection($databaseName);
+            $schema = self::quotedSchema();
+            $this->connection->exec("CREATE SCHEMA {$schema}; CREATE EXTENSION \"uuid-ossp\" SCHEMA public");
+            $routine = $this->create(
+                "CREATE {$kind} %s.one(a integer) {$returns} LANGUAGE sql AS 'SELECT 1';
+                CREATE {$kind} %1\$s.one(a text) {$returns} LANGUAGE sql AS 'SELECT 1';
+                ALTER {$kind} %1\$s.one(integer) DEPENDS ON EXTENSION plpgsql;
+                ALTER {$kind} %1\$s.one(text) DEPENDS ON EXTENSION plpgsql;
+                ALTER {$kind} %1\$s.one(text) DEPENDS ON EXTENSION \"uuid-ossp\"",
+            );
+            $extensions = $this->extensionsOfRoutines();
+            self::assertCount(3, $extensions);
+
+            $this->alter($routine, implementation: new Implementation('sql', 'SELECT 2'));
+
+            self::assertSame('SELECT 2', $this->reread($routine)->Implementation->Source);
+            self::assertSame($extensions, $this->extensionsOfRoutines());
+        } finally {
+            // Closes the connection to the database, which PostgreSQL would refuse to drop.
+            $this->connection = $administrator;
+            $administrator->exec("DROP DATABASE IF EXISTS {$database}");
+        }
+    }
+
     #[TestWith(["AS 'SELECT 1'", 'SELECT 2'])]
     #[TestWith(['BEGIN ATOMIC SELECT 1; END', 'BEGIN ATOMIC SELECT 2; END'])]
     public function testAlterRoutineReplacesTheCodeAndKeepsAllDigitsOfTheCostAndTheRows(
@@ -843,6 +887,25 @@ final class AlterRoutinesTest extends TestCase
         self::assertIsInt($oid);
 
         return $this->connection->getRoutine($oid) ?? self::fail('The routine was not created.');
+    }
+
+    /**
+     * The routines that depend on an extension (DEPENDS ON EXTENSION), each with the name of the extension.
+     *
+     * @return array<mixed>
+     */
+    private function extensionsOfRoutines(): array
+    {
+        $statement = $this->connection->query(
+            "SELECT d.objid::regprocedure::text || ' ' || e.extname
+            FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_extension e ON e.oid = d.refobjid
+            WHERE d.classid = 'pg_catalog.pg_proc'::regclass AND d.refclassid = 'pg_catalog.pg_extension'::regclass
+                AND d.deptype = 'x'
+            ORDER BY 1",
+        );
+        self::assertNotFalse($statement);
+
+        return $statement->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     private function reread(Routine $routine): Routine

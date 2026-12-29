@@ -1250,6 +1250,7 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         $estimates = $this->selectEstimates($routine);
+        $extensionNames = $this->selectNamesOfExtensions($routine);
         $attributes = $routine->Attributes;
 
         // The definition would have Infinity for them, which is no number in SQL.
@@ -1270,6 +1271,12 @@ final class PhpPgAdminConnection extends \PDO
 
         if ($estimates !== '') {
             $this->exec('ALTER ' . self::identifyWithKind($routine) . " {$estimates}");
+        }
+
+        // CREATE OR REPLACE removes them, and the definition that PostgreSQL writes does not have them.
+        foreach ($extensionNames as $extensionName) {
+            $escapedName = self::escapeIdentifier($extensionName);
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " DEPENDS ON EXTENSION \"{$escapedName}\"");
         }
     }
 
@@ -1598,6 +1605,36 @@ final class PhpPgAdminConnection extends \PDO
         return is_string($body)
             ? new Implementation($routine->Implementation->Language, $body)
             : $routine->Implementation;
+    }
+
+    /**
+     * The extensions that the routine depends on (DEPENDS ON EXTENSION), so that dropping one of them drops it too.
+     *
+     * @return list<string>
+     */
+    private function selectNamesOfExtensions(Routine $routine): array
+    {
+        // Without its schema, an operator could be one that another user created for exactly these types.
+        $statement = $this->prepare(
+            "SELECT e.extname
+            FROM pg_catalog.pg_depend d
+                JOIN pg_catalog.pg_extension e ON e.oid OPERATOR(pg_catalog.=) d.refobjid
+            WHERE d.classid OPERATOR(pg_catalog.=) 'pg_catalog.pg_proc'::pg_catalog.regclass
+                AND d.objid OPERATOR(pg_catalog.=) :oid
+                AND d.refclassid OPERATOR(pg_catalog.=) 'pg_catalog.pg_extension'::pg_catalog.regclass
+                AND d.deptype OPERATOR(pg_catalog.=) 'x'
+            ORDER BY e.extname",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        $extensionNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($extensionName = $statement->fetchColumn())) {
+            $extensionNames[] = $extensionName;
+        }
+
+        return $extensionNames;
     }
 
     /**

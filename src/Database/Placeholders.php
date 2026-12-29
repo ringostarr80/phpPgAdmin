@@ -52,7 +52,7 @@ final class Placeholders
         . '|(?<identifier>' . self::IDENTIFIER . ')'
         . '|(?<delimiter>\$(?:[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*+)?\$)(?<text>.*?)\k<delimiter>'
         . '|(?<national>[nN](?=\'))'
-        . '|(?<uescape>(?i:uescape)\s*+)\'\\\\\''
+        . '|(?<uescape>(?i:uescape)\s*+)(?:(?&comment)\s*+)*+\'\\\\\''
         . '|[a-zA-Z_\x80-\xff][a-zA-Z0-9_$\x80-\xff]*+'
         . '|::++'
         . '|:(?=[a-zA-Z0-9_])'

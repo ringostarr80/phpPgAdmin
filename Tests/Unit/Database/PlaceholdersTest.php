@@ -121,6 +121,8 @@ final class PlaceholdersTest extends TestCase
     #[TestWith(["RETURN U&'a' UESCAPE '\\'", "RETURN U&'a' UESCAPE  E'\\\\'"])]
     #[TestWith(["RETURN U&'a' uescape'\\' || '\\'", "RETURN U&'a' uescape E'\\\\' ||  U&'\\\\'"])]
     #[TestWith(["RETURN U&'a' UESCAPE '!' || '\\'", "RETURN U&'a' UESCAPE '!' ||  U&'\\\\'"])]
+    #[TestWith(["RETURN U&'a' UESCAPE/* it's ? */'\\'", "RETURN U&'a' UESCAPE E'\\\\'"])]
+    #[TestWith(["RETURN U&'a' UESCAPE -- it's\n /* ? */ '\\' || '\\'", "RETURN U&'a' UESCAPE  E'\\\\' ||  U&'\\\\'"])]
     public function testTheEscapeCharacterHasNoUnicodeEscapes(string $sql, string $expected): void
     {
         self::assertSame($expected, Placeholders::escape($sql));

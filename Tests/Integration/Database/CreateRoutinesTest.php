@@ -180,6 +180,7 @@ final class CreateRoutinesTest extends TestCase
     #[TestWith(["E'\\x4'\n'1'", "\x041"])]
     #[TestWith(["U&'\\0061'\n'\\0062\\\\'", 'ab\\'])]
     #[TestWith(["U&'\\0061' UESCAPE '\\' || ':a?'", 'a:a?'])]
+    #[TestWith(["U&'\\0061' UESCAPE /* it's the default */ '\\' || ':a?'", 'a:a?'])]
     #[TestWith(["U&'!0061\\' UESCAPE '!' || ':a??'", 'a\\:a??'])]
     #[TestWith(["(SELECT U&\"a\\\" UESCAPE '!' || ':a??' FROM (SELECT 'b') AS t (\"a\\\"))", 'b:a??'])]
     #[TestWith(["N'a\\' || ':a?'", 'a\\:a?'])]

@@ -223,6 +223,36 @@ final class AlterFunctionTest extends TestCase
         self::assertSame(['pg_catalog'], PageBody::selectedValues($form, 'formSchema'));
     }
 
+    /**
+     * A select without the owner would select the first role, which the next post would give the function to.
+     */
+    public function testAnAlterKeepsAnOwnerWhoNoLongerExists(): void
+    {
+        $function = $this->create(self::ADD_NUMBERS);
+        $this->connection->exec(sprintf(
+            'CREATE ROLE %2$s; ALTER FUNCTION %1$s.add_numbers(integer, integer) OWNER TO %2$s',
+            self::quote(self::schema()),
+            self::quote(self::owner()),
+        ));
+        // PostgreSQL refuses to drop a role that owns something.
+        $this->connection->prepare('DELETE FROM pg_catalog.pg_authid WHERE rolname = :owner')
+            ->execute(['owner' => self::owner()]);
+        $routine = $this->reread($function);
+
+        $form = self::form();
+
+        self::assertMatchesRegularExpression('/^unknown \(OID=\d+\)$/', $routine->Owner);
+        self::assertSame([$routine->Owner], PageBody::selectedValues($form, 'formOwner'));
+        self::assertContains('pg_monitor', self::values($form, './/select[@id="formOwner"]/option'));
+
+        $_POST = self::posted(['formComment' => 'Altered', 'formOwner' => $routine->Owner]);
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+        $altered = $this->reread($routine);
+
+        self::assertSame(['Altered', $routine->Owner], [$altered->Comment, $altered->Owner]);
+    }
+
     public function testTheButtonsAlterOrCancel(): void
     {
         $this->create(self::ADD_NUMBERS);
@@ -785,6 +815,26 @@ final class AlterFunctionTest extends TestCase
         self::assertSame($schema, $this->reread($routine)->Signature->Schema);
         self::assertSame([$schema], PageBody::selectedValues($form, 'formSchema'));
         self::assertSame([$owner], PageBody::selectedValues($form, 'formOwner'));
+    }
+
+    /**
+     * Another user can drop a role or a schema while the form offers it.
+     */
+    #[TestWith(['formOwner'])]
+    #[TestWith(['formSchema'])]
+    public function testAfterAFailedAlterTheFormStillSelectsAChoiceThatIsGone(string $field): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $_POST = self::posted([$field => 'gone']);
+
+        $form = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
+
+        self::assertSame(['gone'], PageBody::selectedValues($form, $field));
+        // The one of the function stays among the choices.
+        self::assertContains(
+            $field === 'formOwner' ? $routine->Owner : $routine->Signature->Schema,
+            self::values($form, ".//select[@id=\"{$field}\"]/option"),
+        );
     }
 
     public function testWithoutALoginThePageSaysThereIsNoRoutineAndAltersNothing(): void

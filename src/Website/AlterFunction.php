@@ -256,7 +256,7 @@ final class AlterFunction extends CreateFunction
             $dom,
             'formOwner',
             _('Owner'),
-            $db->getRoleNames(),
+            self::withValue($db->getRoleNames(), $routine->Owner),
             self::enteredInAttribute('formOwner', $routine->Owner),
         );
 
@@ -264,7 +264,7 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * @param array<string> $values Like the values of WebsiteComponents::buildTableRowForSelectionFormular().
+     * @param list<string> $values Without the selected value when what was entered no longer exists.
      */
     private static function buildSelectionRow(
         \DOMDocument $dom,
@@ -280,7 +280,7 @@ final class AlterFunction extends CreateFunction
                 'is-multiple' => false,
                 'required' => true,
                 'selected-values' => [$selectedValue],
-                'values' => $values,
+                'values' => self::withValue($values, $selectedValue),
             ],
         ]);
     }
@@ -431,8 +431,9 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * The values with the one of the routine, which the form must offer, as a select without it selects the first
-     * value. The schemas leave out those of the system, unless show_system is set.
+     * The values with the given one, which the form must offer, as a select without it selects the first value, and the
+     * next post would take that. The schemas leave out those of the system, unless show_system is set, and the roles an
+     * owner who no longer exists.
      *
      * @param list<string> $values
      * @return list<string>

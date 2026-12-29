@@ -1431,8 +1431,11 @@ final class PhpPgAdminConnection extends \PDO
      */
     private function hasBodiesInStandardSql(): bool
     {
-        // The name of the function, or NULL if there is none.
-        $statement = $this->prepare("SELECT pg_catalog.to_regprocedure('pg_catalog.pg_get_function_sqlbody(oid)')");
+        // The name of the function, or NULL if there is none. Without its schema, the type could be another one that
+        // the search path finds first.
+        $statement = $this->prepare(
+            "SELECT pg_catalog.to_regprocedure('pg_catalog.pg_get_function_sqlbody(pg_catalog.oid)')",
+        );
         $statement->execute();
 
         return is_string($statement->fetchColumn());

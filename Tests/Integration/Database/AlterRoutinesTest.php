@@ -680,6 +680,22 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame(['SELECT 1', ''], [$unaltered->Implementation->Source, $unaltered->Comment]);
     }
 
+    public function testAlterRoutineReplacesABodyInStandardSqlWhenTheSearchPathHasAnotherTypeOidFirst(): void
+    {
+        // PostgreSQL searches pg_catalog first, unless the search path has it at another place.
+        $otherSchema = self::quote(self::otherSchema());
+        $this->connection->exec("SET search_path = {$otherSchema}, pg_catalog");
+        $routine = $this->create(
+            "CREATE DOMAIN {$otherSchema}.oid AS integer;
+            CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql RETURN 1",
+        );
+        self::assertSame('RETURN 1', $routine->Implementation->Source);
+
+        $this->alter($routine, implementation: new Implementation('sql', 'RETURN 2'));
+
+        self::assertSame('RETURN 2', $this->reread($routine)->Implementation->Source);
+    }
+
     public function testGetRoutineGivesTextThatOnlyLooksLikeABodyInStandardSqlAsItIs(): void
     {
         // PostgreSQL refuses this text as code, unless it is told not to look.

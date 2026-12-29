@@ -261,7 +261,7 @@ final class AlterFunctionTest extends TestCase
 
         self::assertSame(
             '<p><input type="submit" name="alter" value="Alter">&nbsp;'
-                . '<input type="submit" name="cancel" value="Cancel"></p>',
+                . '<input type="submit" name="cancel" value="Cancel" formnovalidate="formnovalidate"></p>',
             $buttons->ownerDocument?->saveHTML($buttons),
         );
     }

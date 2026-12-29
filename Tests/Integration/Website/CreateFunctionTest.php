@@ -163,7 +163,7 @@ final class CreateFunctionTest extends TestCase
 
         self::assertSame(
             '<p><input type="submit" name="create" value="Create">&nbsp;'
-                . '<input type="submit" name="cancel" value="Cancel"></p>',
+                . '<input type="submit" name="cancel" value="Cancel" formnovalidate="formnovalidate"></p>',
             $buttons->ownerDocument?->saveHTML($buttons),
         );
     }

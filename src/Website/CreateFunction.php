@@ -435,6 +435,12 @@ class CreateFunction extends Website
             $input->setAttribute('type', 'submit');
             $input->setAttribute('name', $name);
             $input->setAttribute('value', $value);
+
+            // Otherwise, the browser would refuse to cancel while a field has an invalid number.
+            if ($name === 'cancel') {
+                $input->setAttribute('formnovalidate', 'formnovalidate');
+            }
+
             $p->appendChild($input);
         }
 

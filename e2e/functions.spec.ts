@@ -782,3 +782,15 @@ for (const link of ['Create SQL/PL function', 'Create procedure', 'Alter']) {
     await expect(detail.locator('p.message')).toHaveCount(0);
   });
 }
+
+for (const link of ['Create SQL/PL function', 'Alter']) {
+  test(`Functions > Cancel leads back to the list with a cost that is no valid number (${link})`, async ({ page }) => {
+    const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+    await detail.getByRole('link', { name: link, exact: true }).click();
+    await detail.locator('input[name="formCost"]').fill('-1');
+    await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
+  });
+}

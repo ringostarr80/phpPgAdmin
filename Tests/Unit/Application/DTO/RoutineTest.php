@@ -80,6 +80,17 @@ final class RoutineTest extends TestCase
         self::assertSame(20.0, $routine->Attributes->ResultRows);
     }
 
+    public function testCreateFromDbArrayTakesInfinityAsAString(): void
+    {
+        // PostgreSQL has it for numbers beyond the range of real, and PDO gives it like this before PHP 8.4.
+        $routine = DTORoutine::createFromDbArray(
+            array_merge(self::ROW, ['procost' => 'Infinity', 'prorows' => 'Infinity']),
+        );
+
+        self::assertSame(INF, $routine->Attributes->ExecutionCost);
+        self::assertSame(INF, $routine->Attributes->ResultRows);
+    }
+
     /**
      * @param array<string, mixed> $data
      */

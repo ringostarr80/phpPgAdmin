@@ -54,7 +54,7 @@ abstract readonly class Routine
     }
 
     /**
-     * PDO gives the floating-point numbers of PostgreSQL as strings before PHP 8.4.
+     * PDO gives the floating-point numbers of PostgreSQL as strings before PHP 8.4, also Infinity.
      *
      * @param array<mixed> $data
      */
@@ -62,9 +62,11 @@ abstract readonly class Routine
     {
         $value = self::value($data, $field);
 
-        return is_numeric($value)
-            ? (float)$value
-            : throw new \InvalidArgumentException("Type of field '{$field}' is not numeric.");
+        return match (true) {
+            $value === 'Infinity' => INF,
+            is_numeric($value) => (float)$value,
+            default => throw new \InvalidArgumentException("Type of field '{$field}' is not numeric."),
+        };
     }
 
     /**

@@ -622,6 +622,34 @@ final class AlterFunctionTest extends TestCase
         self::assertSame($routine->Signature->Name, $this->reread($routine)->Signature->Name);
     }
 
+    public function testAnAlterWithACostBeyondTheRangeOfPostgreSqlShowsAnErrorAndAltersNothing(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $_POST = ['alter' => 'Alter', 'formComment' => 'Adds', 'formCost' => '1e39'];
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+        self::assertSame(
+            ['Function update failed. - COST must be at most 3.4028235E+38.'],
+            PageBody::messages(PageBody::afterPost(AlterFunction::class)),
+        );
+        self::assertEquals($routine, $this->reread($routine));
+    }
+
+    /**
+     * Browsers show no value in a number field for Infinity, and post it empty.
+     */
+    public function testAnAlterOfTheCodeKeepsAnInfiniteCost(): void
+    {
+        $routine = $this->create(str_replace('COST 50', 'COST 1e39', self::ADD_NUMBERS));
+        $_POST = ['alter' => 'Alter', 'formCost' => '', 'formDefinition' => 'SELECT b + a'];
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+        $altered = $this->reread($routine);
+
+        self::assertSame('SELECT b + a', $altered->Implementation->Source);
+        self::assertSame(INF, $altered->Attributes->ExecutionCost);
+    }
+
     public function testAfterAFailedAlterTheFormShowsTheEnteredValues(): void
     {
         $this->create(self::COUNT_TO);

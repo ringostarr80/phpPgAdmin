@@ -73,6 +73,44 @@ final class CreateRoutinesTest extends TestCase
         self::assertSame('', $routine->Comment);
     }
 
+    public function testCreateFunctionTakesTheLargestCostAndRowsThatPostgreSqlCanStore(): void
+    {
+        $this->connection->createFunction(
+            signature: $this->signature('one'),
+            returns: 'SETOF integer',
+            implementation: new Implementation('sql', 'SELECT 1'),
+            options: new Options(executionCost: 3.402_823_5e38, resultRows: 3.402_823_5e38),
+        );
+
+        $attributes = $this->routine('one')->Attributes;
+
+        self::assertSame([3.402_823_5e38, 3.402_823_5e38], [$attributes->ExecutionCost, $attributes->ResultRows]);
+    }
+
+    #[TestWith([1e39, null, 'COST must be at most 3.4028235E+38.'])]
+    #[TestWith([null, 1e39, 'ROWS must be at most 3.4028235E+38.'])]
+    public function testCreateFunctionRejectsACostOrRowsThatPostgreSqlWouldStoreAsInfinity(
+        ?float $cost,
+        ?float $rows,
+        string $expectedMessage,
+    ): void {
+        $message = '';
+
+        try {
+            $this->connection->createFunction(
+                signature: $this->signature('one'),
+                returns: 'SETOF integer',
+                implementation: new Implementation('sql', 'SELECT 1'),
+                options: new Options(executionCost: $cost, resultRows: $rows),
+            );
+        } catch (\UnexpectedValueException $e) {
+            $message = $e->getMessage();
+        }
+
+        self::assertSame($expectedMessage, $message);
+        self::assertSame([], $this->connection->getRoutines(self::schema()));
+    }
+
     #[TestWith(['a integer', 'TABLE(x integer)', 'TABLE(x integer)'])]
     #[TestWith(['a integer, OUT b integer', '', 'integer'])]
     public function testCreateFunctionReturnsTheGivenTypeOrThatOfTheOutputArguments(

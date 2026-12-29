@@ -456,6 +456,19 @@ final class CreateFunctionTest extends TestCase
         self::assertSame([], self::signatures());
     }
 
+    public function testACreateWithACostBeyondTheRangeOfPostgreSqlShowsAnErrorAndCreatesNothing(): void
+    {
+        self::postAFunction();
+        $_POST['formCost'] = '1e39';
+
+        self::assertNull(PageRedirect::afterPost(CreateFunction::class));
+        self::assertSame(
+            ['Function creation failed. - COST must be at most 3.4028235E+38.'],
+            PageBody::messages(PageBody::afterPost(CreateFunction::class)),
+        );
+        self::assertSame([], self::signatures());
+    }
+
     public function testACreateThatWouldLoseTheCommentShowsAnErrorAndCreatesNothing(): void
     {
         $database = EventTriggerDatabase::create(EventTriggerDatabase::RENAME_THE_FUNCTION);

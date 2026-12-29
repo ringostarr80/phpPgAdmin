@@ -249,6 +249,62 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame(7_654_321.0, $altered->Attributes->ResultRows);
     }
 
+    #[TestWith(["integer LANGUAGE sql COST 1e39 AS 'SELECT 1'", 'SELECT 2'])]
+    #[TestWith(["SETOF integer LANGUAGE sql COST 1e39 ROWS 20 AS 'SELECT 1'", 'SELECT 2'])]
+    #[TestWith(["SETOF integer LANGUAGE sql COST 5 ROWS 1e39 AS 'SELECT 1'", 'SELECT 2'])]
+    #[TestWith([
+        'SETOF integer LANGUAGE sql COST 1e39 ROWS 1e39 BEGIN ATOMIC SELECT 1; END',
+        'BEGIN ATOMIC SELECT 2; END',
+    ])]
+    public function testAlterRoutineReplacesTheCodeOfAFunctionWithAnInfiniteCostOrInfiniteRows(
+        string $definition,
+        string $source,
+    ): void {
+        // PostgreSQL stores 1e39 as Infinity, but does not take the COST Infinity of its own definition.
+        $routine = $this->create("CREATE FUNCTION %s.numbers() RETURNS {$definition}");
+        $catalogRow = $this->catalogRow($routine);
+        self::assertContains(INF, [$routine->Attributes->ExecutionCost, $routine->Attributes->ResultRows]);
+
+        $this->alter($routine, implementation: new Implementation('sql', $source));
+
+        self::assertStringContainsString('SELECT 2', $this->reread($routine)->Implementation->Source);
+        self::assertSame($catalogRow, $this->catalogRow($routine));
+    }
+
+    #[TestWith([1e39, 20.0, 'COST must be at most 3.4028235E+38.'])]
+    #[TestWith([5.0, 1e39, 'ROWS must be at most 3.4028235E+38.'])]
+    public function testAlterRoutineRejectsACostOrRowsThatPostgreSqlWouldStoreAsInfinity(
+        float $cost,
+        float $rows,
+        string $expectedMessage,
+    ): void {
+        $routine = $this->create(
+            "CREATE FUNCTION %s.numbers() RETURNS SETOF integer LANGUAGE sql COST 5 ROWS 20 AS 'SELECT 1'",
+        );
+        $attributes = $routine->Attributes;
+        $message = '';
+
+        try {
+            $this->alter(
+                $routine,
+                implementation: new Implementation('sql', 'SELECT 2'),
+                attributes: new Attributes(
+                    $attributes->Volatility,
+                    $attributes->IsStrict,
+                    $attributes->IsSecurityDefiner,
+                    $cost,
+                    $rows,
+                ),
+            );
+        } catch (\UnexpectedValueException $e) {
+            $message = $e->getMessage();
+        }
+
+        self::assertSame($expectedMessage, $message);
+        self::assertFalse($this->connection->inTransaction());
+        self::assertEquals($routine, $this->reread($routine));
+    }
+
     #[TestWith([
         "CREATE FUNCTION %s.tagged() RETURNS text LANGUAGE sql AS \$q\$SELECT '\$function' || '\$functionx'\$q\$",
     ])]

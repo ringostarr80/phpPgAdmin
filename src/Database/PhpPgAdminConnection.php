@@ -63,6 +63,11 @@ final class PhpPgAdminConnection extends \PDO
     public const MAX_NAME_LENGTH = 63;
 
     /**
+     * The largest number of the type real, in which PostgreSQL stores the cost and the rows of a function.
+     */
+    private const MAX_REAL = 3.402_823_5e38;
+
+    /**
      * The start of a body in standard SQL: RETURN or BEGIN ATOMIC, with the whitespace and the comments before and
      * between the keywords. As in PostgreSQL, a comment can have others in it. The possessive quantifiers keep each
      * comment whole, so that a keyword in it does not count.
@@ -152,7 +157,8 @@ final class PhpPgAdminConnection extends \PDO
      * @param Implementation $implementation The new code, in the language of the routine, which cannot change.
      * @param Attributes $attributes Of a procedure, only the security can change, as it has none of the others.
      * @throws \InvalidArgumentException For code in another language.
-     * @throws \UnexpectedValueException For new code, when the code of the routine changed since it was read.
+     * @throws \UnexpectedValueException For new code, when the code of the routine changed since it was read, and for a
+     *  new cost or new rows that PostgreSQL cannot store.
      */
     public function alterRoutine(
         Routine $routine,
@@ -269,6 +275,8 @@ final class PhpPgAdminConnection extends \PDO
      *                             DEFAULT 2".
      * @param string $returns The returned type as SQL, like "SETOF integer" or "TABLE(x integer)". Empty leaves it to
      *                        the output arguments.
+     * @throws \UnexpectedValueException For a cost or rows that PostgreSQL cannot store, and when it is not clear which
+     *  function is the new one, to set its comment.
      */
     public function createFunction(
         Signature $signature,
@@ -298,11 +306,11 @@ final class PhpPgAdminConnection extends \PDO
             : ' SECURITY INVOKER';
 
         if (!is_null($options->ExecutionCost)) {
-            $statement .= " COST {$options->ExecutionCost}";
+            $statement .= ' ' . self::buildEstimate('COST', $options->ExecutionCost);
         }
 
         if (!is_null($options->ResultRows)) {
-            $statement .= " ROWS {$options->ResultRows}";
+            $statement .= ' ' . self::buildEstimate('ROWS', $options->ResultRows);
         }
 
         $statement .= ' ' . $this->buildBody($implementation);
@@ -313,9 +321,10 @@ final class PhpPgAdminConnection extends \PDO
     /**
      * Creates the procedure with its comment, both or neither.
      *
-     * @param Signature $signature The schema, the name and the arguments, which are SQL like "a integer, b integer
-     *                             DEFAULT 2".
+     * @param Signature $signature The schema, the name and the arguments, which are SQL like
+     *                             "a integer, b integer DEFAULT 2".
      * @param bool $isSecurityDefiner Whether it runs with the privileges of its owner instead of those of its caller.
+     * @throws \UnexpectedValueException When it is not clear which procedure is the new one, to set its comment.
      */
     public function createProcedure(
         Signature $signature,
@@ -1176,11 +1185,11 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         if ($attributes->ExecutionCost !== $current->ExecutionCost) {
-            $changes[] = "COST {$attributes->ExecutionCost}";
+            $changes[] = self::buildEstimate('COST', $attributes->ExecutionCost);
         }
 
         if ($attributes->ResultRows !== $current->ResultRows) {
-            $changes[] = "ROWS {$attributes->ResultRows}";
+            $changes[] = self::buildEstimate('ROWS', $attributes->ResultRows);
         }
 
         if ($changes === []) {
@@ -1208,6 +1217,15 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         $estimates = $this->selectEstimates($routine);
+        $attributes = $routine->Attributes;
+
+        // The definition would have Infinity for them, which is no number in SQL.
+        if (is_infinite($attributes->ExecutionCost) || is_infinite($attributes->ResultRows)) {
+            $finiteEstimates = $attributes->ResultRows > 0
+                ? 'COST 1 ROWS 1'
+                : 'COST 1';
+            $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$finiteEstimates}");
+        }
 
         // PostgreSQL wrote a body in standard SQL for the search path of the moment, like the definition. With another
         // one, its names could mean other tables and functions.
@@ -1452,7 +1470,7 @@ final class PhpPgAdminConnection extends \PDO
 
     /**
      * The clauses that set the cost and the rows of the function to what they are. The definition that PostgreSQL
-     * writes has only six digits of them.
+     * writes has only six digits of them. For Infinity, they have a number that PostgreSQL stores as Infinity.
      *
      * @return string Empty for a procedure, which has neither.
      */
@@ -1460,8 +1478,8 @@ final class PhpPgAdminConnection extends \PDO
     {
         // As double precision, they have all their digits even where the server shows fewer digits of a real.
         $statement = $this->prepare(
-            "SELECT 'COST ' || procost::float8
-                || CASE WHEN prorows > 0 THEN ' ROWS ' || prorows::float8 ELSE '' END
+            "SELECT 'COST ' || LEAST(procost::float8, 1e39)
+                || CASE WHEN prorows > 0 THEN ' ROWS ' || LEAST(prorows::float8, 1e39) ELSE '' END
             FROM pg_catalog.pg_proc
             WHERE oid = :oid AND prokind <> 'p'",
         );
@@ -1611,6 +1629,22 @@ final class PhpPgAdminConnection extends \PDO
         foreach ($adminMembersToRemove as $removeMember) {
             $this->revokeRole($roleName, $removeMember, onlyAdminOption: true, type: RevokeType::Cascade);
         }
+    }
+
+    /**
+     * PostgreSQL takes a larger number too, but stores it as Infinity, and then writes a definition of the function
+     * that it does not take itself.
+     *
+     * @param 'COST'|'ROWS' $keyword
+     * @throws \UnexpectedValueException For a number that is too large.
+     */
+    private static function buildEstimate(string $keyword, float $estimate): string
+    {
+        if ($estimate > self::MAX_REAL) {
+            throw new \UnexpectedValueException("{$keyword} must be at most " . self::MAX_REAL . '.');
+        }
+
+        return "{$keyword} {$estimate}";
     }
 
     /**

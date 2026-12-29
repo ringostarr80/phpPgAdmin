@@ -1172,17 +1172,32 @@ msgstr "Argumente"
 msgid "Programming language"
 msgstr "Programmeertaal"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Jy moet die funksie 'n naam gee."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Jy moet die funksie definieer."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funksie is geskep."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Die funksie kon nie geskep word nie."
+
+msgid "Create procedure"
+msgstr "Skep prosedure"
+
+msgid "You must give a name for your procedure."
+msgstr "Jy moet die prosedure 'n naam gee."
+
+msgid "You must give a definition for your procedure."
+msgstr "Jy moet die prosedure definieer."
+
+msgid "Procedure created."
+msgstr "Prosedure is geskep."
+
+msgid "Procedure creation failed."
+msgstr "Die prosedure kon nie geskep word nie."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Is jy seker dat jy die funksie \"%s\" wil verwyder?"
@@ -1193,11 +1208,26 @@ msgstr "Funksie is verwyder."
 msgid "Function drop failed."
 msgstr "Verwydering van die funksie het misluk."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funksie is opgedateer."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Opdatering van die funksie het misluk."
+
+msgid "Procedure updated."
+msgstr "Prosedure is opgedateer."
+
+msgid "Procedure update failed."
+msgstr "Opdatering van die prosedure het misluk."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Dit is verander nadat hierdie vorm oopgemaak is. Maak die vorm weer oop om die huidige waardes te sien."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Die velde van die vorm het nie aangekom nie. Die vorm is dalk groter as wat PHP aanvaar (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Slegs supergebruikers kan hierdie kode verander, want LEAKPROOF en sommige SET-parameters is vir hulle gereserveer."
 
 msgid "Object File"
 msgstr "Objeklêer"

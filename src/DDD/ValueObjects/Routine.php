@@ -33,6 +33,19 @@ final readonly class Routine
     ) {
     }
 
+    public function withImplementation(Implementation $implementation): self
+    {
+        return new self(
+            $this->oid,
+            $this->signature,
+            $this->returns,
+            $this->owner,
+            $implementation,
+            $this->attributes,
+            $this->comment,
+        );
+    }
+
     public function __get(string $name): mixed
     {
         return match ($name) {

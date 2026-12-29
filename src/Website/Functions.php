@@ -120,6 +120,11 @@ final class Functions extends Website
                 'url' => 'functions.php',
                 'url-params' => [...$createUrlParams, 'language' => 'C'],
             ],
+            [
+                'label' => _('Create procedure'),
+                'url' => 'functions.php',
+                'url-params' => [...$createUrlParams, 'kind' => 'procedure'],
+            ],
         ]));
 
         return $body;

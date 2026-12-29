@@ -403,10 +403,6 @@ class Postgres80 extends Postgres81
     {
         return false;
     }
-    function hasFunctionAlterSchema()
-    {
-        return false;
-    }
     function hasPreparedXacts()
     {
         return false;

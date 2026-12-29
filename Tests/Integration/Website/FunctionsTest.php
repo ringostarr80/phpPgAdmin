@@ -87,7 +87,7 @@ final class FunctionsTest extends TestCase
         self::assertSame([], PageBody::messages(PageBody::of(Functions::class)));
     }
 
-    public function testTheLinksBelowTheListCreateFunctions(): void
+    public function testTheLinksBelowTheListCreateFunctionsAndProcedures(): void
     {
         $body = PageBody::of(Functions::class);
 
@@ -106,6 +106,10 @@ final class FunctionsTest extends TestCase
                     'functions.php?' . http_build_query([...$createParams, 'language' => 'internal']),
                 ],
                 ['Create C function', 'functions.php?' . http_build_query([...$createParams, 'language' => 'C'])],
+                [
+                    'Create procedure',
+                    'functions.php?' . http_build_query([...$createParams, 'kind' => 'procedure']),
+                ],
             ],
             array_map(
                 static fn (\DOMElement $a): array => [$a->textContent, $a->getAttribute('href')],

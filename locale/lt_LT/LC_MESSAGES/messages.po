@@ -1555,17 +1555,32 @@ msgstr "Grąžina"
 msgid "Programming language"
 msgstr "Programavimo kalba"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Turite suteikti funkcijai pavadinimą."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Turite pateikti funkcijos apibrėžtį."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkcija sukurta."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Nepavyko sukurti funkcijos."
+
+msgid "Create procedure"
+msgstr "Kurti procedūrą"
+
+msgid "You must give a name for your procedure."
+msgstr "Turite suteikti procedūrai pavadinimą."
+
+msgid "You must give a definition for your procedure."
+msgstr "Turite pateikti procedūros apibrėžtį."
+
+msgid "Procedure created."
+msgstr "Procedūra sukurta."
+
+msgid "Procedure creation failed."
+msgstr "Nepavyko sukurti procedūros."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Ar tikrai norite šalinti funkciją \"%s\"?"
@@ -1576,11 +1591,26 @@ msgstr "Funkcija pašalinta."
 msgid "Function drop failed."
 msgstr "Nepavyko pašalinti funkcijos."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funkcija atnaujinta."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Nepavyko atnaujinti funkcijos."
+
+msgid "Procedure updated."
+msgstr "Procedūra atnaujinta."
+
+msgid "Procedure update failed."
+msgstr "Nepavyko atnaujinti procedūros."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Ji buvo pakeista po to, kai ši forma buvo atidaryta. Atidarykite formą iš naujo, kad pamatytumėte dabartines reikšmes."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Formos laukai nebuvo gauti. Galbūt forma didesnė, nei priima PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Šį kodą gali keisti tik superuser naudotojai, nes LEAKPROOF ir kai kurie SET parametrai skirti tik jiems."
 
 msgid "Object File"
 msgstr "Objektinis Failas"

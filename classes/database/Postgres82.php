@@ -179,96 +179,6 @@ class Postgres82 extends Postgres83
         return $this->selectSet($sql);
     }
 
-    /**
-     * Creates a new function.
-     * @param $funcname The name of the function to create
-     * @param $args A comma separated string of types
-     * @param $returns The return type
-     * @param $definition The definition for the new function
-     * @param $language The language the function is written for
-     * @param $flags An array of optional flags
-     * @param $setof True if it returns a set, false otherwise
-     * @param $rows number of rows planner should estimate will be returned
-     * @param $cost cost the planner should use in the function execution step
-     * @param $comment The comment on the function
-     * @param $replace (optional) True if OR REPLACE, false for normal
-     * @return 0 success
-     * @return -1 create function failed
-     * @return -4 set comment failed
-     */
-    function createFunction($funcname, $args, $returns, $definition, $language, $flags, $setof, $cost, $rows, $comment, $replace = false)
-    {
-
-        // Begin a transaction
-        $status = $this->beginTransaction();
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -1;
-        }
-
-        $f_schema = $this->schema;
-        $this->fieldClean($f_schema);
-        $this->fieldClean($funcname);
-        $this->clean($args);
-        $this->fieldClean($language);
-        $this->arrayClean($flags);
-
-        $sql = "CREATE";
-        if ($replace) {
-            $sql .= " OR REPLACE";
-        }
-        $sql .= " FUNCTION \"{$f_schema}\".\"{$funcname}\" (";
-
-        if ($args != '') {
-            $sql .= $args;
-        }
-
-        // For some reason, the returns field cannot have quotes...
-        $sql .= ") RETURNS ";
-        if ($setof) {
-            $sql .= "SETOF ";
-        }
-        $sql .= "{$returns} AS ";
-
-        if (is_array($definition)) {
-            $this->arrayClean($definition);
-            $sql .= "'" . $definition[0] . "'";
-            if ($definition[1]) {
-                $sql .= ",'" . $definition[1] . "'";
-            }
-        } else {
-            $this->clean($definition);
-            $sql .= "'" . $definition . "'";
-        }
-
-        $sql .= " LANGUAGE \"{$language}\"";
-
-        // Add flags
-        foreach ($flags as $v) {
-            // Skip default flags
-            if ($v == '') {
-                continue;
-            } else {
-                $sql .= "\n{$v}";
-            }
-        }
-
-        $status = $this->execute($sql);
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -3;
-        }
-
-        /* set the comment */
-        $status = $this->setComment('FUNCTION', "\"{$funcname}\"({$args})", null, $comment);
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -4;
-        }
-
-        return $this->endTransaction();
-    }
-
     // Index functions
 
     /**
@@ -377,10 +287,6 @@ class Postgres82 extends Postgres83
         return false;
     }
     function hasFTS()
-    {
-        return false;
-    }
-    function hasFunctionCosting()
     {
         return false;
     }

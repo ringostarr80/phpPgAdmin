@@ -1166,17 +1166,32 @@ msgstr "ארגומנטים"
 msgid "Programming language"
 msgstr "שפת תיכנות"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "אתה חייב לתת שם לפונקציה שלך."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "אתה חייב לציין הגדרה לפונקציה."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "פונקצייה נוצרה."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "יצירת פונקצייה נכשלה."
+
+msgid "Create procedure"
+msgstr "צור פרוצדורה"
+
+msgid "You must give a name for your procedure."
+msgstr "אתה חייב לתת שם לפרוצדורה שלך."
+
+msgid "You must give a definition for your procedure."
+msgstr "אתה חייב לציין הגדרה לפרוצדורה."
+
+msgid "Procedure created."
+msgstr "פרוצדורה נוצרה."
+
+msgid "Procedure creation failed."
+msgstr "יצירת פרוצדורה נכשלה."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "האם אתה בטוח שברצונך למחוק את הפונקצייה \"%s\"?"
@@ -1187,11 +1202,26 @@ msgstr "פונקצייה נמחקה."
 msgid "Function drop failed."
 msgstr "מחיקת פונקציה נכשלה."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "פונקציה עודכנה."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "עדכון פונקציה נכשל."
+
+msgid "Procedure updated."
+msgstr "פרוצדורה עודכנה."
+
+msgid "Procedure update failed."
+msgstr "עדכון פרוצדורה נכשל."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "היא שונתה לאחר שטופס זה נפתח. פתח את הטופס שוב כדי לראות את הערכים הנוכחיים."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "שדות הטופס לא הגיעו. ייתכן שהטופס גדול ממה ש-PHP מקבל (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "רק משתמשי על יכולים לשנות קוד זה, מכיוון ש-LEAKPROOF וחלק מהפרמטרים של SET שמורים להם."
 
 msgid "Object File"
 msgstr "קובץ אובייקט"

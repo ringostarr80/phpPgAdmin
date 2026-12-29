@@ -1,11 +1,14 @@
-import { test, expect, type Frame } from '@playwright/test';
+import { test, expect, type Frame, type Page } from '@playwright/test';
 import { RUNNING_SERVER_DESC, pathOf, runningServerId, testUsername } from './support/environment';
 import {
   ADD_NUMBERS,
   COUNT_TO,
   DATABASE,
+  OTHER_SCHEMA,
   SCHEMA,
   dropSchema,
+  executeSql,
+  fillFunctionForm,
   functionRow,
   openFunctions,
   schemaParams,
@@ -34,6 +37,20 @@ async function expectProperties(detail: Frame): Promise<void> {
   await expect(detail.locator('table.tabs td.active span.label')).toHaveText(['Definition']);
 }
 
+/** The cells with where the code of a function comes from, for a function in C or internal. */
+function linkSymbolCells(frame: Frame) {
+  return frame
+    .locator('tr')
+    .filter({ has: frame.getByText('Link Symbol', { exact: true }) })
+    .locator('xpath=following-sibling::tr[1]')
+    .locator('td');
+}
+
+/** The volatility, the behaviour with null arguments and the security of the function, as the properties show them. */
+async function expectAttributes(frame: Frame, attributes: [string, string, string]): Promise<void> {
+  await expect(frame.getByText(new RegExp(`^\\s*${attributes.join('\\s*')}\\s*$`))).toHaveCount(1);
+}
+
 async function expectPropertiesOfAddNumbers(detail: Frame): Promise<void> {
   await expectProperties(detail);
   await expect(signatureCells(detail, 'add_numbers')).toHaveText([
@@ -42,6 +59,23 @@ async function expectPropertiesOfAddNumbers(detail: Frame): Promise<void> {
     'integer',
     'sql',
   ]);
+}
+
+/**
+ * The browser posts the line breaks of a textarea as CRLF, which the pages do not show. The SQL fails unless
+ * add_numbers has the definition and the comment, both written like in E'…'.
+ */
+async function expectStoredTexts(page: Page, definition: string, comment: string): Promise<void> {
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = 'add_numbers' AND prosrc = E'${definition}'
+          AND pg_catalog.obj_description(oid, 'pg_proc') = E'${comment}') THEN
+        RAISE EXCEPTION 'add_numbers has another definition or comment';
+      END IF;
+    END $$`,
+  );
 }
 
 test.afterEach(async ({ page }) => {
@@ -77,6 +111,7 @@ test('Functions > a schema without functions has a note instead of the list', as
     'Create SQL/PL function',
     'Create internal function',
     'Create C function',
+    'Create procedure',
   ]);
 });
 
@@ -168,7 +203,7 @@ test('Functions > the properties show the attributes of the function', async ({ 
   await expect(detail.locator('p.comment')).toHaveText('Adds <two> numbers');
   await expect(detail.getByText('Execution Cost: 50', { exact: true })).toHaveCount(1);
   await expect(detail.getByText('Result Rows: 0', { exact: true })).toHaveCount(1);
-  await expect(detail.getByText(/^\s*IMMUTABLE\s*RETURNS NULL ON NULL INPUT\s*SECURITY DEFINER\s*$/)).toHaveCount(1);
+  await expectAttributes(detail, ['IMMUTABLE', 'RETURNS NULL ON NULL INPUT', 'SECURITY DEFINER']);
   await expect(detail.getByText(`Owner: ${testUsername()}`, { exact: true })).toHaveCount(1);
   await expect(detail.locator('ul.navlink a')).toHaveText(['Show all functions', 'Alter', 'Drop']);
 });
@@ -211,7 +246,7 @@ for (const { cells, language, sql, title } of [
     await expect(signatureCells(detail, 'outside').last()).toHaveText(language);
     const headings = detail.locator('tr').filter({ has: detail.getByText('Link Symbol', { exact: true }) });
     await expect(headings.locator('th')).toHaveText(title);
-    await expect(headings.locator('xpath=following-sibling::tr[1]').locator('td')).toHaveText(cells);
+    await expect(linkSymbolCells(detail)).toHaveText(cells);
     await expect(detail.locator('th').filter({ hasText: /^Definition$/ })).toHaveCount(0);
   });
 }
@@ -300,24 +335,188 @@ test('Functions > a new function is created and listed', async ({ page }) => {
   const detail = await openFunctions(page, '');
 
   await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
-  await detail.locator('input[name="formFunction"]').fill('add_one');
-  await detail.locator('select[name="formReturns"]').selectOption('integer');
-  await detail.locator('input[name="formArgName[]"]').fill('a');
-  await detail.locator('select[name="formArgType[]"]').selectOption('integer');
-  await detail.locator('textarea[name="formDefinition"]').fill('SELECT a + 1');
+  await fillFunctionForm(detail, {
+    arguments: 'a integer',
+    definition: 'SELECT a + 1',
+    name: 'add_one',
+    returns: 'integer',
+  });
   await detail.getByRole('button', { name: 'Create', exact: true }).click();
 
   await expect(detail.locator('p.message')).toHaveText('Function created.');
   await expect(functionRow(detail, 'add_one (integer)')).toHaveCount(1);
 });
 
+test('Functions > a new function has the returned type, attributes, cost, rows and comment of the form', async ({
+  page,
+}) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'maximum integer',
+    comment: 'Counts <up>',
+    cost: '5',
+    definition: 'SELECT generate_series(1, maximum)',
+    name: 'count_up',
+    nullInput: 'RETURNS NULL ON NULL INPUT',
+    returns: 'SETOF integer',
+    rows: '20',
+    security: 'SECURITY DEFINER',
+    volatility: 'IMMUTABLE',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await detail.getByRole('link', { name: 'count_up (integer)', exact: true }).click();
+
+  await expect(signatureCells(detail, 'count_up')).toHaveText(['count_up', 'maximum integer', 'SETOF integer', 'sql']);
+  await expect(detail.locator('p.comment')).toHaveText('Counts <up>');
+  await expect(detail.getByText('Execution Cost: 5', { exact: true })).toHaveCount(1);
+  await expect(detail.getByText('Result Rows: 20', { exact: true })).toHaveCount(1);
+  await expectAttributes(detail, ['IMMUTABLE', 'RETURNS NULL ON NULL INPUT', 'SECURITY DEFINER']);
+});
+
+test('Functions > a new internal function has the link symbol of the form', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create internal function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'value text',
+    linkSymbol: 'textlen',
+    name: 'text_length',
+    returns: 'integer',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await detail.getByRole('link', { name: 'text_length (text)', exact: true }).click();
+
+  await expect(signatureCells(detail, 'text_length').last()).toHaveText('internal');
+  await expect(linkSymbolCells(detail)).toHaveText(['textlen']);
+});
+
+test('Functions > a new function has the default values of its arguments and returns a table', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'a integer, b integer DEFAULT 2',
+    definition: 'SELECT a + b',
+    name: 'add_numbers',
+    returns: 'TABLE(total integer)',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await detail.getByRole('link', { name: 'add_numbers (integer, integer)', exact: true }).click();
+
+  await expect(signatureCells(detail, 'add_numbers')).toHaveText([
+    'add_numbers',
+    'a integer, b integer DEFAULT 2',
+    'TABLE(total integer)',
+    'sql',
+  ]);
+});
+
+test('Functions > a new function in SQL takes a body in standard SQL', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'a integer',
+    definition: 'RETURN a + 1',
+    name: 'add_one',
+    returns: 'integer',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await detail.getByRole('link', { name: 'add_one (integer)', exact: true }).click();
+
+  // PostgreSQL keeps the body parsed, and writes it back with parentheses, without the statement around it.
+  await expect(detail.locator('pre').filter({ hasText: 'RETURN (a + 1)' })).toHaveCount(1);
+  await expect(detail.locator('pre').filter({ hasText: 'CREATE OR REPLACE' })).toHaveCount(0);
+});
+
+test('Functions > a new C function has the object file and the link symbol of the form', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create C function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    linkSymbol: 'plpgsql_call_handler',
+    name: 'outside',
+    objectFile: '$libdir/plpgsql',
+    returns: 'language_handler',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await detail.getByRole('link', { name: 'outside ()', exact: true }).click();
+
+  await expect(signatureCells(detail, 'outside').last()).toHaveText('c');
+  await expect(linkSymbolCells(detail)).toHaveText(['$libdir/plpgsql', 'plpgsql_call_handler']);
+});
+
+test('Functions > a new window function is called with OVER', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create internal function', exact: true }).click();
+  await fillFunctionForm(detail, { linkSymbol: 'window_row_number', name: 'row_count', returns: 'bigint' });
+  await detail.getByRole('checkbox', { name: 'WINDOW', exact: true }).check();
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+
+  // PostgreSQL rejects OVER for a function that is not a window function.
+  await executeSql(page, `SELECT ${SCHEMA}.row_count() OVER () FROM generate_series(1, 2)`);
+});
+
+test('Functions > a new procedure is created and listed', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create procedure', exact: true }).click();
+  // A procedure returns nothing.
+  await expect(detail.locator('input[name="formReturns"]')).toHaveCount(0);
+  await fillFunctionForm(detail, {
+    arguments: 'a integer, b integer DEFAULT 2',
+    comment: 'Does <nothing>',
+    definition: 'SELECT a + b',
+    name: 'add_numbers',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Procedure created.');
+  await expect(functionRow(detail, 'add_numbers (integer, integer)').locator('td.comment_cell')).toHaveText(
+    'Does <nothing>',
+  );
+});
+
+for (const { fields, message } of [
+  { fields: { definition: 'SELECT 1', returns: 'integer' }, message: 'You must give a name for your function.' },
+  { fields: { name: 'one', returns: 'integer' }, message: 'You must give a definition for your function.' },
+  {
+    fields: { definition: 'SELECT missing_column', name: 'one', returns: 'integer' },
+    message: /^Function creation failed\./,
+  },
+]) {
+  test(`Functions > a function is not created, and the form keeps what was entered (${message})`, async ({
+    page,
+  }) => {
+    const detail = await openFunctions(page, '');
+
+    await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+    await fillFunctionForm(detail, { ...fields, arguments: 'a integer' });
+    await detail.getByRole('button', { name: 'Create', exact: true }).click();
+
+    await expect(detail.locator('p.message')).toHaveText(message);
+    await expect(detail.locator('input[name="formFunction"]')).toHaveValue(fields.name ?? '');
+    await expect(detail.locator('textarea[name="formDefinition"]')).toHaveValue(fields.definition ?? '');
+    await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(detail.getByText('No functions found.', { exact: true })).toHaveCount(1);
+  });
+}
+
 test('Functions > an altered function shows its new definition', async ({ page }) => {
   const detail = await openFunctions(page, ADD_NUMBERS.sql);
 
   await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
-  const definition = detail.locator('textarea[name="formDefinition"]');
-  await expect(definition).toHaveValue('SELECT a + b');
-  await definition.fill('SELECT b + a');
+  await expect(detail.locator('textarea[name="formDefinition"]')).toHaveValue('SELECT a + b');
+  await fillFunctionForm(detail, { definition: 'SELECT b + a' });
   await detail.getByRole('button', { name: 'Alter', exact: true }).click();
 
   await expect(detail.locator('p.message')).toHaveText('Function updated.');
@@ -325,7 +524,254 @@ test('Functions > an altered function shows its new definition', async ({ page }
   await expect(detail.locator('pre').filter({ hasText: 'SELECT b + a' })).toHaveCount(1);
 });
 
-for (const link of ['Create SQL/PL function', 'Alter']) {
+test('Functions > an altered function has the new name, attributes, cost and comment', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, {
+    comment: 'Adds numbers',
+    cost: '10',
+    name: 'sum_numbers',
+    nullInput: 'CALLED ON NULL INPUT',
+    security: 'SECURITY INVOKER',
+    volatility: 'STABLE',
+  });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expect(signatureCells(detail, 'sum_numbers')).toHaveText([
+    'sum_numbers',
+    'a integer, b integer',
+    'integer',
+    'sql',
+  ]);
+  await expect(detail.locator('p.comment')).toHaveText('Adds numbers');
+  await expect(detail.getByText('Execution Cost: 10', { exact: true })).toHaveCount(1);
+  await expectAttributes(detail, ['STABLE', 'CALLED ON NULL INPUT', 'SECURITY INVOKER']);
+  await detail.getByRole('link', { name: 'Show all functions', exact: true }).click();
+  await expect(functionRow(detail, 'sum_numbers (integer, integer)')).toHaveCount(1);
+});
+
+test('Functions > a function moved to another schema is listed there', async ({ page }) => {
+  const detail = await openFunctions(page, `${ADD_NUMBERS.sql} CREATE SCHEMA ${OTHER_SCHEMA};`);
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { schema: OTHER_SCHEMA });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expect(crumbLabels(detail).nth(3)).toHaveText(OTHER_SCHEMA);
+  await detail.getByRole('link', { name: 'Show all functions', exact: true }).click();
+  await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
+  expect(searchParams(detail.url())).toMatchObject({ schema: OTHER_SCHEMA });
+});
+
+test('Functions > a function is not altered, and the form keeps what was entered', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { definition: 'SELECT missing_column', name: 'sum_numbers' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText(/^Function update failed\./);
+  await expect(detail.locator('input[name="formFunction"]')).toHaveValue('sum_numbers');
+  await expect(detail.locator('textarea[name="formDefinition"]')).toHaveValue('SELECT missing_column');
+  await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
+});
+
+test('Functions > a function that changed after the form was opened is not altered', async ({ page }) => {
+  const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { comment: 'Adds numbers' });
+  await executeSql(
+    page,
+    `CREATE OR REPLACE FUNCTION ${SCHEMA}.add_numbers(a integer, b integer) RETURNS integer
+      LANGUAGE sql AS 'SELECT b + a'`,
+  );
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText(
+    'Function update failed. - It was changed after this form was opened.' +
+      ' Open the form again to see its current values.',
+  );
+  await expect(detail.locator('textarea[name="formComment"]')).toHaveValue('Adds numbers');
+  await expectStoredTexts(page, 'SELECT b + a', 'Adds <two> numbers');
+});
+
+test('Functions > an altered function keeps the default values of its arguments and returns a table', async ({
+  page,
+}) => {
+  const detail = await openFunctions(
+    page,
+    `CREATE FUNCTION add_numbers(a integer, b integer DEFAULT 2) RETURNS TABLE(total integer)
+      LANGUAGE sql AS 'SELECT a + b';`,
+  );
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { definition: 'SELECT b + a' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expect(signatureCells(detail, 'add_numbers')).toHaveText([
+    'add_numbers',
+    'a integer, b integer DEFAULT 2',
+    'TABLE(total integer)',
+    'sql',
+  ]);
+  await expect(detail.locator('pre').filter({ hasText: 'SELECT b + a' })).toHaveCount(1);
+});
+
+test('Functions > an altered function keeps what the form does not show', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    `CREATE FUNCTION add_numbers(a integer, b integer) RETURNS integer
+      LANGUAGE sql PARALLEL SAFE SET search_path = pg_catalog AS 'SELECT a + b';`,
+  );
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { definition: 'SELECT b + a' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+
+  // The properties show neither PARALLEL nor SET. The SQL fails unless the function still has them.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = 'add_numbers' AND proparallel = 's' AND proconfig = '{search_path=pg_catalog}') THEN
+        RAISE EXCEPTION 'add_numbers lost PARALLEL SAFE or its setting';
+      END IF;
+    END $$`,
+  );
+});
+
+test('Functions > an altered function keeps the control characters of its definition and comment', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    `CREATE FUNCTION add_numbers(a integer, b integer) RETURNS integer
+      LANGUAGE sql AS E'SELECT a /* \\x1B[1m \\x0B \\u0092 */\\f+ b';
+    COMMENT ON FUNCTION add_numbers(integer, integer) IS E'Adds \\x1B[1mtwo\\f \\u0092numbers';`,
+  );
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { cost: '10' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+
+  // The properties do not show the control characters. The SQL fails unless the function still has them.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = 'add_numbers' AND procost = 10
+          AND prosrc = E'SELECT a /* \\x1B[1m \\x0B \\u0092 */\\f+ b'
+          AND pg_catalog.obj_description(oid, 'pg_proc') = E'Adds \\x1B[1mtwo\\f \\u0092numbers') THEN
+        RAISE EXCEPTION 'add_numbers lost control characters';
+      END IF;
+    END $$`,
+  );
+});
+
+test('Functions > an altered function keeps the control characters of its name', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    'CREATE FUNCTION U&"add\\001B_\\0092\\000Aone"(a integer) RETURNS integer LANGUAGE sql AS $$SELECT a + 1$$;',
+  );
+
+  // The only function of the list. Whether the page has the escape character of its name depends on the version of
+  // libxml2 that PHP uses.
+  await detail.getByRole('link', { name: 'Alter', exact: true }).click();
+  // The field cannot have the line break.
+  await expect(detail.locator('input[name="formFunction"]')).toHaveValue(/^add.?_\u0092one$/);
+  await fillFunctionForm(detail, { cost: '10' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+
+  // The SQL fails unless the function still has them.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_proc WHERE pronamespace = '${SCHEMA}'::regnamespace
+          AND proname = E'add\\x1B_\\u0092\\none' AND procost = 10) THEN
+        RAISE EXCEPTION 'The function lost the control characters of its name';
+      END IF;
+    END $$`,
+  );
+});
+
+test('Functions > the definition and the comment of a function keep line feeds as line breaks', async ({ page }) => {
+  const detail = await openFunctions(page, '');
+
+  await detail.getByRole('link', { name: 'Create SQL/PL function', exact: true }).click();
+  await fillFunctionForm(detail, {
+    arguments: 'a integer, b integer',
+    comment: 'Adds\ntwo numbers',
+    definition: 'SELECT a\n  + b',
+    name: 'add_numbers',
+    returns: 'integer',
+  });
+  await detail.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function created.');
+  await expectStoredTexts(page, 'SELECT a\\n  + b', 'Adds\\ntwo numbers');
+
+  await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
+  await fillFunctionForm(detail, { comment: 'Adds\nboth numbers', definition: 'SELECT b\n  + a' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expectStoredTexts(page, 'SELECT b\\n  + a', 'Adds\\nboth numbers');
+});
+
+test('Functions > an altered window function is still called with OVER', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    `CREATE FUNCTION row_count() RETURNS bigint LANGUAGE internal WINDOW AS 'window_row_number';`,
+  );
+
+  await functionRow(detail, 'row_count ()').getByRole('link', { name: 'Alter', exact: true }).click();
+  // PostgreSQL cannot change whether a function is a window function.
+  await expect(detail.getByRole('checkbox', { name: 'WINDOW', exact: true })).toHaveCount(0);
+  await fillFunctionForm(detail, { linkSymbol: 'window_rank' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expect(linkSymbolCells(detail)).toHaveText(['window_rank']);
+  // PostgreSQL rejects OVER for a function that is not a window function.
+  await executeSql(page, `SELECT ${SCHEMA}.row_count() OVER () FROM generate_series(1, 2)`);
+});
+
+test('Functions > an altered function in SQL takes a body in standard SQL', async ({ page }) => {
+  const detail = await openFunctions(
+    page,
+    'CREATE FUNCTION add_one(a integer) RETURNS integer LANGUAGE sql RETURN a + 1;',
+  );
+
+  await functionRow(detail, 'add_one (integer)').getByRole('link', { name: 'Alter', exact: true }).click();
+  // PostgreSQL keeps the body parsed, and writes it back with parentheses.
+  await expect(detail.locator('textarea[name="formDefinition"]')).toHaveValue('RETURN (a + 1)');
+  await fillFunctionForm(detail, { definition: 'RETURN a + 2' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Function updated.');
+  await expect(detail.locator('pre').filter({ hasText: 'RETURN (a + 2)' })).toHaveCount(1);
+});
+
+test('Functions > an altered procedure has the new name and security', async ({ page }) => {
+  const detail = await openFunctions(page, `CREATE PROCEDURE do_nothing(a integer) LANGUAGE sql AS 'SELECT a';`);
+
+  await functionRow(detail, 'do_nothing (integer)').getByRole('link', { name: 'Alter', exact: true }).click();
+  // A procedure returns nothing, and has no attributes but the security.
+  await expect(detail.locator('select[name="formVolatility"]')).toHaveCount(0);
+  await fillFunctionForm(detail, { name: 'still_nothing', security: 'SECURITY DEFINER' });
+  await detail.getByRole('button', { name: 'Alter', exact: true }).click();
+
+  await expect(detail.locator('p.message')).toHaveText('Procedure updated.');
+  await expect(signatureCells(detail, 'still_nothing')).toHaveText(['still_nothing', 'IN a integer', '', 'sql']);
+  await expectAttributes(detail, ['VOLATILE', 'CALLED ON NULL INPUT', 'SECURITY DEFINER']);
+});
+
+for (const link of ['Create SQL/PL function', 'Create procedure', 'Alter']) {
   test(`Functions > Cancel leads back to the list (${link})`, async ({ page }) => {
     const detail = await openFunctions(page, ADD_NUMBERS.sql);
 
@@ -334,5 +780,17 @@ for (const link of ['Create SQL/PL function', 'Alter']) {
 
     await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
     await expect(detail.locator('p.message')).toHaveCount(0);
+  });
+}
+
+for (const link of ['Create SQL/PL function', 'Alter']) {
+  test(`Functions > Cancel leads back to the list with a cost that is no valid number (${link})`, async ({ page }) => {
+    const detail = await openFunctions(page, ADD_NUMBERS.sql);
+
+    await detail.getByRole('link', { name: link, exact: true }).click();
+    await detail.locator('input[name="formCost"]').fill('-1');
+    await detail.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
   });
 }

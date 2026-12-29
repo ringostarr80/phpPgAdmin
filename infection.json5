@@ -20,9 +20,10 @@
         ProtectedVisibility: {
             // As private methods, the methods of the alter pages, which inherit the constructors that run them, would
             // override nothing, and PHP refuses their #[\Override]. The tests of these methods do not load the alter
-            // pages, and tests cannot run the constructor of a page, which starts a session, so e2e/alter-role.spec.ts
-            // and e2e/alter-tablespace.spec.ts check it.
+            // pages, and tests cannot run the constructor of a page, which starts a session, so e2e/alter-role.spec.ts,
+            // e2e/alter-tablespace.spec.ts and e2e/functions.spec.ts check it.
             ignore: [
+                'PhpPgAdmin\\Website\\CreateFunction::handlePostRequest',
                 'PhpPgAdmin\\Website\\CreateRole::handlePostRequest',
                 'PhpPgAdmin\\Website\\CreateTablespace::handlePostRequest',
             ],

@@ -1431,17 +1431,32 @@ msgstr "Rückgabetyp"
 msgid "Programming language"
 msgstr "Programmiersprache"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Sie müssen für die Funktion einen Namen angeben."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Sie müssen für die Funktion eine Definition angeben."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funktion erstellt."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Erstellen der Funktion fehlgeschlagen."
+
+msgid "Create procedure"
+msgstr "Prozedur erstellen"
+
+msgid "You must give a name for your procedure."
+msgstr "Sie müssen für die Prozedur einen Namen angeben."
+
+msgid "You must give a definition for your procedure."
+msgstr "Sie müssen für die Prozedur eine Definition angeben."
+
+msgid "Procedure created."
+msgstr "Prozedur erstellt."
+
+msgid "Procedure creation failed."
+msgstr "Erstellen der Prozedur fehlgeschlagen."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Sind Sie sicher, dass Sie die Funktion \"%s\" löschen möchten?"
@@ -1452,11 +1467,26 @@ msgstr "Funktion gelöscht."
 msgid "Function drop failed."
 msgstr "Löschen der Funktion fehlgeschlagen."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funktion geändert."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Ändern der Funktion fehlgeschlagen."
+
+msgid "Procedure updated."
+msgstr "Prozedur geändert."
+
+msgid "Procedure update failed."
+msgstr "Ändern der Prozedur fehlgeschlagen."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Sie wurde geändert, nachdem dieses Formular geöffnet wurde. Öffnen Sie das Formular erneut, um die aktuellen Werte zu sehen."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Die Felder des Formulars sind nicht angekommen. Möglicherweise ist das Formular größer, als PHP es akzeptiert (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Nur Superuser können diesen Code ändern, da LEAKPROOF und einige SET-Parameter ihnen vorbehalten sind."
 
 msgid "Object File"
 msgstr "Objektdatei"

@@ -1172,17 +1172,32 @@ msgstr "Tilbage"
 msgid "Arguments"
 msgstr "Argumenter"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Funktionen skal have et navn."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Funktionen skal defineres."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funktion oprettet."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Oprettelse af funktion mislykkedes."
+
+msgid "Create procedure"
+msgstr "Opret procedure"
+
+msgid "You must give a name for your procedure."
+msgstr "Proceduren skal have et navn."
+
+msgid "You must give a definition for your procedure."
+msgstr "Proceduren skal defineres."
+
+msgid "Procedure created."
+msgstr "Procedure oprettet."
+
+msgid "Procedure creation failed."
+msgstr "Oprettelse af procedure mislykkedes."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Er du sikker på at du vil slette funktionen \"%s\"?"
@@ -1196,11 +1211,26 @@ msgstr "Funktionen fjernet."
 msgid "Function drop failed."
 msgstr "Fjernelse af funktionen mislykkedes."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funktion opdateret."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Opdatering af funktion mislykkedes."
+
+msgid "Procedure updated."
+msgstr "Procedure opdateret."
+
+msgid "Procedure update failed."
+msgstr "Opdatering af procedure mislykkedes."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Den blev ændret, efter at denne formular blev åbnet. Åbn formularen igen for at se de aktuelle værdier."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Formularens felter nåede ikke frem. Formularen er måske større, end PHP accepterer (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Kun superbrugere kan ændre denne kode, da LEAKPROOF og nogle SET-parametre er forbeholdt dem."
 
 # Triggers
 msgid "Trigger"

@@ -1145,17 +1145,32 @@ msgstr "Arguments"
 msgid "Programming language"
 msgstr "لغة برمجة"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "يجب عليك إعطاء إسم للدالة function."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "يجب عليك اعطاء تعريف للدالة function definition."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "تم إنشاء الدالة function بنجاح."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "لقد فشل إنشاء الدالة."
+
+msgid "Create procedure"
+msgstr "إنشاء إجراء procedure"
+
+msgid "You must give a name for your procedure."
+msgstr "يجب عليك إعطاء اسم للإجراء procedure."
+
+msgid "You must give a definition for your procedure."
+msgstr "يجب عليك إعطاء تعريف للإجراء procedure."
+
+msgid "Procedure created."
+msgstr "تم إنشاء الإجراء procedure بنجاح."
+
+msgid "Procedure creation failed."
+msgstr "لقد فشل إنشاء الإجراء procedure."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "هل أنت متأكد تريد حذف الدالة function بإسم \"%s\"?"
@@ -1166,11 +1181,26 @@ msgstr "تم حذف الدالة function بنجاح."
 msgid "Function drop failed."
 msgstr "لقد فشلت عملية حذف الدالة function."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "لقد تم تعديل الدالة function."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "لقد فشل تعديل الدالة function."
+
+msgid "Procedure updated."
+msgstr "لقد تم تعديل الإجراء procedure."
+
+msgid "Procedure update failed."
+msgstr "لقد فشل تعديل الإجراء procedure."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "حدث تغيير بعد فتح هذا النموذج. افتح النموذج مرة أخرى لرؤية القيم الحالية."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "لم تصل حقول النموذج. قد يكون النموذج أكبر مما يقبله PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "لا يمكن تغيير هذا الكود إلا للمستخدمين ذوي الصلاحيات العليا، لأن LEAKPROOF وبعض معاملات SET محجوزة لهم."
 
 # Triggers
 msgid "Trigger"

@@ -1231,17 +1231,32 @@ msgstr "Argumenty"
 msgid "Programming language"
 msgstr "Jazyk"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Musíš zadať názov pre tvoju funkciu."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Musíš zadať definíciu pre tvoju funkciu."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkcia vytvorená."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Funkcia nebola vytvorená."
+
+msgid "Create procedure"
+msgstr "Vytvoriť procedúru"
+
+msgid "You must give a name for your procedure."
+msgstr "Musíš zadať názov pre tvoju procedúru."
+
+msgid "You must give a definition for your procedure."
+msgstr "Musíš zadať definíciu pre tvoju procedúru."
+
+msgid "Procedure created."
+msgstr "Procedúra vytvorená."
+
+msgid "Procedure creation failed."
+msgstr "Procedúra nebola vytvorená."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Si si istý, že chceš zmazať funkciu \"%s\"?"
@@ -1252,11 +1267,26 @@ msgstr "Funkcia zmazaná."
 msgid "Function drop failed."
 msgstr "Funkcia nebola zmazaná."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funkcia upravená."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Funkcia nebola upravená."
+
+msgid "Procedure updated."
+msgstr "Procedúra upravená."
+
+msgid "Procedure update failed."
+msgstr "Procedúra nebola upravená."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Bola zmenená po otvorení tohto formulára. Ak chceš vidieť aktuálne hodnoty, otvor formulár znova."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Polia formulára neprišli. Formulár je možno väčší, než PHP prijíma (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Tento kód môžu zmeniť iba superuseri, pretože LEAKPROOF a niektoré parametre SET sú vyhradené pre nich."
 
 msgid "Object File"
 msgstr "Objektový súbor"

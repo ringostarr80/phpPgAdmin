@@ -1061,17 +1061,32 @@ msgstr "свЧеЭХЮдй"
 msgid "Programming language"
 msgstr "ёкйЫ"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "їСЭ ЮХЯТШЯФЩЭЯ еЫСкСди ЩЭб ЦеЮЫУЩЩ."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "їСЭ ЮХЯТШЯФЩЭЯ ЯавХФХЬЩди ЦеЮЫУЩР."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "цеЮЫУЩб гЯкФСЮС."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "ѓЯкФСЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
+
+msgid "Create procedure"
+msgstr "Процедур үүсгэх"
+
+msgid "You must give a name for your procedure."
+msgstr "Та процедурын нэрийг заах шаардлагатай."
+
+msgid "You must give a definition for your procedure."
+msgstr "Та процедурын тодорхойлолтыг заах шаардлагатай."
+
+msgid "Procedure created."
+msgstr "Процедур үүсгэгдлээ."
+
+msgid "Procedure creation failed."
+msgstr "Процедур үүсгэж чадсангүй."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "їй езХвХЮй, одЯ ШЯдЩдХ еЮЩодЯжЩди ЦеЮЫУЩР \"%s\"?"
@@ -1082,11 +1097,26 @@ msgstr "цеЮЫУЩб еЮЩодЯжХЮС."
 msgid "Function drop failed."
 msgstr "ѕЮЩодЯжХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "цеЮЫУЩб ЯТЮЯзЬХЮС."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "яТЮЯзЬХЮЩХ ЦеЮЫУЩЩ авХвзСЮЯ."
+
+msgid "Procedure updated."
+msgstr "Процедур шинэчлэгдлээ."
+
+msgid "Procedure update failed."
+msgstr "Процедурыг шинэчилж чадсангүй."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Энэ маягтыг нээсний дараа өөрчлөгдсөн байна. Одоогийн утгуудыг харахын тулд маягтыг дахин нээнэ үү."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Маягтын талбарууд ирсэнгүй. Маягт нь PHP-ийн хүлээн авах хэмжээнээс (post_max_size) том байж магадгүй."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF болон SET-ийн зарим параметр нь зөвхөн супер хэрэглэгчдэд зориулагдсан тул энэ кодыг зөвхөн тэд өөрчилж чадна."
 
 # Triggers
 msgid "Trigger"

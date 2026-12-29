@@ -1151,17 +1151,32 @@ msgstr "Аргументи"
 msgid "Programming language"
 msgstr "Мова"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Вам необхідно вказати ім\"я функції."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Вам необхідно визначити функцію."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Функцію створено."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Створення функції перервано."
+
+msgid "Create procedure"
+msgstr "Створити процедуру"
+
+msgid "You must give a name for your procedure."
+msgstr "Вам необхідно вказати ім'я процедури."
+
+msgid "You must give a definition for your procedure."
+msgstr "Вам необхідно визначити процедуру."
+
+msgid "Procedure created."
+msgstr "Процедуру створено."
+
+msgid "Procedure creation failed."
+msgstr "Створення процедури перервано."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Ви впевнені, що бажаєте видалити функцію \"%s\"?"
@@ -1172,11 +1187,26 @@ msgstr "Функцію видалено."
 msgid "Function drop failed."
 msgstr "Видалення функції перервано."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Функцію оновлено."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Оновлення функції перервано."
+
+msgid "Procedure updated."
+msgstr "Процедуру оновлено."
+
+msgid "Procedure update failed."
+msgstr "Оновлення процедури перервано."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Її було змінено після відкриття цієї форми. Відкрийте форму знову, щоб побачити поточні значення."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Поля форми не надійшли. Можливо, форма більша, ніж приймає PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Змінити цей код можуть лише суперкористувачі, оскільки LEAKPROOF і деякі параметри SET доступні тільки їм."
 
 # Triggers
 msgid "Trigger"

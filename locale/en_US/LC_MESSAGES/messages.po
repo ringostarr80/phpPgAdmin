@@ -1684,17 +1684,36 @@ msgstr "Returns"
 msgid "Programming language"
 msgstr "Programming language"
 
-msgid "strfunctionneedsname"
+# original: "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "You must give a name for your function."
 
-msgid "strfunctionneedsdef"
+# original: "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "You must give a definition for your function."
 
-msgid "strfunctioncreated"
+# original: "strfunctioncreated"
+msgid "Function created."
 msgstr "Function created."
 
-msgid "strfunctioncreatedbad"
+# original: "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Function creation failed."
+
+msgid "Create procedure"
+msgstr "Create procedure"
+
+msgid "You must give a name for your procedure."
+msgstr "You must give a name for your procedure."
+
+msgid "You must give a definition for your procedure."
+msgstr "You must give a definition for your procedure."
+
+msgid "Procedure created."
+msgstr "Procedure created."
+
+msgid "Procedure creation failed."
+msgstr "Procedure creation failed."
 
 # original: "strconfdropfunction"
 msgid "Are you sure you want to drop the function \"%s\"?"
@@ -1708,11 +1727,28 @@ msgstr "Function dropped."
 msgid "Function drop failed."
 msgstr "Function drop failed."
 
-msgid "strfunctionupdated"
+# original: "strfunctionupdated"
+msgid "Function updated."
 msgstr "Function updated."
 
-msgid "strfunctionupdatedbad"
+# original: "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Function update failed."
+
+msgid "Procedure updated."
+msgstr "Procedure updated."
+
+msgid "Procedure update failed."
+msgstr "Procedure update failed."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "It was changed after this form was opened. Open the form again to see its current values."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
 
 # original: "strobjectfile"
 msgid "Object File"

@@ -1228,17 +1228,32 @@ msgstr "Argümanlar"
 msgid "Programming language"
 msgstr "Dil"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Fonksiyona bir ad vermelisiniz."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Fonksiyona bir tanım vermelisiniz."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Fonksiyon yaratıldı."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Fonksiyon yaratma işlemi başarısız oldu."
+
+msgid "Create procedure"
+msgstr "Prosedür yarat"
+
+msgid "You must give a name for your procedure."
+msgstr "Prosedüre bir ad vermelisiniz."
+
+msgid "You must give a definition for your procedure."
+msgstr "Prosedüre bir tanım vermelisiniz."
+
+msgid "Procedure created."
+msgstr "Prosedür yaratıldı."
+
+msgid "Procedure creation failed."
+msgstr "Prosedür yaratma işlemi başarısız oldu."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "\"%s\" fonksiyonunu kaldırmak istediğinize emin misiniz?"
@@ -1249,11 +1264,26 @@ msgstr "Fonksiyon kaldırıldı."
 msgid "Function drop failed."
 msgstr "Fonksiyon kaldırma işlemi başarısız oldu."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Fonksiyon güncellendi."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Function güncelleme işlemi başarısız oldu."
+
+msgid "Procedure updated."
+msgstr "Prosedür güncellendi."
+
+msgid "Procedure update failed."
+msgstr "Prosedür güncelleme işlemi başarısız oldu."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Bu form açıldıktan sonra değiştirildi. Geçerli değerleri görmek için formu yeniden açın."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Formun alanları ulaşmadı. Form, PHP'nin kabul ettiğinden (post_max_size) büyük olabilir."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF ve bazı SET parametreleri superuser'lara ayrıldığından bu kodu yalnızca onlar değiştirebilir."
 
 msgid "Object File"
 msgstr "Nesne dosyası"

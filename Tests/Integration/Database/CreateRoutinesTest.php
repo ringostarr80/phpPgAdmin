@@ -18,6 +18,11 @@ use Tests\Support\{RunningServer, TestEnvironment};
 final class CreateRoutinesTest extends TestCase
 {
     /**
+     * The SQLSTATE of several commands in a statement that takes only one (syntax_error).
+     */
+    private const SQLSTATE_SYNTAX_ERROR = '42601';
+
+    /**
      * The SQLSTATE of a type that does not exist (undefined_object).
      */
     private const SQLSTATE_UNDEFINED_OBJECT = '42704';
@@ -134,6 +139,7 @@ final class CreateRoutinesTest extends TestCase
     #[TestWith(["-- The next number\n--\nRETURN a + 1", 'RETURN (a + 1)'])]
     #[TestWith(["/***\n * The next /* or last */ number\n ***/RETURN a + 1", 'RETURN (a + 1)'])]
     #[TestWith(["BEGIN/* all */ATOMIC -- or none\n  SELECT a + 1;\nEND", "BEGIN ATOMIC\n SELECT (a + 1);\nEND"])]
+    #[TestWith(['RETURN a + 1;', 'RETURN (a + 1)'])]
     public function testCreateFunctionTakesABodyInStandardSqlAsItIs(string $source, string $expected): void
     {
         $this->connection->createFunction(
@@ -145,6 +151,51 @@ final class CreateRoutinesTest extends TestCase
 
         // PostgreSQL stores such a body parsed, and writes it back in its own way.
         self::assertSame($expected, $this->routine('add_one')->Implementation->Source);
+    }
+
+    /**
+     * PDO would take the operator and the end of the slice for placeholders.
+     */
+    #[TestWith(["RETURN j ? 'a'", 'boolean', "RETURN (j ? 'a'::text)"])]
+    #[TestWith(['RETURN n[:a]', 'integer[]', 'RETURN (n)[:a]'])]
+    #[TestWith(["RETURN '\\' || \$\$ :a? \$\$", 'text', "RETURN ('\\'::text || ' :a? '::text)"])]
+    public function testCreateFunctionTakesABodyInStandardSqlThatHasTheCharactersOfPlaceholders(
+        string $source,
+        string $returns,
+        string $expected,
+    ): void {
+        $this->connection->createFunction(
+            signature: $this->signature('placeholders', 'j jsonb, n integer[], a integer'),
+            returns: $returns,
+            implementation: new Implementation('sql', $source),
+            options: new Options(),
+        );
+
+        self::assertSame($expected, $this->routine('placeholders')->Implementation->Source);
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testCreateFunctionRefusesOtherCommandsAfterABodyInStandardSql(bool $isPreparingEmulated): void
+    {
+        // When PDO only emulates the preparing, it sends the statement as it is, with all its commands.
+        $this->connection->setAttribute(\PDO::ATTR_EMULATE_PREPARES, $isPreparingEmulated);
+
+        try {
+            $this->connection->createFunction(
+                signature: $this->signature('one'),
+                returns: 'integer',
+                implementation: new Implementation('sql', 'RETURN 1; COMMIT'),
+                options: new Options(),
+                comment: 'Never set',
+            );
+            self::fail('Expected PostgreSQL to refuse the second command.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_SYNTAX_ERROR, $e->getCode());
+        }
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertSame([], $this->connection->getRoutines(self::schema()));
     }
 
     #[TestWith(["SELECT 'Return to sender'"])]

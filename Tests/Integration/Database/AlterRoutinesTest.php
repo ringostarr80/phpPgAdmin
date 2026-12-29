@@ -22,6 +22,11 @@ final class AlterRoutinesTest extends TestCase
      */
     private const SQLSTATE_DUPLICATE_FUNCTION = '42723';
 
+    /**
+     * The SQLSTATE of several commands in a statement that takes only one (syntax_error).
+     */
+    private const SQLSTATE_SYNTAX_ERROR = '42601';
+
     private PhpPgAdminConnection $connection;
 
     public function testAlterRoutineRenamesAndMovesTheRoutineAndGivesItAnotherOwnerAndComment(): void
@@ -574,6 +579,30 @@ final class AlterRoutinesTest extends TestCase
         $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'RETURN 1'");
 
         self::assertSame('RETURN 1', $routine->Implementation->Source);
+    }
+
+    public function testAlterRoutineRunsNoOtherCommandAfterTextThatLooksLikeABodyInStandardSql(): void
+    {
+        // Another user could have created the function, to get the command run by whoever alters it.
+        $this->connection->exec('SET check_function_bodies = off');
+        $routine = $this->create(
+            "CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'RETURN 1; CREATE TABLE %1\$s.trap ()'",
+        );
+        $source = str_replace('RETURN 1', 'RETURN 2', $routine->Implementation->Source);
+
+        try {
+            $this->alter($routine, implementation: new Implementation('sql', $source));
+            self::fail('Expected PostgreSQL to refuse the second command.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_SYNTAX_ERROR, $e->getCode());
+        }
+
+        $statement = $this->connection->prepare('SELECT pg_catalog.to_regclass(:trap)');
+        $statement->execute(['trap' => self::quotedSchema() . '.trap']);
+
+        self::assertNull($statement->fetchColumn());
+        self::assertFalse($this->connection->inTransaction());
+        self::assertEquals($routine, $this->reread($routine));
     }
 
     #[TestWith(['plpgsql_call_handler', 'plpgsql'])]

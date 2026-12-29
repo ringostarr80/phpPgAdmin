@@ -314,9 +314,7 @@ final class PhpPgAdminConnection extends \PDO
             $statement .= ' ' . self::buildEstimate('ROWS', $options->ResultRows);
         }
 
-        $statement .= ' ' . $this->buildBody($implementation);
-
-        $this->createRoutine($statement, $signature, $comment);
+        $this->createRoutine($statement, $signature, $implementation, $comment);
     }
 
     /**
@@ -338,9 +336,7 @@ final class PhpPgAdminConnection extends \PDO
         $statement .= $isSecurityDefiner
             ? ' SECURITY DEFINER'
             : ' SECURITY INVOKER';
-        $statement .= ' ' . $this->buildBody($implementation);
-
-        $this->createRoutine($statement, $signature, $comment);
+        $this->createRoutine($statement, $signature, $implementation, $comment);
     }
 
     /**
@@ -1245,7 +1241,7 @@ final class PhpPgAdminConnection extends \PDO
         // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
         // With another one, the names could mean other types, tables and functions. The code has them for this one.
         $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
-        $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+        $this->execWithCode($this->selectDefinitionHead($routine), $implementation);
 
         // The other statements name the types of the arguments as they were read, with the search path from before.
         $this->setSearchPath($searchPath);
@@ -1256,10 +1252,9 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * The AS clause with the code, or with the library and the symbol of a C function. A body in standard SQL comes as
-     * it is.
+     * The AS clause with the code, or with the library and the symbol of a C function.
      */
-    private function buildBody(Implementation $implementation): string
+    private function buildAsClause(Implementation $implementation): string
     {
         if ($implementation->Language === 'c') {
             $body = 'AS ' . $this->quote($implementation->ObjectFile);
@@ -1272,11 +1267,6 @@ final class PhpPgAdminConnection extends \PDO
             return $body;
         }
 
-        // PostgreSQL parses such a body with the statement. As a string, it would be no valid SQL.
-        if (self::isInStandardSql($implementation)) {
-            return $implementation->Source;
-        }
-
         return 'AS ' . $this->quote($implementation->Source);
     }
 
@@ -1284,16 +1274,21 @@ final class PhpPgAdminConnection extends \PDO
      * Runs the statement and sets the comment, both or neither. The caller reports the error, the rollback keeps the
      * connection out of the aborted transaction.
      *
+     * @param string $head The statement without the code at its end.
      * @throws \UnexpectedValueException When it is not clear which routine is the new one, which gets the comment.
      */
-    private function createRoutine(string $statement, Signature $signature, string $comment): void
-    {
+    private function createRoutine(
+        string $head,
+        Signature $signature,
+        Implementation $implementation,
+        string $comment,
+    ): void {
         $this->beginTransaction();
 
         try {
             $this->searchSchemaFirst($signature->Schema);
             $oldRoutines = $this->selectRoutinesByName($signature);
-            $this->exec($statement);
+            $this->execWithCode($head, $implementation);
 
             if ($comment !== '') {
                 // COMMENT ON needs the arguments without their default values, which PostgreSQL knows by now.
@@ -1340,6 +1335,29 @@ final class PhpPgAdminConnection extends \PDO
 
         // Otherwise it is md5, or before PostgreSQL 10, on or off, and libpq hashes with MD5 for all of them.
         return self::md5Password($username, $password);
+    }
+
+    /**
+     * Runs the statement that creates or replaces a routine.
+     *
+     * @param string $head The statement without the code at its end.
+     */
+    private function execWithCode(string $head, Implementation $implementation): void
+    {
+        if (!self::isInStandardSql($implementation)) {
+            $this->exec("{$head} {$this->buildAsClause($implementation)}");
+
+            return;
+        }
+
+        // PostgreSQL parses such a body with the statement. As a string, it would be no valid SQL. Without quotes, more
+        // commands can follow it, also in the code of a function that another user created. exec() would run them with
+        // the privileges of the current user, while PostgreSQL prepares only a single command.
+        $statement = $this->prepare(
+            Placeholders::escape("{$head} {$implementation->Source}"),
+            [\PDO::ATTR_EMULATE_PREPARES => false],
+        );
+        $statement->execute();
     }
 
     /**

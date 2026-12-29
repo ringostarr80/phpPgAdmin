@@ -817,8 +817,11 @@ final class PhpPgAdminConnection extends \PDO
     {
         $routine = $this->selectRoutines('p.oid OPERATOR(pg_catalog.=) :oid', ['oid' => $oid])[0] ?? null;
 
-        // Any other code is text, which PostgreSQL gives back as it was entered.
-        return !is_null($routine) && self::isInStandardSql($routine->Implementation)
+        // Any other code is text, which PostgreSQL gives back as it was entered. Before PostgreSQL 14, so is code that
+        // looks like such a body.
+        return !is_null($routine)
+            && self::isInStandardSql($routine->Implementation)
+            && $this->hasBodiesInStandardSql()
             ? $routine->withImplementation($this->selectImplementationForItsSchema($routine))
             : $routine;
     }

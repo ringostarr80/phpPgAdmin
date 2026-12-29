@@ -122,11 +122,26 @@ final class RoutinesTest extends TestCase
             "CREATE FUNCTION one() RETURNS integer LANGUAGE sql AS 'SELECT 1';
             CREATE PROCEDURE two() LANGUAGE sql AS 'SELECT 2'",
         );
-        // Before PostgreSQL 14, the server does not have this function. The rollback gives it its name back.
-        $this->connection->exec('ALTER FUNCTION pg_catalog.pg_get_function_sqlbody(oid) RENAME TO ppa_test_renamed');
+        $this->hideTheFunctionForBodiesInStandardSql();
 
         self::assertSame('SELECT 1', $this->routine('one')->Implementation->Source);
         self::assertSame('SELECT 2', $this->routine('two')->Implementation->Source);
+    }
+
+    #[TestWith(['RETURN 1'])]
+    #[TestWith(['BEGIN ATOMIC SELECT 1; END'])]
+    public function testGetRoutineReadsTextThatLooksLikeABodyInStandardSqlOnAServerWithoutThem(string $source): void
+    {
+        // PostgreSQL refuses this text as code, unless it is told not to look.
+        $this->create(
+            "SET LOCAL check_function_bodies = off;
+            CREATE FUNCTION one() RETURNS integer LANGUAGE sql AS '{$source}'",
+        );
+        $this->hideTheFunctionForBodiesInStandardSql();
+        $routine = $this->routine('one');
+
+        self::assertSame($source, $routine->Implementation->Source);
+        self::assertEquals($routine, $this->connection->getRoutine($routine->Oid));
     }
 
     public function testGetRoutineTellsAnOwnerThatCannotLogIn(): void
@@ -264,6 +279,15 @@ final class RoutinesTest extends TestCase
             "CREATE FUNCTION base() RETURNS integer LANGUAGE sql AS 'SELECT 1';
             CREATE FUNCTION dependent(a integer DEFAULT base()) RETURNS integer LANGUAGE sql AS 'SELECT 1'",
         );
+    }
+
+    /**
+     * Makes the server look like one before PostgreSQL 14, which does not have this function. The rollback gives it its
+     * name back.
+     */
+    private function hideTheFunctionForBodiesInStandardSql(): void
+    {
+        $this->connection->exec('ALTER FUNCTION pg_catalog.pg_get_function_sqlbody(oid) RENAME TO ppa_test_renamed');
     }
 
     private function routine(string $name, ?string $argumentTypes = null): Routine

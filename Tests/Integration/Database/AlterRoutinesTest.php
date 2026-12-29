@@ -92,8 +92,35 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame(self::otherSchema(), $this->reread($routine)->Signature->Schema);
     }
 
+    public function testAlterRoutineRenamesAndMovesARoutineWhoseOwnerMayCreateNothingInTheOldSchema(): void
+    {
+        // The function with other arguments does not take the old name in the new schema.
+        $member = self::quote(self::member());
+        $otherSchema = self::quote(self::otherSchema());
+        $routine = $this->create(
+            "CREATE FUNCTION {$otherSchema}.total(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
+            CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a';
+            ALTER FUNCTION %1\$s.total(integer) OWNER TO {$member};
+            GRANT USAGE ON SCHEMA %1\$s TO {$member};
+            GRANT USAGE, CREATE ON SCHEMA {$otherSchema} TO {$member};
+            SET ROLE {$member}",
+        );
+
+        $this->alter($routine, signature: new Signature(self::otherSchema(), 'sum'));
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('sum', $altered->Signature->Name);
+    }
+
     #[TestWith(['CREATE FUNCTION %s.sum(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\''])]
     #[TestWith(['CREATE FUNCTION %2$s.total(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\''])]
+    #[TestWith(['CREATE AGGREGATE %2$s.total(integer) (SFUNC = int4pl, STYPE = integer)'])]
+    #[TestWith([
+        'CREATE FUNCTION %s.sum(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\';
+        CREATE FUNCTION %2$s.total(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\'',
+    ])]
     public function testAlterRoutineRenamesAndMovesTheRoutinePastTheNamesThatAreTakenOnTheWay(string $namesake): void
     {
         $this->connection->exec(sprintf($namesake, self::quotedSchema(), self::quote(self::otherSchema())));

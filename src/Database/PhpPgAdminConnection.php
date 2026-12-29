@@ -1375,24 +1375,50 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Tells whether the schema has a routine with the name and the types of the arguments of this one, which PostgreSQL
+     * does not move there then. It can also be an aggregate function.
+     */
+    private function isNameTaken(Routine $routine, string $schema): bool
+    {
+        // The name, or no row if it is free. Without its schema, an operator could be one that another user created.
+        $statement = $this->prepare(
+            'SELECT p.proname
+            FROM pg_catalog.pg_proc p
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
+                JOIN pg_catalog.pg_proc r ON r.proname OPERATOR(pg_catalog.=) p.proname
+                    AND r.proargtypes OPERATOR(pg_catalog.=) p.proargtypes
+            WHERE r.oid OPERATOR(pg_catalog.=) :oid AND n.nspname OPERATOR(pg_catalog.=) :schema',
+        );
+        $statement->execute(['oid' => $routine->Oid, 'schema' => $schema]);
+
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
      * Renames the routine and moves it to the schema of the signature, where they differ.
      */
     private function moveRoutine(Routine $routine, Signature $signature): void
     {
         $current = $routine->Signature;
         $arguments = $current->IdentityArguments;
-        $steps = [$signature];
+        $steps = [];
 
+        // Each statement changes only one of them.
         if ($signature->Schema !== $current->Schema && $signature->Name !== $current->Name) {
-            // Each statement changes only one of them, and another routine may have the new name in the old schema, or
-            // the old name in the new schema. No other routine has the OID.
-            $temporaryName = "phppgadmin_{$routine->Oid}";
-            $steps = [
-                new Signature($current->Schema, $temporaryName),
-                new Signature($signature->Schema, $temporaryName),
-                $signature,
-            ];
+            $name = $current->Name;
+
+            if ($this->isNameTaken($routine, $signature->Schema)) {
+                // Another routine may also have the new name in the old schema. No other routine has the OID.
+                $name = "phppgadmin_{$routine->Oid}";
+                $steps[] = new Signature($current->Schema, $name);
+            }
+
+            // Moves it before it gets the new name, as PostgreSQL asks for the privilege to create in the schema to
+            // rename a routine there, but not to move it away.
+            $steps[] = new Signature($signature->Schema, $name);
         }
+
+        $steps[] = $signature;
 
         foreach ($steps as $step) {
             $identity = self::qualifiedName($current) . "({$arguments})";

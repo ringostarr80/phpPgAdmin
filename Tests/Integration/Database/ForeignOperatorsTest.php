@@ -102,18 +102,45 @@ final class ForeignOperatorsTest extends TestCase
         self::assertSame(5.0, $altered->Attributes->ResultRows);
     }
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testAlterRoutineCallsNoOperatorOfAnotherSchemaToRenameAndMoveTheRoutine(string $searchPath): void
+    {
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
+        );
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+        $routine = $this->total();
+
+        $this->connection->alterRoutine(
+            routine: $routine,
+            signature: new Signature(self::otherSchema(), 'sum'),
+            owner: $routine->Owner,
+            implementation: $routine->Implementation,
+            attributes: $routine->Attributes,
+            comment: $routine->Comment,
+        );
+
+        $altered = $this->connection->getRoutine($routine->Oid);
+
+        self::assertNotNull($altered);
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('sum', $altered->Signature->Name);
+    }
+
     #[\Override]
     protected function setUp(): void
     {
         RunningServer::logIn();
         $this->connection = RunningServer::connection();
         $this->connection->exec('CREATE SCHEMA ' . self::quotedSchema());
+        $this->connection->exec('CREATE SCHEMA "' . self::otherSchema() . '"');
         $schema = $this->connection->quote(self::schema());
         $this->connection->exec(
             "DO \$do\$
             DECLARE
                 types CONSTANT text[] := ARRAY[
-                    'name', 'text', 'oid', 'integer', 'real', 'double precision', '\"char\"'
+                    'name', 'text', 'oid', 'oidvector', 'integer', 'real', 'double precision', '\"char\"'
                 ];
                 left_type text;
                 right_type text;
@@ -143,7 +170,7 @@ final class ForeignOperatorsTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
-        $this->connection->exec('DROP SCHEMA ' . self::quotedSchema() . ' CASCADE');
+        $this->connection->exec('DROP SCHEMA ' . self::quotedSchema() . ', "' . self::otherSchema() . '" CASCADE');
         // Config reads the configuration file again.
         (new \ReflectionProperty(Config::class, 'conf'))->setValue(null, null);
         $_SESSION = [];
@@ -163,6 +190,11 @@ final class ForeignOperatorsTest extends TestCase
         }
 
         self::fail('The schema has no function "total".');
+    }
+
+    private static function otherSchema(): string
+    {
+        return TestEnvironment::perThread('ppa_test_foreign_operators_moved');
     }
 
     private static function quotedSchema(): string

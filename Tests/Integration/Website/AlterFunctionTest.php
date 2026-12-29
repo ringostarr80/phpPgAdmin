@@ -192,6 +192,22 @@ final class AlterFunctionTest extends TestCase
         }
     }
 
+    public function testTheFormOffersARoleWithAnExpiryDateThatPhpCannotParse(): void
+    {
+        $this->create(self::ADD_NUMBERS);
+        $this->connection->exec('CREATE ROLE ' . self::quote(self::owner()) . " VALID UNTIL '2031-12-31 04:05'");
+        // PHP takes 31/12/2031 for a day in the 31st month. Only the connection of the page writes dates like that.
+        putenv('PGOPTIONS=-c datestyle=sql,dmy');
+
+        try {
+            $form = self::form();
+        } finally {
+            putenv('PGOPTIONS');
+        }
+
+        self::assertContains(self::owner(), self::values($form, './/select[@id="formOwner"]/option'));
+    }
+
     public function testTheFormOffersTheSchemaOfARoutineOfTheSystem(): void
     {
         // The schemas leave out those of the system, unless show_system is set.

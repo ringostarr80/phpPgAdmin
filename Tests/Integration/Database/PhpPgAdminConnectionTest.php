@@ -951,6 +951,33 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame(self::md5PasswordOfTheRole($connection), self::passwordOfTheRole($connection));
     }
 
+    public function testGetRoleNamesListsTheRolesSortedByNameWhateverTheirExpiryDate(): void
+    {
+        $connection = self::connection();
+        $roleNames = [TestEnvironment::perThread('ppa_test_role_b'), TestEnvironment::perThread('ppa_test_role_a')];
+        // In the transaction, so that no other connection sees roles whose expiry date PHP cannot parse.
+        $connection->beginTransaction();
+
+        try {
+            foreach ($roleNames as $roleName) {
+                $connection->exec("CREATE ROLE \"{$roleName}\" VALID UNTIL '-infinity'");
+            }
+
+            $names = $connection->getRoleNames();
+        } finally {
+            $connection->rollBack();
+        }
+
+        foreach ($roleNames as $roleName) {
+            self::assertContains($roleName, $names);
+        }
+
+        $sortedNames = $names;
+        // Like PostgreSQL sorts a name, by its bytes.
+        sort($sortedNames, SORT_STRING);
+        self::assertSame($sortedNames, $names);
+    }
+
     public function testGetRolesLeavesOutTheRoleThatIsGiven(): void
     {
         $connection = $this->connectionForRoles();

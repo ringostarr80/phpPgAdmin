@@ -755,6 +755,27 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The roles of the server, sorted by name, for the choices of a form. Unlike getRoles(), it works for every role:
+     * that one fails when PHP cannot parse the expiry date of one of them, like with some settings of DateStyle.
+     *
+     * @return list<string>
+     */
+    public function getRoleNames(): array
+    {
+        $statement = $this->prepare('SELECT rolname FROM pg_catalog.pg_roles ORDER BY rolname');
+        $statement->execute();
+
+        $roleNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($roleName = $statement->fetchColumn())) {
+            $roleNames[] = $roleName;
+        }
+
+        return $roleNames;
+    }
+
+    /**
      * @return array<Role>
      */
     public function getRoles(string $excludeRolename = ''): array

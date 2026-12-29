@@ -6,7 +6,7 @@ namespace PhpPgAdmin\Website;
 
 use PhpPgAdmin\{Config, Session, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Database\PhpPgAdminConnection;
-use PhpPgAdmin\DDD\ValueObjects\{Role, Routine};
+use PhpPgAdmin\DDD\ValueObjects\Routine;
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
@@ -256,7 +256,7 @@ final class AlterFunction extends CreateFunction
             $dom,
             'formOwner',
             _('Owner'),
-            array_map(static fn (Role $role): string => $role->Name, $db->getRoles()),
+            $db->getRoleNames(),
             self::enteredInAttribute('formOwner', $routine->Owner),
         );
 

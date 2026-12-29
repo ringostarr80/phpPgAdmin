@@ -1590,6 +1590,9 @@ msgstr "Modificouse despois de abrir este formulario. Abra de novo o formulario 
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Os campos do formulario non chegaron. Pode que o formulario sexa máis grande do que acepta PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Só os administradores poden cambiar este código, xa que LEAKPROOF e algúns parámetros de SET están reservados para eles."
+
 msgid "Object File"
 msgstr "Ficheiro de obxecto"
 

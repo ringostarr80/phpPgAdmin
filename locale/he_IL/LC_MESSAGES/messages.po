@@ -1220,6 +1220,9 @@ msgstr "היא שונתה לאחר שטופס זה נפתח. פתח את הטו�
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "שדות הטופס לא הגיעו. ייתכן שהטופס גדול ממה ש-PHP מקבל (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "רק משתמשי על יכולים לשנות קוד זה, מכיוון ש-LEAKPROOF וחלק מהפרמטרים של SET שמורים להם."
+
 msgid "Object File"
 msgstr "קובץ אובייקט"
 

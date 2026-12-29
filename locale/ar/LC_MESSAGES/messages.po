@@ -1199,6 +1199,9 @@ msgstr "حدث تغيير بعد فتح هذا النموذج. افتح النم
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "لم تصل حقول النموذج. قد يكون النموذج أكبر مما يقبله PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "لا يمكن تغيير هذا الكود إلا للمستخدمين ذوي الصلاحيات العليا، لأن LEAKPROOF وبعض معاملات SET محجوزة لهم."
+
 # Triggers
 msgid "Trigger"
 msgstr "محفّز Trigger"

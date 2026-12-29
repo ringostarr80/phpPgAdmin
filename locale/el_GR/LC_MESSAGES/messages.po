@@ -1379,6 +1379,9 @@ msgstr "Άλλαξε αφού ανοίχτηκε αυτή η φόρμα. Ανο�
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Τα πεδία της φόρμας δεν έφτασαν. Η φόρμα ίσως είναι μεγαλύτερη από όσο δέχεται η PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Μόνο οι υπερχρήστες μπορούν να αλλάξουν αυτόν τον κώδικα, επειδή το LEAKPROOF και ορισμένες παράμετροι του SET προορίζονται μόνο για αυτούς."
+
 msgid "Object File"
 msgstr "Αρχείο αντικειμένου"
 

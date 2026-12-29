@@ -1403,6 +1403,9 @@ msgstr "È stata modificata dopo l'apertura di questo modulo. Riaprire il modulo
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "I campi del modulo non sono arrivati. Il modulo potrebbe essere più grande di quanto PHP accetti (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Solo i superuser possono modificare questo codice, perché LEAKPROOF e alcuni parametri di SET sono riservati a loro."
+
 msgid "Object File"
 msgstr "File oggetto"
 

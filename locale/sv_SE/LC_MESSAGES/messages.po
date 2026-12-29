@@ -1157,6 +1157,9 @@ msgstr "Den ändrades efter att det här formuläret öppnades. Öppna formulär
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Formulärets fält kom inte fram. Formuläret kan vara större än vad PHP accepterar (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Endast superanvändare kan ändra den här koden, eftersom LEAKPROOF och vissa SET-parametrar är reserverade för dem."
+
 # Triggers
 msgid "Trigger"
 msgstr "Mekanism"

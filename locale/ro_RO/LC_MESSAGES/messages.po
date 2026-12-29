@@ -1400,6 +1400,9 @@ msgstr "A fost modificată după deschiderea acestui formular. Deschideţi din n
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Câmpurile formularului nu au ajuns. Formularul este poate mai mare decât acceptă PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Numai utilizatorii privilegiaţi pot modifica acest cod, deoarece LEAKPROOF şi unii parametri SET le sunt rezervaţi."
+
 msgid "Object File"
 msgstr "Fişier obiect"
 

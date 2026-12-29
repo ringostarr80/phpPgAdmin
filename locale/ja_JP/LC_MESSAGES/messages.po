@@ -1482,6 +1482,9 @@ msgstr "このフォームを開いた後に変更されました。現在の値
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "フォームの項目が届きませんでした。フォームが PHP の受け付けるサイズ (post_max_size) を超えている可能性があります。"
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF と一部の SET パラメータはスーパーユーザー専用のため、このコードを変更できるのはスーパーユーザーだけです。"
+
 msgid "Object File"
 msgstr "オブジェクトファイル"
 

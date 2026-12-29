@@ -1076,6 +1076,9 @@ msgstr "Deze is gewijzigd nadat dit formulier werd geopend. Open het formulier o
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "De velden van het formulier zijn niet aangekomen. Het formulier is misschien groter dan PHP accepteert (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Alleen superusers kunnen deze code wijzigen, omdat LEAKPROOF en sommige SET-parameters aan hen zijn voorbehouden."
+
 msgid "strshowalltriggers"
 msgstr "Toon alle triggers"
 

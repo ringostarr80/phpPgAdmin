@@ -1609,6 +1609,9 @@ msgstr "Ji buvo pakeista po to, kai ši forma buvo atidaryta. Atidarykite formą
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Formos laukai nebuvo gauti. Galbūt forma didesnė, nei priima PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Šį kodą gali keisti tik superuser naudotojai, nes LEAKPROOF ir kai kurie SET parametrai skirti tik jiems."
+
 msgid "Object File"
 msgstr "Objektinis Failas"
 

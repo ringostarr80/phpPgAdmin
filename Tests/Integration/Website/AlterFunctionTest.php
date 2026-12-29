@@ -44,6 +44,7 @@ final class AlterFunctionTest extends TestCase
     private const EMPTY_PROCEDURE = "CREATE PROCEDURE %s.nothing() LANGUAGE sql AS ''";
     private const HANDLER = "CREATE FUNCTION %s.handler() RETURNS language_handler
         LANGUAGE c AS '\$libdir/plpgsql', 'plpgsql_call_handler'";
+    private const PASSWORD = 'ppa_test_password';
     private const ROW_COUNT = "CREATE FUNCTION %s.row_count() RETURNS bigint
         LANGUAGE internal WINDOW AS 'window_row_number'";
 
@@ -732,6 +733,41 @@ final class AlterFunctionTest extends TestCase
         self::assertCount(1, $messages);
         self::assertStringStartsWith($message, $messages[0]);
         self::assertSame($routine->Signature->Name, $this->reread($routine)->Signature->Name);
+    }
+
+    /**
+     * @param non-empty-string $message
+     */
+    #[TestWith(['FUNCTION', 'RETURNS integer LEAKPROOF', 'Function update failed. - SQLSTATE[42501]'])]
+    #[TestWith(['PROCEDURE', "SET log_min_messages = 'error'", 'Procedure update failed. - SQLSTATE[42501]'])]
+    public function testAnAlterOfCodeThatNeedsASuperuserSaysSo(string $kind, string $clauses, string $message): void
+    {
+        $owner = self::quote(self::owner());
+        $password = self::PASSWORD;
+        $this->connection->exec(
+            "CREATE ROLE {$owner} LOGIN PASSWORD '{$password}';
+            GRANT USAGE, CREATE ON SCHEMA " . self::quote(self::schema()) . " TO {$owner}",
+        );
+        $routine = $this->create(
+            "CREATE {$kind} %1\$s.one() {$clauses} LANGUAGE sql AS 'SELECT 1';
+            ALTER {$kind} %1\$s.one() OWNER TO {$owner}",
+        );
+        RunningServer::logInAs(self::owner(), $password);
+        $_POST = self::posted(['formDefinition' => 'SELECT 2']);
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+        $body = PageBody::afterPost(AlterFunction::class);
+        $messages = PageBody::query($body, './/p[@class="message"]');
+
+        self::assertCount(1, $messages);
+        self::assertStringStartsWith($message, $messages[0]->textContent);
+        self::assertCount(1, PageBody::query($messages[0], './br'));
+        self::assertSame(
+            'Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them.',
+            $messages[0]->lastChild?->textContent,
+        );
+        self::assertSame('SELECT 2', PageBody::fieldValue(PageBody::onlyElement($body, 'form'), 'formDefinition'));
+        self::assertEquals($routine, $this->reread($routine));
     }
 
     public function testAnAlterWithACostBeyondTheRangeOfPostgreSqlShowsAnErrorAndAltersNothing(): void

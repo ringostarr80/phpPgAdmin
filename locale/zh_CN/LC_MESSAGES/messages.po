@@ -1591,6 +1591,9 @@ msgstr "此表单打开后，该对象已被更改。请重新打开表单以查
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "未收到表单的字段。表单可能超过了 PHP 接受的大小 (post_max_size)。"
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "只有超级用户才能更改此代码，因为 LEAKPROOF 和某些 SET 参数仅供超级用户使用。"
+
 msgid "Object File"
 msgstr "对象文件"
 

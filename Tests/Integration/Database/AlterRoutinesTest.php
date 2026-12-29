@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Database;
 
+use PhpPgAdmin\Application\Exceptions\SuperuserRequiredException;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Routine;
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
@@ -21,6 +22,11 @@ final class AlterRoutinesTest extends TestCase
      * The SQLSTATE of a routine with the name and the arguments of another one (duplicate_function).
      */
     private const SQLSTATE_DUPLICATE_FUNCTION = '42723';
+
+    /**
+     * The SQLSTATE of a statement that the user may not run (insufficient_privilege).
+     */
+    private const SQLSTATE_INSUFFICIENT_PRIVILEGE = '42501';
 
     /**
      * The SQLSTATE of several commands in a statement that takes only one (syntax_error).
@@ -775,6 +781,79 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame('', $altered->Comment);
     }
 
+    /**
+     * PostgreSQL does not list dynamic_library_path for other users, and knows no parameter ppa_test.level.
+     *
+     * @param 'FUNCTION'|'PROCEDURE' $kind
+     */
+    #[TestWith(['FUNCTION', 'RETURNS integer LEAKPROOF'])]
+    #[TestWith(['FUNCTION', "RETURNS integer SET search_path = public SET log_min_messages = 'error'"])]
+    #[TestWith(['PROCEDURE', "SET log_min_messages = 'error'"])]
+    #[TestWith(['FUNCTION', "RETURNS integer SET dynamic_library_path = 'a=b'"])]
+    #[TestWith(['FUNCTION', "RETURNS integer SET ppa_test.level = '1'"])]
+    public function testAlterRoutineTellsThatNewCodeNeedsASuperuser(string $kind, string $clauses): void
+    {
+        $routine = $this->createForOwner($kind, $clauses);
+
+        try {
+            $this->alter($routine, implementation: new Implementation('sql', 'SELECT 2'), comment: 'Never set');
+            self::fail('Expected PostgreSQL to refuse the code.');
+        } catch (SuperuserRequiredException $e) {
+            $previous = $e->getPrevious();
+
+            self::assertInstanceOf(\PDOException::class, $previous);
+            self::assertSame(self::SQLSTATE_INSUFFICIENT_PRIVILEGE, $previous->getCode());
+            self::assertSame($previous->getMessage(), $e->getMessage());
+        }
+
+        self::assertFalse($this->connection->inTransaction());
+        self::assertEquals($routine, $this->reread($routine));
+    }
+
+    /**
+     * The owner may not create anything in the schema, which has nothing to do with the SET that every user may use.
+     */
+    public function testAlterRoutineTellsNothingAboutASuperuserWhenAnotherPrivilegeIsMissing(): void
+    {
+        $routine = $this->createForOwner('FUNCTION', "RETURNS integer SET search_path = public SET datestyle = 'ISO'");
+        $this->connection->exec(
+            'RESET ROLE;
+            REVOKE CREATE ON SCHEMA ' . self::quotedSchema() . ' FROM ' . self::quote(self::owner()) . ';
+            SET ROLE ' . self::quote(self::owner()),
+        );
+
+        try {
+            $this->alter($routine, implementation: new Implementation('sql', 'SELECT 2'));
+            self::fail('Expected PostgreSQL to refuse the code.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_INSUFFICIENT_PRIVILEGE, $e->getCode());
+        }
+    }
+
+    public function testAlterRoutineTellsNothingAboutASuperuserWhenTheNewCodeIsWrong(): void
+    {
+        $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql LEAKPROOF AS 'SELECT 1'");
+
+        $this->expectException(\PDOException::class);
+
+        $this->alter($routine, implementation: new Implementation('sql', 'SELECT missing_column'));
+    }
+
+    /**
+     * Without new code, PostgreSQL does not check again who may set LEAKPROOF.
+     */
+    public function testAlterRoutineLetsTheOwnerChangeTheRestOfALeakproofFunction(): void
+    {
+        $routine = $this->createForOwner('FUNCTION', 'RETURNS integer LEAKPROOF');
+
+        $this->alter($routine, signature: new Signature(self::schema(), 'uno'), comment: 'One');
+
+        $altered = $this->reread($routine);
+
+        self::assertSame('uno', $altered->Signature->Name);
+        self::assertSame('One', $altered->Comment);
+    }
+
     public function testAlterRoutineThatFailsLeavesTheConnectionOutOfTheTransactionAndTheRoutineAsItWas(): void
     {
         $this->create("CREATE FUNCTION %s.one(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
@@ -887,6 +966,26 @@ final class AlterRoutinesTest extends TestCase
         self::assertIsInt($oid);
 
         return $this->connection->getRoutine($oid) ?? self::fail('The routine was not created.');
+    }
+
+    /**
+     * Creates the routine as the superuser of the tests, gives it to the owner, who is none, and goes on as that role.
+     *
+     * @param 'FUNCTION'|'PROCEDURE' $kind
+     * @param string $clauses What it has besides its language and its code.
+     */
+    private function createForOwner(string $kind, string $clauses): Routine
+    {
+        $owner = self::quote(self::owner());
+        $schema = self::quotedSchema();
+        $this->connection->exec("GRANT USAGE, CREATE ON SCHEMA {$schema} TO {$owner}");
+        $routine = $this->create(
+            "CREATE {$kind} %1\$s.one() {$clauses} LANGUAGE sql AS 'SELECT 1';
+            ALTER {$kind} %1\$s.one() OWNER TO {$owner}",
+        );
+        $this->connection->exec("SET ROLE {$owner}");
+
+        return $routine;
     }
 
     /**

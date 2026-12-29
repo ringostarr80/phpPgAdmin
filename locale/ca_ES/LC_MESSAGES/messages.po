@@ -1585,6 +1585,9 @@ msgstr "S'ha modificat després d'obrir aquest formulari. Torni a obrir el formu
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Els camps del formulari no han arribat. Potser el formulari és més gran del que accepta PHP (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Només els superusuaris poden canviar aquest codi, ja que LEAKPROOF i alguns paràmetres de SET els estan reservats."
+
 msgid "Object File"
 msgstr "Fitxer objecte"
 

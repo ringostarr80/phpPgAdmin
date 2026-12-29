@@ -10,6 +10,7 @@ use PhpPgAdmin\Application\DTO\{
     Routine as DTORoutine,
     Tablespace as DTOTablespace,
 };
+use PhpPgAdmin\Application\Exceptions\SuperuserRequiredException;
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
@@ -66,6 +67,11 @@ final class PhpPgAdminConnection extends \PDO
      * The largest number of the type real, in which PostgreSQL stores the cost and the rows of a function.
      */
     private const MAX_REAL = 3.402_823_5e38;
+
+    /**
+     * The SQLSTATE of a statement that the user may not run (insufficient_privilege).
+     */
+    private const SQLSTATE_INSUFFICIENT_PRIVILEGE = '42501';
 
     /**
      * The start of a body in standard SQL: RETURN or BEGIN ATOMIC, with the whitespace and the comments before and
@@ -158,6 +164,8 @@ final class PhpPgAdminConnection extends \PDO
      * @param Implementation $implementation The new code, in the language of the routine, which cannot change.
      * @param Attributes $attributes Of a procedure, only the security can change, as it has none of the others.
      * @throws \InvalidArgumentException For code in another language.
+     * @throws SuperuserRequiredException For new code that PostgreSQL refuses, when the routine has something that only
+     *  a superuser may set.
      * @throws \UnexpectedValueException For new code, when the code of the routine changed since it was read, and for a
      *  new cost or new rows that PostgreSQL cannot store.
      */
@@ -1251,6 +1259,8 @@ final class PhpPgAdminConnection extends \PDO
 
         $estimates = $this->selectEstimates($routine);
         $extensionNames = $this->selectNamesOfExtensions($routine);
+        // PostgreSQL answers no more queries in the transaction after it refused the code.
+        $isReservedForSuperusers = $this->isReservedForSuperusers($routine);
         $attributes = $routine->Attributes;
 
         // The definition would have Infinity for them, which is no number in SQL.
@@ -1264,7 +1274,14 @@ final class PhpPgAdminConnection extends \PDO
         // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
         // With another one, the names could mean other types, tables and functions. The code has them for this one.
         $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
-        $this->execWithCode($this->selectDefinitionHead($routine), $implementation);
+
+        try {
+            $this->execWithCode($this->selectDefinitionHead($routine), $implementation);
+        } catch (\PDOException $e) {
+            throw $isReservedForSuperusers && $e->getCode() === self::SQLSTATE_INSUFFICIENT_PRIVILEGE
+                ? new SuperuserRequiredException($e->getMessage(), previous: $e)
+                : $e;
+        }
 
         // The other statements name the types of the arguments as they were read, with the search path from before.
         $this->setSearchPath($searchPath);
@@ -1418,6 +1435,31 @@ final class PhpPgAdminConnection extends \PDO
         $statement = $this->prepare("SELECT pg_catalog.to_regprocedure('pg_catalog.pg_get_function_sqlbody(oid)')");
         $statement->execute();
 
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
+     * Tells whether the routine has something that only a superuser may set: LEAKPROOF, or a SET for a parameter that
+     * not every user may set. PostgreSQL checks this again when it replaces the code, even if nothing of it changes.
+     */
+    private function isReservedForSuperusers(Routine $routine): bool
+    {
+        // PostgreSQL does not list the parameters that the user may not see or that no loaded library defines, and
+        // refuses a SET for them too. Without its schema, an operator could be one that another user created.
+        $statement = $this->prepare(
+            "SELECT p.proname
+            FROM pg_catalog.pg_proc p
+            WHERE p.oid OPERATOR(pg_catalog.=) :oid AND (p.proleakproof OR EXISTS (
+                SELECT 1
+                FROM pg_catalog.unnest(p.proconfig) c (setting)
+                    LEFT JOIN pg_catalog.pg_settings s
+                        ON s.name OPERATOR(pg_catalog.=) pg_catalog.split_part(c.setting, '=', 1)
+                WHERE COALESCE(s.context, '') OPERATOR(pg_catalog.<>) 'user'
+            ))",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        // The name, or no row if every user may set all of it.
         return is_string($statement->fetchColumn());
     }
 

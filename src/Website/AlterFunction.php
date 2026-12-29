@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Website;
 
 use PhpPgAdmin\{Config, Session, TrailSubject, Website, WebsiteComponents};
+use PhpPgAdmin\Application\Exceptions\SuperuserRequiredException;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Routine;
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
@@ -151,9 +152,16 @@ final class AlterFunction extends CreateFunction
                 attributes: self::enteredAttributes($routine),
                 comment: RequestParameter::getText('formComment') ?? $routine->Comment,
             );
-        } catch (\PDOException | \UnexpectedValueException $e) {
+        } catch (\PDOException | SuperuserRequiredException | \UnexpectedValueException $e) {
             $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.'))
                 . ' - ' . $e->getMessage();
+
+            // The form does not show LEAKPROOF and SET, so the error of PostgreSQL alone would be a riddle.
+            if ($e instanceof SuperuserRequiredException) {
+                $this->message .= "\n" . _(
+                    'Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them.',
+                );
+            }
 
             return null;
         }

@@ -1285,6 +1285,9 @@ msgstr "Bola zmenená po otvorení tohto formulára. Ak chceš vidieť aktuálne
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Polia formulára neprišli. Formulár je možno väčší, než PHP prijíma (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Tento kód môžu zmeniť iba superuseri, pretože LEAKPROOF a niektoré parametre SET sú vyhradené pre nich."
+
 msgid "Object File"
 msgstr "Objektový súbor"
 

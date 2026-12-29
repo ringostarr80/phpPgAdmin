@@ -1585,6 +1585,9 @@ msgstr "Az űrlap megnyitása után módosult. Nyissa meg újra az űrlapot az a
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Az űrlap mezői nem érkeztek meg. Lehet, hogy az űrlap nagyobb, mint amit a PHP elfogad (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Ezt a kódot csak rendszergazdák módosíthatják, mert a LEAKPROOF és néhány SET-paraméter nekik van fenntartva."
+
 msgid "Object File"
 msgstr "Célkód fájl"
 

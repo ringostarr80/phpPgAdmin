@@ -1115,6 +1115,9 @@ msgstr "Энэ маягтыг нээсний дараа өөрчлөгдсөн �
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Маягтын талбарууд ирсэнгүй. Маягт нь PHP-ийн хүлээн авах хэмжээнээс (post_max_size) том байж магадгүй."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF болон SET-ийн зарим параметр нь зөвхөн супер хэрэглэгчдэд зориулагдсан тул энэ кодыг зөвхөн тэд өөрчилж чадна."
+
 # Triggers
 msgid "Trigger"
 msgstr "євЩЧЧХв"

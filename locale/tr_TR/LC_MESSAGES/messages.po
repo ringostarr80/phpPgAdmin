@@ -1282,6 +1282,9 @@ msgstr "Bu form açıldıktan sonra değiştirildi. Geçerli değerleri görmek 
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Formun alanları ulaşmadı. Form, PHP'nin kabul ettiğinden (post_max_size) büyük olabilir."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF ve bazı SET parametreleri superuser'lara ayrıldığından bu kodu yalnızca onlar değiştirebilir."
+
 msgid "Object File"
 msgstr "Nesne dosyası"
 

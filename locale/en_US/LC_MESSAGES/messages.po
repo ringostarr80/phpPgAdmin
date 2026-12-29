@@ -1747,6 +1747,9 @@ msgstr "It was changed after this form was opened. Open the form again to see it
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+
 # original: "strobjectfile"
 msgid "Object File"
 msgstr "Object File"

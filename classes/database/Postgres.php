@@ -55,7 +55,6 @@ class Postgres extends ADODB_base
         'WIN1256' => 'CP1256',
         'WIN1258' => 'CP1258'
     );
-    var $defaultprops = array('', '', '');
     // Extra "magic" types.  BIGSERIAL was added in PostgreSQL 7.2.
     var $extraTypes = array('SERIAL', 'BIGSERIAL');
     // Foreign key stuff.  First element MUST be the default.
@@ -63,10 +62,6 @@ class Postgres extends ADODB_base
     var $fkdeferrable = array('NOT DEFERRABLE', 'DEFERRABLE');
     var $fkinitial = array('INITIALLY IMMEDIATE', 'INITIALLY DEFERRED');
     var $fkmatches = array('MATCH SIMPLE', 'MATCH FULL');
-    // Function properties
-    var $funcprops = array( array('', 'VOLATILE', 'IMMUTABLE', 'STABLE'),
-                            array('', 'CALLED ON NULL INPUT', 'RETURNS NULL ON NULL INPUT'),
-                            array('', 'SECURITY INVOKER', 'SECURITY DEFINER'));
     // Default help URL
     var $help_base;
     // Help sub pages
@@ -4694,228 +4689,6 @@ class Postgres extends ADODB_base
         return $this->selectSet($sql);
     }
 
-    /**
-     * Returns an array containing a function's properties
-     * @param $f The array of data for the function
-     * @return An array containing the properties
-     */
-    function getFunctionProperties($f)
-    {
-        $temp = array();
-
-        // Volatility
-        if ($f['provolatile'] === 'v') {
-            $temp[] = 'VOLATILE';
-        } elseif ($f['provolatile'] === 'i') {
-            $temp[] = 'IMMUTABLE';
-        } elseif ($f['provolatile'] === 's') {
-            $temp[] = 'STABLE';
-        } else {
-            return -1;
-        }
-
-        // Null handling
-        $f['proisstrict'] = $this->phpBool($f['proisstrict']);
-        if ($f['proisstrict']) {
-            $temp[] = 'RETURNS NULL ON NULL INPUT';
-        } else {
-            $temp[] = 'CALLED ON NULL INPUT';
-        }
-
-        // Security
-        $f['prosecdef'] = $this->phpBool($f['prosecdef']);
-        if ($f['prosecdef']) {
-            $temp[] = 'SECURITY DEFINER';
-        } else {
-            $temp[] = 'SECURITY INVOKER';
-        }
-
-        return $temp;
-    }
-
-    /**
-     * Updates (replaces) a function.
-     * @param $function_oid The OID of the function
-     * @param $funcname The name of the function to create
-     * @param $newname The new name for the function
-     * @param $args The array of argument types
-     * @param $returns The return type
-     * @param $definition The definition for the new function
-     * @param $language The language the function is written for
-     * @param $flags An array of optional flags
-     * @param $setof True if returns a set, false otherwise
-     * @param $comment The comment on the function
-     * @return 0 success
-     * @return -1 transaction error
-     * @return -3 create function error
-     * @return -4 comment error
-     * @return -5 rename function error
-     * @return -6 alter owner error
-     * @return -7 alter schema error
-     */
-    function setFunction($function_oid, $funcname, $newname, $args, $returns, $definition, $language, $flags, $setof, $funcown, $newown, $funcschema, $newschema, $cost, $rows, $comment)
-    {
-        // Begin a transaction
-        $status = $this->beginTransaction();
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -1;
-        }
-
-        // Replace the existing function
-        $status = $this->createFunction($funcname, $args, $returns, $definition, $language, $flags, $setof, $cost, $rows, $comment, true);
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return $status;
-        }
-
-        $f_schema = $this->schema;
-        $this->fieldClean($f_schema);
-
-        // Rename the function, if necessary
-        $this->fieldClean($newname);
-        /* $funcname is escaped in createFunction */
-        if ($funcname != $newname) {
-            $sql = "ALTER FUNCTION \"{$f_schema}\".\"{$funcname}\"({$args}) RENAME TO \"{$newname}\"";
-            $status = $this->execute($sql);
-            if ($status != 0) {
-                $this->rollbackTransaction();
-                return -5;
-            }
-
-            $funcname = $newname;
-        }
-
-        // Alter the owner, if necessary
-        if ($this->hasFunctionAlterOwner()) {
-            $this->fieldClean($newown);
-            if ($funcown != $newown) {
-                $sql = "ALTER FUNCTION \"{$f_schema}\".\"{$funcname}\"({$args}) OWNER TO \"{$newown}\"";
-                $status = $this->execute($sql);
-                if ($status != 0) {
-                    $this->rollbackTransaction();
-                    return -6;
-                }
-            }
-        }
-
-        // Alter the schema, if necessary
-        if ($this->hasFunctionAlterSchema()) {
-            $this->fieldClean($newschema);
-            /* $funcschema is escaped in createFunction */
-            if ($funcschema != $newschema) {
-                $sql = "ALTER FUNCTION \"{$f_schema}\".\"{$funcname}\"({$args}) SET SCHEMA \"{$newschema}\"";
-                $status = $this->execute($sql);
-                if ($status != 0) {
-                    $this->rollbackTransaction();
-                    return -7;
-                }
-            }
-        }
-
-        return $this->endTransaction();
-    }
-
-    /**
-     * Creates a new function.
-     * @param $funcname The name of the function to create
-     * @param $args A comma separated string of types
-     * @param $returns The return type
-     * @param $definition The definition for the new function
-     * @param $language The language the function is written for
-     * @param $flags An array of optional flags
-     * @param $setof True if it returns a set, false otherwise
-     * @param $rows number of rows planner should estimate will be returned
-     * @param $cost cost the planner should use in the function execution step
-     * @param $comment Comment for the function
-     * @param $replace (optional) True if OR REPLACE, false for normal
-     * @return 0 success
-     * @return -3 create function failed
-     * @return -4 set comment failed
-     */
-    function createFunction($funcname, $args, $returns, $definition, $language, $flags, $setof, $cost, $rows, $comment, $replace = false)
-    {
-        // Begin a transaction
-        $status = $this->beginTransaction();
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -1;
-        }
-
-        $this->fieldClean($funcname);
-        $this->clean($args);
-        $this->fieldClean($language);
-        $this->arrayClean($flags);
-        $this->clean($cost);
-        $this->clean($rows);
-        $f_schema = $this->schema;
-        $this->fieldClean($f_schema);
-
-        $sql = "CREATE";
-        if ($replace) {
-            $sql .= " OR REPLACE";
-        }
-        $sql .= " FUNCTION \"{$f_schema}\".\"{$funcname}\" (";
-
-        if ($args != '') {
-            $sql .= $args;
-        }
-
-        // For some reason, the returns field cannot have quotes...
-        $sql .= ") RETURNS ";
-        if ($setof) {
-            $sql .= "SETOF ";
-        }
-        $sql .= "{$returns} AS ";
-
-        if (is_array($definition)) {
-            $this->arrayClean($definition);
-            $sql .= "'" . $definition[0] . "'";
-            if ($definition[1]) {
-                $sql .= ",'" . $definition[1] . "'";
-            }
-        } else {
-            $this->clean($definition);
-            $sql .= "'" . $definition . "'";
-        }
-
-        $sql .= " LANGUAGE \"{$language}\"";
-
-        // Add costs
-        if (!empty($cost)) {
-            $sql .= " COST {$cost}";
-        }
-
-        if ($rows <> 0) {
-            $sql .= " ROWS {$rows}";
-        }
-
-        // Add flags
-        foreach ($flags as $v) {
-            // Skip default flags
-            if ($v == '') {
-                continue;
-            } else {
-                $sql .= "\n{$v}";
-            }
-        }
-
-        $status = $this->execute($sql);
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -3;
-        }
-
-        /* set the comment */
-        $status = $this->setComment('FUNCTION', "\"{$funcname}\"({$args})", null, $comment);
-        if ($status != 0) {
-            $this->rollbackTransaction();
-            return -4;
-        }
-
-        return $this->endTransaction();
-    }
-
     // Type functions
 
     /**
@@ -8873,27 +8646,11 @@ class Postgres extends ADODB_base
     {
         return true;
     }
-    function hasFunctionAlterOwner()
-    {
-        return true;
-    }
-    function hasFunctionAlterSchema()
-    {
-        return true;
-    }
-    function hasFunctionCosting()
-    {
-        return true;
-    }
     function hasFunctionGUC()
     {
         return true;
     }
     function hasGrantOption()
-    {
-        return true;
-    }
-    function hasNamedParams()
     {
         return true;
     }

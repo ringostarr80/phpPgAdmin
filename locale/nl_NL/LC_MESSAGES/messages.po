@@ -365,10 +365,10 @@ msgstr "Argumenten"
 msgid "Language"
 msgstr "taal"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "U dient uw functie een naam te geven."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "U dient uw functie te definiëren."
 
 # Triggers
@@ -1028,11 +1028,26 @@ msgstr "Maak functie aan"
 msgid "strfunctionname"
 msgstr "Functie naam"
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Functie aangemaakt."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Het aanmaken van de functie is mislukt."
+
+msgid "Create procedure"
+msgstr "Procedure aanmaken"
+
+msgid "You must give a name for your procedure."
+msgstr "U dient uw procedure een naam te geven."
+
+msgid "You must give a definition for your procedure."
+msgstr "U dient uw procedure te definiëren."
+
+msgid "Procedure created."
+msgstr "Procedure aangemaakt."
+
+msgid "Procedure creation failed."
+msgstr "Het aanmaken van de procedure is mislukt."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Weet u zeker dat u de functie \"%s\" wilt verwijderen?"
@@ -1043,11 +1058,26 @@ msgstr "Functie verwijderd."
 msgid "Function drop failed."
 msgstr "Verwijdering van de functie mislukt."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Functie geupdate."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Het updaten van de functie is mislukt."
+
+msgid "Procedure updated."
+msgstr "Procedure geüpdatet."
+
+msgid "Procedure update failed."
+msgstr "Het updaten van de procedure is mislukt."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Deze is gewijzigd nadat dit formulier werd geopend. Open het formulier opnieuw om de huidige waarden te zien."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "De velden van het formulier zijn niet aangekomen. Het formulier is misschien groter dan PHP accepteert (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Alleen superusers kunnen deze code wijzigen, omdat LEAKPROOF en sommige SET-parameters aan hen zijn voorbehouden."
 
 msgid "strshowalltriggers"
 msgstr "Toon alle triggers"

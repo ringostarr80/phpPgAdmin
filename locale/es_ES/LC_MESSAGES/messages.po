@@ -1540,17 +1540,32 @@ msgstr "Retorna"
 msgid "Programming language"
 msgstr "Lenguaje de programación"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Debes darle un nombre a la función."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Debes darle una definición a la función."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Función creada."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Falló la creación de la función."
+
+msgid "Create procedure"
+msgstr "Crear procedimiento"
+
+msgid "You must give a name for your procedure."
+msgstr "Debes darle un nombre al procedimiento."
+
+msgid "You must give a definition for your procedure."
+msgstr "Debes darle una definición al procedimiento."
+
+msgid "Procedure created."
+msgstr "Procedimiento creado."
+
+msgid "Procedure creation failed."
+msgstr "Falló la creación del procedimiento."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "¿Estás seguro que quiere eliminar la función \"%s\"?"
@@ -1561,11 +1576,26 @@ msgstr "Función eliminada."
 msgid "Function drop failed."
 msgstr "Falló al eliminar la función."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Función actualizada."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Falló al actualizar la función."
+
+msgid "Procedure updated."
+msgstr "Procedimiento actualizado."
+
+msgid "Procedure update failed."
+msgstr "Falló al actualizar el procedimiento."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Se modificó después de abrir este formulario. Vuelve a abrir el formulario para ver los valores actuales."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Los campos del formulario no llegaron. Es posible que el formulario sea más grande de lo que acepta PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Solo los superusuarios pueden cambiar este código, ya que LEAKPROOF y algunos parámetros de SET están reservados para ellos."
 
 msgid "Object File"
 msgstr "Archivo de objeto"

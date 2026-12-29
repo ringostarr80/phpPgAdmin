@@ -1410,17 +1410,32 @@ msgstr "遞回"
 msgid "Programming language"
 msgstr "程序語言"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "您必需為您的函數給一個名稱。"
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "您必需為您的函數給一個定義。"
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "函數已建立。"
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "函數建立已失敗。"
+
+msgid "Create procedure"
+msgstr "建立預存程序"
+
+msgid "You must give a name for your procedure."
+msgstr "您必需為您的預存程序給一個名稱。"
+
+msgid "You must give a definition for your procedure."
+msgstr "您必需為您的預存程序給一個定義。"
+
+msgid "Procedure created."
+msgstr "預存程序已建立。"
+
+msgid "Procedure creation failed."
+msgstr "預存程序建立已失敗。"
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "您確定您要移除這個函數 \"%s\"?"
@@ -1431,11 +1446,26 @@ msgstr "函數已移除。"
 msgid "Function drop failed."
 msgstr "函數移除已失敗。"
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "函數已更新。"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "函數更新已失敗。"
+
+msgid "Procedure updated."
+msgstr "預存程序已更新。"
+
+msgid "Procedure update failed."
+msgstr "預存程序更新已失敗。"
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "此表單開啟後，該物件已被變更。請重新開啟表單以檢視目前的值。"
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "未收到表單的欄位。表單可能超過了 PHP 接受的大小 (post_max_size)。"
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "只有超級使用者才能變更此程式碼，因為 LEAKPROOF 和某些 SET 參數僅供超級使用者使用。"
 
 msgid "Object File"
 msgstr "物件檔案"

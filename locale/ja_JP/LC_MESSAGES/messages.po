@@ -1428,17 +1428,32 @@ msgstr "返り値"
 msgid "Programming language"
 msgstr "プログラミング言語"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "関数名を指定しなければなりません。"
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "関数の定義をしなければなりあせん。"
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "関数を作成しました。"
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "関数の作成に失敗しました。"
+
+msgid "Create procedure"
+msgstr "プロシージャを作成する"
+
+msgid "You must give a name for your procedure."
+msgstr "プロシージャ名を指定しなければなりません。"
+
+msgid "You must give a definition for your procedure."
+msgstr "プロシージャの定義をしなければなりません。"
+
+msgid "Procedure created."
+msgstr "プロシージャを作成しました。"
+
+msgid "Procedure creation failed."
+msgstr "プロシージャの作成に失敗しました。"
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "本当に関数「%s」を破棄しますか?"
@@ -1449,11 +1464,26 @@ msgstr "関数を破棄しました。"
 msgid "Function drop failed."
 msgstr "関数の破棄に失敗しました。"
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "関数を更新しました。"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "関数の更新に失敗しました。"
+
+msgid "Procedure updated."
+msgstr "プロシージャを更新しました。"
+
+msgid "Procedure update failed."
+msgstr "プロシージャの更新に失敗しました。"
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "このフォームを開いた後に変更されました。現在の値を確認するには、フォームを開き直してください。"
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "フォームの項目が届きませんでした。フォームが PHP の受け付けるサイズ (post_max_size) を超えている可能性があります。"
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "LEAKPROOF と一部の SET パラメータはスーパーユーザー専用のため、このコードを変更できるのはスーパーユーザーだけです。"
 
 msgid "Object File"
 msgstr "オブジェクトファイル"

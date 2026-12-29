@@ -943,17 +943,32 @@ msgstr "Argumentos"
 msgid "Programming language"
 msgstr "Linguagem"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Dê um nome à sua função."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "A função precisa de uma definição."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Função criada."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Falha na criação de função."
+
+msgid "Create procedure"
+msgstr "Criar procedimento"
+
+msgid "You must give a name for your procedure."
+msgstr "Dê um nome ao seu procedimento."
+
+msgid "You must give a definition for your procedure."
+msgstr "O procedimento precisa de uma definição."
+
+msgid "Procedure created."
+msgstr "Procedimento criado."
+
+msgid "Procedure creation failed."
+msgstr "Falha na criação do procedimento."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Tem certeza que quer eliminar a função \"%s\"?"
@@ -964,11 +979,26 @@ msgstr "Função eliminada."
 msgid "Function drop failed."
 msgstr "Falha ao eliminar de função."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Função actualizada"
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Falha na actualização da função."
+
+msgid "Procedure updated."
+msgstr "Procedimento actualizado."
+
+msgid "Procedure update failed."
+msgstr "Falha na actualização do procedimento."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Houve uma alteração depois de este formulário ter sido aberto. Abra novamente o formulário para ver os valores actuais."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Os campos do formulário não chegaram. O formulário pode ser maior do que o PHP aceita (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Só os super-utilizadores podem alterar este código, pois LEAKPROOF e alguns parâmetros de SET estão reservados para eles."
 
 # Triggers
 msgid "Trigger"

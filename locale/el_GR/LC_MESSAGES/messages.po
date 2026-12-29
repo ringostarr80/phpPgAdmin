@@ -1325,17 +1325,32 @@ msgstr "Επιστρέφει"
 msgid "Programming language"
 msgstr "Γλώσσα προγραμματισμού"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Πρέπει να δώσετε όνομα στη συνάρτηση."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Πρέπει να δώσετε ορισμό στη συνάρτηση."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Η συνάρτηση δημιουργήθηκε."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Η δημιουργία της συνάρτησης απέτυχε."
+
+msgid "Create procedure"
+msgstr "Δημιουργία διαδικασίας"
+
+msgid "You must give a name for your procedure."
+msgstr "Πρέπει να δώσετε όνομα στη διαδικασία."
+
+msgid "You must give a definition for your procedure."
+msgstr "Πρέπει να δώσετε ορισμό στη διαδικασία."
+
+msgid "Procedure created."
+msgstr "Η διαδικασία δημιουργήθηκε."
+
+msgid "Procedure creation failed."
+msgstr "Η δημιουργία της διαδικασίας απέτυχε."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Να διαγραφεί η συνάρτηση \"%s\"?"
@@ -1346,11 +1361,26 @@ msgstr "Η συνάρτηση διαγράφηκε."
 msgid "Function drop failed."
 msgstr "Η διαγραφή της συνάρτησης απέτυχε."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Η συνάρτηση ενημερώθηκε."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Η ενημέρωση της συνάρτησης απέτυχε."
+
+msgid "Procedure updated."
+msgstr "Η διαδικασία ενημερώθηκε."
+
+msgid "Procedure update failed."
+msgstr "Η ενημέρωση της διαδικασίας απέτυχε."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Άλλαξε αφού ανοίχτηκε αυτή η φόρμα. Ανοίξτε ξανά τη φόρμα για να δείτε τις τρέχουσες τιμές."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Τα πεδία της φόρμας δεν έφτασαν. Η φόρμα ίσως είναι μεγαλύτερη από όσο δέχεται η PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Μόνο οι υπερχρήστες μπορούν να αλλάξουν αυτόν τον κώδικα, επειδή το LEAKPROOF και ορισμένες παράμετροι του SET προορίζονται μόνο για αυτούς."
 
 msgid "Object File"
 msgstr "Αρχείο αντικειμένου"

@@ -1531,17 +1531,32 @@ msgstr "Retorna"
 msgid "Programming language"
 msgstr "Llenguatge de programació"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Ha de donar un nom a la funció."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Ha de donar una definició a la funció."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funció creada."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "No s'ha pogut crear la funció."
+
+msgid "Create procedure"
+msgstr "Crea un procediment"
+
+msgid "You must give a name for your procedure."
+msgstr "Ha de donar un nom al procediment."
+
+msgid "You must give a definition for your procedure."
+msgstr "Ha de donar una definició al procediment."
+
+msgid "Procedure created."
+msgstr "Procediment creat."
+
+msgid "Procedure creation failed."
+msgstr "No s'ha pogut crear el procediment."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Està segur de voler eliminar la funció \"%s\"?"
@@ -1552,11 +1567,26 @@ msgstr "Funció eliminada."
 msgid "Function drop failed."
 msgstr "No s'ha pogut eliminar la funció."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funció actualitzada."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "No s'ha pogut actualitzar la funció."
+
+msgid "Procedure updated."
+msgstr "Procediment actualitzat."
+
+msgid "Procedure update failed."
+msgstr "No s'ha pogut actualitzar el procediment."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "S'ha modificat després d'obrir aquest formulari. Torni a obrir el formulari per veure els valors actuals."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Els camps del formulari no han arribat. Potser el formulari és més gran del que accepta PHP (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Només els superusuaris poden canviar aquest codi, ja que LEAKPROOF i alguns paràmetres de SET els estan reservats."
 
 msgid "Object File"
 msgstr "Fitxer objecte"

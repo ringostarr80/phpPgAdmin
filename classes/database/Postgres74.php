@@ -682,14 +682,6 @@ class Postgres74 extends Postgres80
     {
         return false;
     }
-    function hasFunctionAlterOwner()
-    {
-        return false;
-    }
-    function hasNamedParams()
-    {
-        return false;
-    }
     function hasQueryCancel()
     {
         return false;

@@ -10,9 +10,11 @@ use PhpPgAdmin\Application\DTO\{
     Routine as DTORoutine,
     Tablespace as DTOTablespace,
 };
+use PhpPgAdmin\Application\Exceptions\SuperuserRequiredException;
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Options, Signature};
 use PhpPgAdmin\DDD\ValueObjects\Server\SslMode;
 use PhpPgAdmin\Enums\RevokeType;
 
@@ -60,6 +62,25 @@ final class PhpPgAdminConnection extends \PDO
         'WIN1258' => 'CP1258',
     ];
     public const MAX_NAME_LENGTH = 63;
+
+    /**
+     * The largest number of the type real, in which PostgreSQL stores the cost and the rows of a function.
+     */
+    private const MAX_REAL = 3.402_823_5e38;
+
+    /**
+     * The SQLSTATE of a statement that the user may not run (insufficient_privilege).
+     */
+    private const SQLSTATE_INSUFFICIENT_PRIVILEGE = '42501';
+
+    /**
+     * The start of a body in standard SQL: RETURN or BEGIN ATOMIC, with the whitespace and the comments before and
+     * between the keywords. As in PostgreSQL, a comment can have others in it. The possessive quantifiers keep each
+     * comment whole, so that a keyword in it does not count.
+     */
+    private const START_OF_STANDARD_SQL = '~^'
+        . '(?<gap>(?:\s++|--[^\r\n]*+|(?<comment>/\*(?:[^*/]++|\*(?!/)|/(?!\*)|(?&comment))*+\*/))*+)'
+        . '(?:RETURN|BEGIN(?&gap)ATOMIC)\b~i';
 
     public static function create(
         string $host,
@@ -135,6 +156,63 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Alters the routine in one transaction, all of it or nothing. Only what differs from the routine changes, so what
+     * the form does not show stays as it is, like PARALLEL, LEAKPROOF and SET.
+     *
+     * @param Routine $routine As getRoutine() gives it.
+     * @param Signature $signature The new schema and name. The arguments cannot change.
+     * @param Implementation $implementation The new code, in the language of the routine, which cannot change.
+     * @param Attributes $attributes Of a procedure, only the security can change, as it has none of the others.
+     * @throws \InvalidArgumentException For code in another language.
+     * @throws SuperuserRequiredException For new code that PostgreSQL refuses, when the routine has something that only
+     *  a superuser may set.
+     * @throws \UnexpectedValueException For new code, when the code of the routine changed since it was read, and for a
+     *  new cost or new rows that PostgreSQL cannot store.
+     */
+    public function alterRoutine(
+        Routine $routine,
+        Signature $signature,
+        string $owner,
+        Implementation $implementation,
+        Attributes $attributes,
+        string $comment = '',
+    ): void {
+        if ($implementation->Language !== $routine->Implementation->Language) {
+            throw new \InvalidArgumentException(
+                "The language of {$routine->Signature} cannot change to {$implementation->Language}.",
+            );
+        }
+
+        $this->beginTransaction();
+
+        // The caller reports the error, the rollback keeps the connection out of the aborted transaction.
+        try {
+            $this->alterRoutineCode($routine, $implementation);
+            $this->alterRoutineAttributes($routine, $attributes);
+
+            if (!self::differOnlyInLineBreaks($comment, $routine->Comment)) {
+                $this->setRoutineComment($routine, $comment);
+            }
+
+            // The statements before name the routine by its old schema and name.
+            $this->moveRoutine($routine, $signature);
+
+            // At the end, as the user may no longer make the other changes to a routine that belongs to another role.
+            if ($owner !== $routine->Owner) {
+                $identity = self::qualifiedName($signature) . "({$routine->Signature->IdentityArguments})";
+                $escapedOwner = self::escapeIdentifier($owner);
+                $this->exec('ALTER ' . self::kindOf($routine) . " {$identity} OWNER TO \"{$escapedOwner}\"");
+            }
+        } catch (\Throwable $e) {
+            $this->rollBack();
+
+            throw $e;
+        }
+
+        $this->commit();
+    }
+
+    /**
      * Sets nothing but the password, like the legacy Postgres::changePassword(). PostgreSQL lets every role do that
      * for itself, while updateRole() sets all the attributes, and only a superuser may set SUPERUSER or NOSUPERUSER.
      */
@@ -197,6 +275,76 @@ final class PhpPgAdminConnection extends \PDO
         if ($comment !== '') {
             $this->setDatabaseComment($database, $comment);
         }
+    }
+
+    /**
+     * Creates the function with its comment, both or neither.
+     *
+     * @param Signature $signature The schema, the name and the arguments, which are SQL like "a integer, b integer
+     *                             DEFAULT 2".
+     * @param string $returns The returned type as SQL, like "SETOF integer" or "TABLE(x integer)". Empty leaves it to
+     *                        the output arguments.
+     * @throws \UnexpectedValueException For a cost or rows that PostgreSQL cannot store, and when it is not clear which
+     *  function is the new one, to set its comment.
+     */
+    public function createFunction(
+        Signature $signature,
+        string $returns,
+        Implementation $implementation,
+        Options $options,
+        string $comment = '',
+    ): void {
+        $statement = 'CREATE FUNCTION ' . self::qualifiedName($signature) . "({$signature->Arguments})";
+
+        if ($returns !== '') {
+            $statement .= " RETURNS {$returns}";
+        }
+
+        $statement .= ' LANGUAGE "' . self::escapeIdentifier($implementation->Language) . '"';
+
+        if ($options->IsWindow) {
+            $statement .= ' WINDOW';
+        }
+
+        $statement .= ' ' . $options->Volatility->value;
+        $statement .= $options->IsStrict
+            ? ' STRICT'
+            : ' CALLED ON NULL INPUT';
+        $statement .= $options->IsSecurityDefiner
+            ? ' SECURITY DEFINER'
+            : ' SECURITY INVOKER';
+
+        if (!is_null($options->ExecutionCost)) {
+            $statement .= ' ' . self::buildEstimate('COST', $options->ExecutionCost);
+        }
+
+        if (!is_null($options->ResultRows)) {
+            $statement .= ' ' . self::buildEstimate('ROWS', $options->ResultRows);
+        }
+
+        $this->createRoutine($statement, $signature, $implementation, $comment);
+    }
+
+    /**
+     * Creates the procedure with its comment, both or neither.
+     *
+     * @param Signature $signature The schema, the name and the arguments, which are SQL like
+     *                             "a integer, b integer DEFAULT 2".
+     * @param bool $isSecurityDefiner Whether it runs with the privileges of its owner instead of those of its caller.
+     * @throws \UnexpectedValueException When it is not clear which procedure is the new one, to set its comment.
+     */
+    public function createProcedure(
+        Signature $signature,
+        Implementation $implementation,
+        bool $isSecurityDefiner = false,
+        string $comment = '',
+    ): void {
+        $statement = 'CREATE PROCEDURE ' . self::qualifiedName($signature) . "({$signature->Arguments})";
+        $statement .= ' LANGUAGE "' . self::escapeIdentifier($implementation->Language) . '"';
+        $statement .= $isSecurityDefiner
+            ? ' SECURITY DEFINER'
+            : ' SECURITY INVOKER';
+        $this->createRoutine($statement, $signature, $implementation, $comment);
     }
 
     /**
@@ -305,19 +453,8 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function dropRoutines(array $routines, bool $cascade = false): void
     {
-        $names = array_map(
-            static function (Routine $routine): string {
-                $escapedSchema = self::escapeIdentifier($routine->Signature->Schema);
-                $escapedName = self::escapeIdentifier($routine->Signature->Name);
-
-                // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
-                return "\"{$escapedSchema}\".\"{$escapedName}\"({$routine->Signature->IdentityArguments})";
-            },
-            $routines,
-        );
-
         // Unlike DROP FUNCTION, it drops procedures too.
-        $statement = 'DROP ROUTINE ' . implode(', ', $names);
+        $statement = 'DROP ROUTINE ' . implode(', ', array_map(self::identify(...), $routines));
 
         if ($cascade) {
             $statement .= ' CASCADE';
@@ -626,6 +763,27 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The roles of the server, sorted by name, for the choices of a form. Unlike getRoles(), it works for every role:
+     * that one fails when PHP cannot parse the expiry date of one of them, like with some settings of DateStyle.
+     *
+     * @return list<string>
+     */
+    public function getRoleNames(): array
+    {
+        $statement = $this->prepare('SELECT rolname FROM pg_catalog.pg_roles ORDER BY rolname');
+        $statement->execute();
+
+        $roleNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($roleName = $statement->fetchColumn())) {
+            $roleNames[] = $roleName;
+        }
+
+        return $roleNames;
+    }
+
+    /**
      * @return array<Role>
      */
     public function getRoles(string $excludeRolename = ''): array
@@ -658,21 +816,61 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The routine with its code as alterRoutine() takes it: what a body in standard SQL names without a schema is found
+     * in the schema of the routine first, like in the code of a new routine.
+     *
      * @return ?Routine Null for a routine that does not exist, and for an aggregate.
      */
     public function getRoutine(int $oid): ?Routine
     {
-        return $this->selectRoutines('p.oid = :oid', ['oid' => $oid])[0] ?? null;
+        $routine = $this->selectRoutines('p.oid OPERATOR(pg_catalog.=) :oid', ['oid' => $oid])[0] ?? null;
+
+        // Any other code is text, which PostgreSQL gives back as it was entered. Before PostgreSQL 14, so is code that
+        // looks like such a body.
+        return !is_null($routine)
+            && self::isInStandardSql($routine->Implementation)
+            && $this->hasBodiesInStandardSql()
+            ? $routine->withImplementation($this->selectImplementationForItsSchema($routine))
+            : $routine;
     }
 
     /**
      * The functions, window functions and procedures of a schema, sorted by name. Aggregates have a page of their own.
+     * Unlike with getRoutine(), a body in standard SQL is as the search path of the connection has it.
      *
      * @return list<Routine>
      */
     public function getRoutines(string $schema): array
     {
-        return $this->selectRoutines('n.nspname = :schema', ['schema' => $schema]);
+        return $this->selectRoutines('n.nspname OPERATOR(pg_catalog.=) :schema', ['schema' => $schema]);
+    }
+
+    /**
+     * The schemas of the connected database, sorted by name, for the choices of a form. Like the legacy
+     * Postgres::getSchemas(), without the schemas of the system unless show_system is set. Never with the schemas of
+     * TOAST and the temporary ones, also those of the other sessions, as PostgreSQL moves nothing into them.
+     *
+     * @return list<string>
+     */
+    public function getSchemaNames(): array
+    {
+        // Without its schema, an operator could be one that another user created for exactly these types.
+        $whereClause = Config::showSystem()
+            ? "nspname OPERATOR(pg_catalog.!~) '^pg_(toast|(toast_)?temp_[0-9]+)$'"
+            : "nspname OPERATOR(pg_catalog.!~) '^pg_' AND nspname OPERATOR(pg_catalog.<>) 'information_schema'";
+        $statement = $this->prepare(
+            "SELECT nspname FROM pg_catalog.pg_namespace WHERE {$whereClause} ORDER BY nspname",
+        );
+        $statement->execute();
+
+        $schemaNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($schemaName = $statement->fetchColumn())) {
+            $schemaNames[] = $schemaName;
+        }
+
+        return $schemaNames;
     }
 
     /**
@@ -776,6 +974,48 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         return $result;
+    }
+
+    /**
+     * The types that the arguments and the result of a function can have, as SQL writes them, for the suggestions of
+     * a form. Without the arrays, as [] makes one of any type, and without the row types of the system catalogs.
+     *
+     * @param string $schema The schema of the function. A type has its schema in the name unless creating a function in
+     *                       this schema finds it without.
+     * @return list<string>
+     */
+    public function getTypeNames(string $schema): array
+    {
+        // Without its schema, an operator could be one that another user created in the schema of the function.
+        $sql = "SELECT pg_catalog.format_type(t.oid, NULL) AS type_name
+            FROM pg_catalog.pg_type t
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) t.typnamespace
+            WHERE t.typcategory OPERATOR(pg_catalog.<>) 'A'
+                AND n.nspname OPERATOR(pg_catalog.<>) 'information_schema'
+                AND (
+                    n.nspname OPERATOR(pg_catalog.=) 'pg_catalog' AND t.typrelid OPERATOR(pg_catalog.=) 0
+                    OR n.nspname OPERATOR(pg_catalog.!~) '^pg_'
+                )
+            ORDER BY type_name";
+        $typeNames = [];
+        $this->beginTransaction();
+
+        try {
+            // The same search path as in createRoutine(), so that each name leads to its type there.
+            $this->searchSchemaFirst($schema);
+            $statement = $this->prepare($sql);
+            $statement->execute();
+
+            // fetchColumn() gives false after the last row.
+            while (is_string($typeName = $statement->fetchColumn())) {
+                $typeNames[] = $typeName;
+            }
+        } finally {
+            // Brings back the search path. There is nothing to commit.
+            $this->rollBack();
+        }
+
+        return $typeNames;
     }
 
     /**
@@ -964,6 +1204,163 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Sets the attributes that differ from those of the routine.
+     */
+    private function alterRoutineAttributes(Routine $routine, Attributes $attributes): void
+    {
+        $current = $routine->Attributes;
+        $changes = [];
+
+        if ($attributes->Volatility !== $current->Volatility) {
+            $changes[] = $attributes->Volatility->value;
+        }
+
+        if ($attributes->IsStrict !== $current->IsStrict) {
+            $changes[] = $attributes->IsStrict
+                ? 'STRICT'
+                : 'CALLED ON NULL INPUT';
+        }
+
+        if ($attributes->IsSecurityDefiner !== $current->IsSecurityDefiner) {
+            $changes[] = $attributes->IsSecurityDefiner
+                ? 'SECURITY DEFINER'
+                : 'SECURITY INVOKER';
+        }
+
+        if ($attributes->ExecutionCost !== $current->ExecutionCost) {
+            $changes[] = self::buildEstimate('COST', $attributes->ExecutionCost);
+        }
+
+        if ($attributes->ResultRows !== $current->ResultRows) {
+            $changes[] = self::buildEstimate('ROWS', $attributes->ResultRows);
+        }
+
+        if ($changes === []) {
+            return;
+        }
+
+        $this->exec('ALTER ' . self::identifyWithKind($routine) . ' ' . implode(' ', $changes));
+    }
+
+    /**
+     * Replaces the code of the routine, where it differs. CREATE OR REPLACE sets all the attributes, so the statement
+     * takes the ones that the routine has from the definition that PostgreSQL writes for it.
+     */
+    private function alterRoutineCode(Routine $routine, Implementation $implementation): void
+    {
+        $code = $routine->Implementation;
+
+        if (
+            self::differOnlyInLineBreaks($implementation->Source, $code->Source)
+            && $implementation->ObjectFile === $code->ObjectFile
+        ) {
+            return;
+        }
+
+        $estimates = $this->selectEstimates($routine);
+        $extensionNames = $this->selectNamesOfExtensions($routine);
+        // PostgreSQL answers no more queries in the transaction after it refused the code.
+        $isReservedForSuperusers = $this->isReservedForSuperusers($routine);
+        $attributes = $routine->Attributes;
+
+        // The definition would have Infinity for them, which is no number in SQL.
+        if (is_infinite($attributes->ExecutionCost) || is_infinite($attributes->ResultRows)) {
+            $finiteEstimates = $attributes->ResultRows > 0
+                ? 'COST 1 ROWS 1'
+                : 'COST 1';
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " {$finiteEstimates}");
+        }
+
+        // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
+        // With another one, the names could mean other types, tables and functions. The code has them for this one.
+        $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
+
+        try {
+            $this->execWithCode($this->selectDefinitionHead($routine), $implementation);
+        } catch (\PDOException $e) {
+            throw $isReservedForSuperusers && $e->getCode() === self::SQLSTATE_INSUFFICIENT_PRIVILEGE
+                ? new SuperuserRequiredException($e->getMessage(), previous: $e)
+                : $e;
+        }
+
+        // The other statements name the types of the arguments as they were read, with the search path from before.
+        $this->setSearchPath($searchPath);
+
+        if ($estimates !== '') {
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " {$estimates}");
+        }
+
+        // CREATE OR REPLACE removes them, and the definition that PostgreSQL writes does not have them.
+        foreach ($extensionNames as $extensionName) {
+            $escapedName = self::escapeIdentifier($extensionName);
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " DEPENDS ON EXTENSION \"{$escapedName}\"");
+        }
+    }
+
+    /**
+     * The AS clause with the code, or with the library and the symbol of a C function.
+     */
+    private function buildAsClause(Implementation $implementation): string
+    {
+        if ($implementation->Language === 'c') {
+            $body = 'AS ' . $this->quote($implementation->ObjectFile);
+
+            // Without the symbol, PostgreSQL takes the name of the function.
+            if ($implementation->Source !== '') {
+                $body .= ', ' . $this->quote($implementation->Source);
+            }
+
+            return $body;
+        }
+
+        return 'AS ' . $this->quote($implementation->Source);
+    }
+
+    /**
+     * Runs the statement and sets the comment, both or neither. The caller reports the error, the rollback keeps the
+     * connection out of the aborted transaction.
+     *
+     * @param string $head The statement without the code at its end.
+     * @throws \UnexpectedValueException When it is not clear which routine is the new one, which gets the comment.
+     */
+    private function createRoutine(
+        string $head,
+        Signature $signature,
+        Implementation $implementation,
+        string $comment,
+    ): void {
+        $this->beginTransaction();
+
+        try {
+            $this->searchSchemaFirst($signature->Schema);
+            $oldRoutines = $this->selectRoutinesByName($signature);
+            $this->execWithCode($head, $implementation);
+
+            if ($comment !== '') {
+                // COMMENT ON needs the arguments without their default values, which PostgreSQL knows by now.
+                $newRoutines = array_diff_key($this->selectRoutinesByName($signature), $oldRoutines);
+
+                // An event trigger can rename the new routine or create another one, and so can other users meanwhile.
+                if (count($newRoutines) !== 1) {
+                    throw new \UnexpectedValueException(
+                        "Cannot tell which routine \"{$signature->Name}\" is the new one, to set its comment.",
+                    );
+                }
+
+                foreach ($newRoutines as $routine) {
+                    $this->setRoutineComment($routine, $comment);
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->rollBack();
+
+            throw $e;
+        }
+
+        $this->commit();
+    }
+
+    /**
      * Hashes the password with the method that the server sets in password_encryption, like libpq's
      * PQencryptPasswordConn() does, so the password does not reach the server in plain text.
      */
@@ -987,6 +1384,29 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Runs the statement that creates or replaces a routine.
+     *
+     * @param string $head The statement without the code at its end.
+     */
+    private function execWithCode(string $head, Implementation $implementation): void
+    {
+        if (!self::isInStandardSql($implementation)) {
+            $this->exec("{$head} {$this->buildAsClause($implementation)}");
+
+            return;
+        }
+
+        // PostgreSQL parses such a body with the statement. As a string, it would be no valid SQL. Without quotes, more
+        // commands can follow it, also in the code of a function that another user created. exec() would run them with
+        // the privileges of the current user, while PostgreSQL prepares only a single command.
+        $statement = $this->prepare(
+            Placeholders::escape("{$head} {$implementation->Source}"),
+            [\PDO::ATTR_EMULATE_PREPARES => false],
+        );
+        $statement->execute();
+    }
+
+    /**
      * Grants membership in a role
      *
      * @param $role The name of the target role
@@ -1004,6 +1424,110 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         $this->exec($sql);
+    }
+
+    /**
+     * Tells whether the server knows bodies in standard SQL, which came with PostgreSQL 14.
+     */
+    private function hasBodiesInStandardSql(): bool
+    {
+        // The name of the function, or NULL if there is none. Without its schema, the type could be another one that
+        // the search path finds first.
+        $statement = $this->prepare(
+            "SELECT pg_catalog.to_regprocedure('pg_catalog.pg_get_function_sqlbody(pg_catalog.oid)')",
+        );
+        $statement->execute();
+
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
+     * Tells whether the routine has something that only a superuser may set: LEAKPROOF, or a SET for a parameter that
+     * not every user may set. PostgreSQL checks this again when it replaces the code, even if nothing of it changes.
+     */
+    private function isReservedForSuperusers(Routine $routine): bool
+    {
+        // PostgreSQL does not list the parameters that the user may not see or that no loaded library defines, and
+        // refuses a SET for them too. Without its schema, an operator could be one that another user created.
+        $statement = $this->prepare(
+            "SELECT p.proname
+            FROM pg_catalog.pg_proc p
+            WHERE p.oid OPERATOR(pg_catalog.=) :oid AND (p.proleakproof OR EXISTS (
+                SELECT 1
+                FROM pg_catalog.unnest(p.proconfig) c (setting)
+                    LEFT JOIN pg_catalog.pg_settings s
+                        ON s.name OPERATOR(pg_catalog.=) pg_catalog.split_part(c.setting, '=', 1)
+                WHERE COALESCE(s.context, '') OPERATOR(pg_catalog.<>) 'user'
+            ))",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        // The name, or no row if every user may set all of it.
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
+     * Tells whether the schema has a routine with the name and the types of the arguments of this one, which PostgreSQL
+     * does not move there then. It can also be an aggregate function.
+     */
+    private function isNameTaken(Routine $routine, string $schema): bool
+    {
+        // The name, or no row if it is free. Without its schema, an operator could be one that another user created.
+        $statement = $this->prepare(
+            'SELECT p.proname
+            FROM pg_catalog.pg_proc p
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
+                JOIN pg_catalog.pg_proc r ON r.proname OPERATOR(pg_catalog.=) p.proname
+                    AND r.proargtypes OPERATOR(pg_catalog.=) p.proargtypes
+            WHERE r.oid OPERATOR(pg_catalog.=) :oid AND n.nspname OPERATOR(pg_catalog.=) :schema',
+        );
+        $statement->execute(['oid' => $routine->Oid, 'schema' => $schema]);
+
+        return is_string($statement->fetchColumn());
+    }
+
+    /**
+     * Renames the routine and moves it to the schema of the signature, where they differ.
+     */
+    private function moveRoutine(Routine $routine, Signature $signature): void
+    {
+        $current = $routine->Signature;
+        $arguments = $current->IdentityArguments;
+        $kind = self::kindOf($routine);
+        $steps = [];
+
+        // Each statement changes only one of them.
+        if ($signature->Schema !== $current->Schema && $signature->Name !== $current->Name) {
+            $name = $current->Name;
+
+            if ($this->isNameTaken($routine, $signature->Schema)) {
+                // Another routine may also have the new name in the old schema. No other routine has the OID.
+                $name = "phppgadmin_{$routine->Oid}";
+                $steps[] = new Signature($current->Schema, $name);
+            }
+
+            // Moves it before it gets the new name, as PostgreSQL asks for the privilege to create in the schema to
+            // rename a routine there, but not to move it away.
+            $steps[] = new Signature($signature->Schema, $name);
+        }
+
+        $steps[] = $signature;
+
+        foreach ($steps as $step) {
+            $identity = self::qualifiedName($current) . "({$arguments})";
+
+            if ($step->Name !== $current->Name) {
+                $escapedName = self::escapeIdentifier($step->Name);
+                $this->exec("ALTER {$kind} {$identity} RENAME TO \"{$escapedName}\"");
+            }
+
+            if ($step->Schema !== $current->Schema) {
+                $escapedSchema = self::escapeIdentifier($step->Schema);
+                $this->exec("ALTER {$kind} {$identity} SET SCHEMA \"{$escapedSchema}\"");
+            }
+
+            $current = $step;
+        }
     }
 
     /**
@@ -1033,13 +1557,148 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * @param literal-string $condition
+     * Puts the schema first in the search path until the end of the transaction, like the legacy pages did for the
+     * whole page. So the types and the code of a routine can name what is in its schema without the schema.
+     *
+     * @return string The search path from before.
+     */
+    private function searchSchemaFirst(string $schema): string
+    {
+        $statement = $this->prepare("SELECT pg_catalog.current_setting('search_path')");
+        $statement->execute();
+        $searchPath = (string)$statement->fetchColumn();
+        $quotedSchema = '"' . self::escapeIdentifier($schema) . '"';
+
+        $this->setSearchPath($searchPath === '' ? $quotedSchema : "{$quotedSchema}, {$searchPath}");
+
+        return $searchPath;
+    }
+
+    /**
+     * The definition that PostgreSQL writes for the routine, without the code at its end: CREATE OR REPLACE with the
+     * arguments, the result, the language and all the attributes.
+     *
+     * @throws \UnexpectedValueException When the routine no longer has the code that it had when it was read.
+     */
+    private function selectDefinitionHead(Routine $routine): string
+    {
+        $statement = $this->prepare('SELECT pg_catalog.pg_get_functiondef(:oid)');
+        $statement->execute(['oid' => $routine->Oid]);
+        $definition = $statement->fetchColumn();
+
+        // The code comes last, on a line of its own. PostgreSQL writes a body in standard SQL as it is, and any other
+        // code in dollar quotes, after the library of a C function.
+        $implementation = $routine->Implementation;
+        $library = $implementation->ObjectFile !== ''
+            ? $this->quote($implementation->ObjectFile) . ', '
+            : '';
+        $tag = strtolower(self::kindOf($routine));
+        $codes = ['AS ' . $library . self::quoteInDollars($implementation->Source, $tag), $implementation->Source];
+
+        foreach ($codes as $code) {
+            if (is_string($definition) && str_ends_with($definition, "\n{$code}\n")) {
+                return substr($definition, 0, -strlen($code) - 1);
+            }
+        }
+
+        throw new \UnexpectedValueException("The code of {$routine->Signature} changed since it was read.");
+    }
+
+    /**
+     * The clauses that set the cost and the rows of the function to what they are. The definition that PostgreSQL
+     * writes has only six digits of them. For Infinity, they have a number that PostgreSQL stores as Infinity.
+     *
+     * @return string Empty for a procedure, which has neither.
+     */
+    private function selectEstimates(Routine $routine): string
+    {
+        // As double precision, they have all their digits even where the server shows fewer digits of a real. Without
+        // its schema, an operator could be one that another user created for exactly these types.
+        $statement = $this->prepare(
+            "SELECT pg_catalog.concat(
+                'COST ', LEAST(procost::double precision, 1e39),
+                CASE WHEN prorows OPERATOR(pg_catalog.>) 0
+                    THEN pg_catalog.concat(' ROWS ', LEAST(prorows::double precision, 1e39))
+                END
+            )
+            FROM pg_catalog.pg_proc
+            WHERE oid OPERATOR(pg_catalog.=) :oid AND prokind OPERATOR(pg_catalog.<>) 'p'",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        return (string)$statement->fetchColumn();
+    }
+
+    /**
+     * The body in standard SQL as PostgreSQL writes it with the schema of the routine first in the search path.
+     */
+    private function selectImplementationForItsSchema(Routine $routine): Implementation
+    {
+        $this->beginTransaction();
+
+        try {
+            $this->searchSchemaFirst($routine->Signature->Schema);
+            $statement = $this->prepare('SELECT pg_catalog.pg_get_function_sqlbody(:oid)');
+            $statement->execute(['oid' => $routine->Oid]);
+            $body = $statement->fetchColumn();
+        } finally {
+            // Brings back the search path. There is nothing to commit.
+            $this->rollBack();
+        }
+
+        // There is none for text that only looks like such a body, and when another user dropped the routine meanwhile.
+        return is_string($body)
+            ? new Implementation($routine->Implementation->Language, $body)
+            : $routine->Implementation;
+    }
+
+    /**
+     * The extensions that the routine depends on (DEPENDS ON EXTENSION), so that dropping one of them drops it too.
+     *
+     * @return list<string>
+     */
+    private function selectNamesOfExtensions(Routine $routine): array
+    {
+        // Without its schema, an operator could be one that another user created for exactly these types.
+        $statement = $this->prepare(
+            "SELECT e.extname
+            FROM pg_catalog.pg_depend d
+                JOIN pg_catalog.pg_extension e ON e.oid OPERATOR(pg_catalog.=) d.refobjid
+            WHERE d.classid OPERATOR(pg_catalog.=) 'pg_catalog.pg_proc'::pg_catalog.regclass
+                AND d.objid OPERATOR(pg_catalog.=) :oid
+                AND d.refclassid OPERATOR(pg_catalog.=) 'pg_catalog.pg_extension'::pg_catalog.regclass
+                AND d.deptype OPERATOR(pg_catalog.=) 'x'
+            ORDER BY e.extname",
+        );
+        $statement->execute(['oid' => $routine->Oid]);
+
+        $extensionNames = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($extensionName = $statement->fetchColumn())) {
+            $extensionNames[] = $extensionName;
+        }
+
+        return $extensionNames;
+    }
+
+    /**
+     * @param literal-string $condition With the schema of each operator.
      * @param array<string, int|string> $sqlParams The values for the placeholders in the condition.
      * @return list<Routine>
      */
     private function selectRoutines(string $condition, array $sqlParams): array
     {
-        // A body in standard SQL (RETURN or BEGIN ATOMIC) leaves prosrc empty, so the whole statement takes its place.
+        // Creating a routine runs this with the schema of the routine first in the search path, even before a
+        // pg_catalog that the search path has. Without its schema, an operator could be one that another user created
+        // there, also the one that CASE takes to compare a value. Before PostgreSQL 14, this goes for the operators in
+        // obj_description() too, so the comment comes from pg_description.
+        //
+        // PostgreSQL stores a body in standard SQL (RETURN or BEGIN ATOMIC) parsed, with prosrc empty, and writes it
+        // back as SQL. For the other bodies, pg_get_function_sqlbody() is NULL.
+        $source = $this->hasBodiesInStandardSql()
+            ? 'COALESCE(pg_catalog.pg_get_function_sqlbody(p.oid), p.prosrc)'
+            : 'p.prosrc';
         $sql = "SELECT p.oid::bigint AS oid, n.nspname, p.proname, l.lanname, p.probin,
                 p.proisstrict, p.prosecdef, p.procost, p.prorows,
                 pg_catalog.oidvectortypes(p.proargtypes) AS argument_types,
@@ -1047,20 +1706,20 @@ final class PhpPgAdminConnection extends \PDO
                 pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
                 pg_catalog.pg_get_function_result(p.oid) AS returns,
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
-                pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
-                CASE p.prosrc
-                    WHEN '' THEN pg_catalog.pg_get_functiondef(p.oid)
-                    ELSE p.prosrc
-                END AS source,
-                CASE p.provolatile
-                    WHEN 'i' THEN 'IMMUTABLE'
-                    WHEN 's' THEN 'STABLE'
+                d.description AS comment,
+                {$source} AS source,
+                CASE
+                    WHEN p.provolatile OPERATOR(pg_catalog.=) 'i' THEN 'IMMUTABLE'
+                    WHEN p.provolatile OPERATOR(pg_catalog.=) 's' THEN 'STABLE'
                     ELSE 'VOLATILE'
                 END AS volatility
             FROM pg_catalog.pg_proc p
-                JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-                JOIN pg_catalog.pg_language l ON l.oid = p.prolang
-            WHERE p.prokind <> 'a' AND {$condition}
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
+                JOIN pg_catalog.pg_language l ON l.oid OPERATOR(pg_catalog.=) p.prolang
+                LEFT JOIN pg_catalog.pg_description d ON d.objoid OPERATOR(pg_catalog.=) p.oid
+                    AND d.classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_proc'::pg_catalog.regclass
+                    AND d.objsubid OPERATOR(pg_catalog.=) 0
+            WHERE p.prokind OPERATOR(pg_catalog.<>) 'a' AND {$condition}
             ORDER BY p.proname, argument_types";
         $statement = $this->prepare($sql);
         $statement->execute($sqlParams);
@@ -1076,6 +1735,24 @@ final class PhpPgAdminConnection extends \PDO
         return $routines;
     }
 
+    /**
+     * @return array<int, Routine> The routines with the name of the signature in its schema, by their OIDs.
+     */
+    private function selectRoutinesByName(Signature $signature): array
+    {
+        $routines = $this->selectRoutines(
+            'n.nspname OPERATOR(pg_catalog.=) :schema AND p.proname OPERATOR(pg_catalog.=) :name',
+            ['name' => $signature->Name, 'schema' => $signature->Schema],
+        );
+        $routinesByOid = [];
+
+        foreach ($routines as $routine) {
+            $routinesByOid[$routine->Oid] = $routine;
+        }
+
+        return $routinesByOid;
+    }
+
     private function setDatabaseComment(string $database, ?string $comment = null): void
     {
         $escapedDatabase = self::escapeIdentifier($database);
@@ -1085,6 +1762,20 @@ final class PhpPgAdminConnection extends \PDO
             : 'NULL';
 
         $this->exec($statement);
+    }
+
+    private function setRoutineComment(Routine $routine, string $comment): void
+    {
+        $this->exec('COMMENT ON ' . self::identifyWithKind($routine) . ' IS ' . $this->quote($comment));
+    }
+
+    /**
+     * Sets the search path until the end of the transaction.
+     */
+    private function setSearchPath(string $searchPath): void
+    {
+        $statement = $this->prepare("SELECT pg_catalog.set_config('search_path', :search_path, true)");
+        $statement->execute(['search_path' => $searchPath]);
     }
 
     /**
@@ -1142,6 +1833,22 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * PostgreSQL takes a larger number too, but stores it as Infinity, and then writes a definition of the function
+     * that it does not take itself.
+     *
+     * @param 'COST'|'ROWS' $keyword
+     * @throws \UnexpectedValueException For a number that is too large.
+     */
+    private static function buildEstimate(string $keyword, float $estimate): string
+    {
+        if ($estimate > self::MAX_REAL) {
+            throw new \UnexpectedValueException("{$keyword} must be at most " . self::MAX_REAL . '.');
+        }
+
+        return "{$keyword} {$estimate}";
+    }
+
+    /**
      * Browsers post every line break of a textarea as CRLF, whatever line breaks it had when the page showed it. A
      * comment that differs from the stored one only in its line breaks was not edited, and writing it would change the
      * stored line breaks.
@@ -1152,6 +1859,68 @@ final class PhpPgAdminConnection extends \PDO
         $lineBreaks = ["\r\n", "\r"];
 
         return str_replace($lineBreaks, "\n", $comment) === str_replace($lineBreaks, "\n", $storedComment);
+    }
+
+    /**
+     * The name with the types of the arguments, which tells the routine from the others with its name.
+     */
+    private static function identify(Routine $routine): string
+    {
+        // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
+        return self::qualifiedName($routine->Signature) . "({$routine->Signature->IdentityArguments})";
+    }
+
+    /**
+     * The routine as ALTER and COMMENT ON name it.
+     */
+    private static function identifyWithKind(Routine $routine): string
+    {
+        return self::kindOf($routine) . ' ' . self::identify($routine);
+    }
+
+    /**
+     * Tells whether the code is a body in standard SQL, which has no quotes in the statement that creates the routine.
+     */
+    private static function isInStandardSql(Implementation $implementation): bool
+    {
+        return $implementation->Language === 'sql'
+            && preg_match(self::START_OF_STANDARD_SQL, $implementation->Source) === 1;
+    }
+
+    /**
+     * The keyword for the routine in a statement. ROUTINE would do for both kinds, but PostgreSQL also compares the
+     * types with all the arguments of a procedure then, OUT included. So it could find a function and a procedure with
+     * the same name, and refuse the statement.
+     *
+     * @return 'FUNCTION'|'PROCEDURE'
+     */
+    private static function kindOf(Routine $routine): string
+    {
+        return $routine->Returns === ''
+            ? 'PROCEDURE'
+            : 'FUNCTION';
+    }
+
+    private static function qualifiedName(Signature $signature): string
+    {
+        $escapedSchema = self::escapeIdentifier($signature->Schema);
+        $escapedName = self::escapeIdentifier($signature->Name);
+
+        return "\"{$escapedSchema}\".\"{$escapedName}\"";
+    }
+
+    /**
+     * Quotes the code like pg_get_functiondef() does: in dollars, with a tag that the code does not contain.
+     */
+    private static function quoteInDollars(string $code, string $tag): string
+    {
+        $delimiter = "\${$tag}";
+
+        while (str_contains($code, $delimiter)) {
+            $delimiter .= 'x';
+        }
+
+        return "{$delimiter}\${$code}{$delimiter}\$";
     }
 
     /**

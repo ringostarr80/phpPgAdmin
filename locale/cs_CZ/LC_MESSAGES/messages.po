@@ -1531,17 +1531,32 @@ msgstr "Vrací"
 msgid "Programming language"
 msgstr "Programovací jazyk"
 
-msgid "strfunctionneedsname"
+msgid "You must give a name for your function."
 msgstr "Musíte zadat název pro funkci."
 
-msgid "strfunctionneedsdef"
+msgid "You must give a definition for your function."
 msgstr "Musíte zadat definici pro funkci."
 
-msgid "strfunctioncreated"
+msgid "Function created."
 msgstr "Funkce byl vytvořena."
 
-msgid "strfunctioncreatedbad"
+msgid "Function creation failed."
 msgstr "Nezdařilo se vytvořit funkci."
+
+msgid "Create procedure"
+msgstr "Vytvořit proceduru"
+
+msgid "You must give a name for your procedure."
+msgstr "Musíte zadat název pro proceduru."
+
+msgid "You must give a definition for your procedure."
+msgstr "Musíte zadat definici pro proceduru."
+
+msgid "Procedure created."
+msgstr "Procedura byla vytvořena."
+
+msgid "Procedure creation failed."
+msgstr "Nezdařilo se vytvořit proceduru."
 
 msgid "Are you sure you want to drop the function \"%s\"?"
 msgstr "Opravdu chcete odstranit funkci „%s“?"
@@ -1552,11 +1567,26 @@ msgstr "Funkce byla odstraněna."
 msgid "Function drop failed."
 msgstr "Nezdařilo se odstranit funkci."
 
-msgid "strfunctionupdated"
+msgid "Function updated."
 msgstr "Funkce byla aktualizována."
 
-msgid "strfunctionupdatedbad"
+msgid "Function update failed."
 msgstr "Nezdařilo se aktualizovat funkci."
+
+msgid "Procedure updated."
+msgstr "Procedura byla aktualizována."
+
+msgid "Procedure update failed."
+msgstr "Nezdařilo se aktualizovat proceduru."
+
+msgid "It was changed after this form was opened. Open the form again to see its current values."
+msgstr "Po otevření tohoto formuláře byla změněna. Otevřete formulář znovu, abyste viděli aktuální hodnoty."
+
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Pole formuláře nedorazila. Formulář je možná větší, než PHP přijímá (post_max_size)."
+
+msgid "Only superusers can change this code, as LEAKPROOF and some SET parameters are reserved for them."
+msgstr "Tento kód mohou změnit pouze superuživatelé, protože LEAKPROOF a některé parametry SET jsou vyhrazeny jim."
 
 msgid "Object File"
 msgstr "Soubor s objektem"

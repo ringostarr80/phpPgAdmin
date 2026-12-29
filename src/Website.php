@@ -52,6 +52,9 @@ abstract class Website
         $domImpl = new \DOMImplementation();
         $doctype = $domImpl->createDocumentType('html', '', '');
         $dom = $domImpl->createDocument('', '', $doctype);
+        // Without it, newer versions of libxml2 write the characters beyond ASCII as numeric references. Browsers read
+        // the ones from &#128; to &#159; as Windows-1252, so a form would post other characters than its text has.
+        $dom->encoding = 'UTF-8';
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput = true;
 

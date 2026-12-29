@@ -1370,25 +1370,35 @@ final class PhpPgAdminConnection extends \PDO
      */
     private function moveRoutine(Routine $routine, Signature $signature): void
     {
-        $identity = self::identify($routine);
-        $statements = [];
+        $current = $routine->Signature;
+        $arguments = $current->IdentityArguments;
+        $steps = [$signature];
 
-        if ($signature->Name !== $routine->Signature->Name) {
-            $escapedName = self::escapeIdentifier($signature->Name);
-            $statements[] = "ALTER ROUTINE {$identity} RENAME TO \"{$escapedName}\"";
-
-            // The next statement names the routine by its new name.
-            $renamed = new Signature($routine->Signature->Schema, $signature->Name);
-            $identity = self::qualifiedName($renamed) . "({$routine->Signature->IdentityArguments})";
+        if ($signature->Schema !== $current->Schema && $signature->Name !== $current->Name) {
+            // Each statement changes only one of them, and another routine may have the new name in the old schema, or
+            // the old name in the new schema. No other routine has the OID.
+            $temporaryName = "phppgadmin_{$routine->Oid}";
+            $steps = [
+                new Signature($current->Schema, $temporaryName),
+                new Signature($signature->Schema, $temporaryName),
+                $signature,
+            ];
         }
 
-        if ($signature->Schema !== $routine->Signature->Schema) {
-            $escapedSchema = self::escapeIdentifier($signature->Schema);
-            $statements[] = "ALTER ROUTINE {$identity} SET SCHEMA \"{$escapedSchema}\"";
-        }
+        foreach ($steps as $step) {
+            $identity = self::qualifiedName($current) . "({$arguments})";
 
-        foreach ($statements as $statement) {
-            $this->exec($statement);
+            if ($step->Name !== $current->Name) {
+                $escapedName = self::escapeIdentifier($step->Name);
+                $this->exec("ALTER ROUTINE {$identity} RENAME TO \"{$escapedName}\"");
+            }
+
+            if ($step->Schema !== $current->Schema) {
+                $escapedSchema = self::escapeIdentifier($step->Schema);
+                $this->exec("ALTER ROUTINE {$identity} SET SCHEMA \"{$escapedSchema}\"");
+            }
+
+            $current = $step;
         }
     }
 

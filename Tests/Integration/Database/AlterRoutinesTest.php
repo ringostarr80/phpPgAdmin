@@ -26,12 +26,12 @@ final class AlterRoutinesTest extends TestCase
 
     public function testAlterRoutineRenamesAndMovesTheRoutineAndGivesItAnotherOwnerAndComment(): void
     {
-        // Both schemas have another function with the new name, so the statements after the renaming must name the
-        // arguments.
+        // The old schema has another function with the old name, and the new schema one with the new name, so the
+        // statements must name the arguments.
         $otherSchema = self::quote(self::otherSchema());
         $routine = $this->create(
             "CREATE FUNCTION {$otherSchema}.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
-            CREATE FUNCTION %s.\"My \"\"total\"\"\"(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
+            CREATE FUNCTION %s.total(a text) RETURNS text LANGUAGE sql AS 'SELECT a';
             CREATE FUNCTION %1\$s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
         );
 
@@ -72,6 +72,62 @@ final class AlterRoutinesTest extends TestCase
 
         self::assertSame(self::otherSchema(), $altered->Signature->Schema);
         self::assertSame('total', $altered->Signature->Name);
+    }
+
+    public function testAlterRoutineMovesARoutineWhoseOwnerMayCreateNothingInTheOldSchema(): void
+    {
+        // PostgreSQL asks for the privilege to create in the schema to rename a routine there, but not to move it away.
+        $member = self::quote(self::member());
+        $otherSchema = self::quote(self::otherSchema());
+        $routine = $this->create(
+            "CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a';
+            ALTER FUNCTION %1\$s.total(integer) OWNER TO {$member};
+            GRANT USAGE ON SCHEMA %1\$s TO {$member};
+            GRANT USAGE, CREATE ON SCHEMA {$otherSchema} TO {$member};
+            SET ROLE {$member}",
+        );
+
+        $this->alter($routine, signature: new Signature(self::otherSchema(), 'total'));
+
+        self::assertSame(self::otherSchema(), $this->reread($routine)->Signature->Schema);
+    }
+
+    #[TestWith(['CREATE FUNCTION %s.sum(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\''])]
+    #[TestWith(['CREATE FUNCTION %2$s.total(a integer) RETURNS integer LANGUAGE sql AS \'SELECT 1\''])]
+    public function testAlterRoutineRenamesAndMovesTheRoutinePastTheNamesThatAreTakenOnTheWay(string $namesake): void
+    {
+        $this->connection->exec(sprintf($namesake, self::quotedSchema(), self::quote(self::otherSchema())));
+        $routine = $this->create("CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'");
+
+        $this->alter($routine, signature: new Signature(self::otherSchema(), 'sum'));
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::otherSchema(), $altered->Signature->Schema);
+        self::assertSame('sum', $altered->Signature->Name);
+    }
+
+    public function testAlterRoutineRefusesTheNameOfAnotherRoutineInTheNewSchema(): void
+    {
+        $otherSchema = self::quote(self::otherSchema());
+        $routine = $this->create(
+            "CREATE FUNCTION {$otherSchema}.sum(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a';
+            CREATE FUNCTION %s.total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'",
+        );
+
+        try {
+            $this->alter($routine, signature: new Signature(self::otherSchema(), 'sum'));
+            self::fail('Expected PostgreSQL to refuse the name of the other function.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_DUPLICATE_FUNCTION, $e->getCode());
+            // The name that was entered, not the one that the function has on the way.
+            self::assertStringContainsString('sum(integer)', $e->getMessage());
+        }
+
+        $unaltered = $this->reread($routine);
+
+        self::assertSame(self::schema(), $unaltered->Signature->Schema);
+        self::assertSame('total', $unaltered->Signature->Name);
     }
 
     public function testAlterRoutineGivesTheRoutineAnotherOwnerAfterTheChangesThatOnlyItsOwnerMayMake(): void

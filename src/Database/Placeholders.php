@@ -14,14 +14,28 @@ final class Placeholders
      * A string, or a part of one that goes on in another line, without the letters before it. In the other one,
      * backslashes are escape characters.
      */
-    private const STRING = '\'[^\']*+(?:\'\'[^\']*+)*+\'';
+    private const STRING = '\'' . self::STRING_TEXT . '\'';
     private const ESCAPE_STRING = '\'[^\'\\\\]*+(?:(?:\\\\.|\'\')[^\'\\\\]*+)*+\'';
+
+    /**
+     * What is between the quotes of a string without escape characters.
+     */
+    private const STRING_TEXT = '[^\']*+(?:\'\'[^\']*+)*+';
+
+    private const IDENTIFIER = '"[^"]*+(?:""[^"]*+)*+"';
 
     /**
      * What is between two parts of a string: white space and comments, with a line break. Only the first part has the
      * letters that tell how PostgreSQL reads all of them.
      */
     private const CONTINUATION = '(?:[ \t\f\x0B]|--[^\r\n]*+)*+[\r\n](?:[ \t\r\n\f\x0B]|--[^\r\n]*+[\r\n])*+';
+
+    /**
+     * Looks ahead for the character that a string or a quoted identifier has for its Unicode escapes instead of the
+     * backslash.
+     */
+    private const UNICODE_ESCAPE = '(?:(?=(?:\s++|(?&comment))*+(?i:uescape)(?:\s++|(?&comment))*+'
+        . '[eE]?\'(?<escape>[^\'\\\\])\')|)';
 
     /**
      * What PDO could take for a placeholder, and before that, what can have such characters in it: comments, which can
@@ -32,10 +46,10 @@ final class Placeholders
         . '(?<comment>--[^\r\n]*+|(?<block>/\*(?:[^*/]++|\*(?!/)|/(?!\*)|(?&block))*+\*/))'
         . '|(?<continued>[eE]' . self::ESCAPE_STRING . '(?:' . self::CONTINUATION . self::ESCAPE_STRING . ')++)'
         . '|[eE]' . self::ESCAPE_STRING
-        . '|(?<unicode>[uU]&' . self::STRING . '(?:' . self::CONTINUATION . self::STRING . ')*+)'
+        . '|(?<unicode>[uU]&(?:' . self::STRING . '(?:' . self::CONTINUATION . self::STRING . ')*+'
+        . '|' . self::IDENTIFIER . '))' . self::UNICODE_ESCAPE
         . '|(?<string>' . self::STRING . '(?:' . self::CONTINUATION . self::STRING . ')*+)'
-        . '|[uU]&"[^"]*+(?:""[^"]*+)*+"'
-        . '|(?<identifier>"[^"]*+(?:""[^"]*+)*+")'
+        . '|(?<identifier>' . self::IDENTIFIER . ')'
         . '|(?<delimiter>\$(?:[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*+)?\$)(?<text>.*?)\k<delimiter>'
         . '|(?<national>[nN](?=\'))'
         . '|(?<uescape>(?i:uescape)\s*+)\'\\\\\''
@@ -73,7 +87,7 @@ final class Placeholders
                 self::withoutComments($token['continued'], self::ESCAPE_STRING),
                 ['\\\\' => '\\\\', "\\'" => "''"],
             ),
-            isset($token['unicode']) => self::withoutComments($token['unicode'], self::STRING),
+            isset($token['unicode']) => self::escapeUnicode(self::joined($token['unicode']), $token['escape'] ?? '\\'),
             isset($token['text']) => ' ' . self::escapeQuoted("'" . str_replace("'", "''", $token['text']) . "'"),
             isset($token['string']) => self::escapeQuoted(self::withoutComments($token['string'], self::STRING)),
             isset($token['identifier']) => self::escapeQuoted($token['identifier']),
@@ -99,6 +113,37 @@ final class Placeholders
         return str_contains($quoted, "\\{$quote}")
             ? ' U&' . str_replace('\\', '\\\\', $quoted)
             : $quoted;
+    }
+
+    /**
+     * Writes the backslashes of a string or a quoted identifier with Unicode escapes as such escapes, when one of them
+     * is before a quote. Where the backslash itself is the escape character, only the second one of a pair can be
+     * there, which PDO does not take for the escape of the quote.
+     */
+    private static function escapeUnicode(string $unicode, string $escape): string
+    {
+        $quote = $unicode[2];
+
+        if ($escape === '\\' || !str_contains($unicode, "\\{$quote}")) {
+            return $unicode;
+        }
+
+        return strtr($unicode, [
+            // No valid escape, and it has to stay one that PostgreSQL refuses.
+            "{$escape}\\" => "{$escape}\\\\",
+            $escape . $escape => $escape . $escape,
+            '\\' => "{$escape}005C",
+        ]);
+    }
+
+    /**
+     * The string with Unicode escapes as a single part, as an escape can begin in one part and end in the next one.
+     */
+    private static function joined(string $unicode): string
+    {
+        $endOfPart = '~(?:^[uU]&\'|(?!^)\G)' . self::STRING_TEXT . '\K\'' . self::CONTINUATION . '\'~';
+
+        return preg_replace($endOfPart, '', $unicode) ?? throw self::unreadable();
     }
 
     private static function unreadable(): \UnexpectedValueException

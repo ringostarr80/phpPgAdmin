@@ -32,11 +32,14 @@ final class PlaceholdersTest extends TestCase
     #[TestWith(["RETURN e'\\\\' || E'\\\\'' :a?'"])]
     #[TestWith(["RETURN E'it''s \\\\'"])]
     #[TestWith(["RETURN U&'\\003F ''?:a'"])]
-    #[TestWith(["RETURN u&'!'' ?\\' UESCAPE '!'"])]
+    #[TestWith(["RETURN u&'!!'' ?\\d' UESCAPE '!'"])]
+    #[TestWith(["RETURN U&'\\\\' || '!'"])]
+    #[TestWith(["RETURN U&'\\\\' UESCAPE E'\\\\'"])]
     #[TestWith(['RETURN "a?:b"'])]
     #[TestWith(['RETURN "a""?:b"'])]
     #[TestWith(['RETURN U&"\\0061""?:b"'])]
-    #[TestWith(["RETURN U&\"!0061?\\\" UESCAPE '!'"])]
+    #[TestWith(['RETURN U&"--\\\\"'])]
+    #[TestWith(["RETURN U&\"!0061?\\d'\" UESCAPE '!'"])]
     public function testStringsAndQuotedIdentifiersStayAsTheyAre(string $sql): void
     {
         self::assertSame($sql, Placeholders::escape($sql));
@@ -55,6 +58,35 @@ final class PlaceholdersTest extends TestCase
     }
 
     /**
+     * With another escape character, a backslash is one like any other for PostgreSQL.
+     */
+    #[TestWith(["RETURN U&'a\\' UESCAPE '!'", "RETURN U&'a!005C' UESCAPE '!'"])]
+    #[TestWith(["RETURN u&'\\d!0061!!\\''?' uescape'!'", "RETURN u&'!005Cd!0061!!!005C''?' uescape'!'"])]
+    #[TestWith(["RETURN U&'\\' UESCAPE E'?' || '\\'", "RETURN U&'?005C' UESCAPE E'?' ||  U&'\\\\'"])]
+    #[TestWith(["RETURN U&'a' -- it's ?\n'\\' UESCAPE '!'", "RETURN U&'a!005C' UESCAPE '!'"])]
+    #[TestWith([
+        "RETURN U&'\\'/* it's */-- ?\n UESCAPE -- it's\n /* ? */'!'",
+        "RETURN U&'!005C'  \n UESCAPE  \n  '!'",
+    ])]
+    #[TestWith(["RETURN U&\"a\\\" UESCAPE '!'", "RETURN U&\"a!005C\" UESCAPE '!'"])]
+    #[TestWith(["RETURN U&\"--\\d\\\"\"?\" UESCAPE '!'", "RETURN U&\"--!005Cd!005C\"\"?\" UESCAPE '!'"])]
+    public function testABackslashBeforeAQuoteIsWrittenWithTheEscapeCharacter(string $sql, string $expected): void
+    {
+        self::assertSame($expected, Placeholders::escape($sql));
+    }
+
+    /**
+     * The escape character before the backslash must not become a pair with the one of the new escape.
+     */
+    public function testAnInvalidUnicodeEscapeStaysInvalid(): void
+    {
+        self::assertSame(
+            "RETURN U&'a!\\\\' UESCAPE '!'",
+            Placeholders::escape("RETURN U&'a!\\' UESCAPE '!'"),
+        );
+    }
+
+    /**
      * PostgreSQL reads a string after a line break as a part of the one before it, so it has no letters of its own.
      */
     #[TestWith(["RETURN 'a'\n'b?'", "RETURN 'a'\n'b?'"])]
@@ -64,7 +96,10 @@ final class PlaceholdersTest extends TestCase
     #[TestWith(["RETURN '--'\n'''--\\'", "RETURN  U&'--'\n'''--\\\\'"])]
     #[TestWith(["RETURN E'\\''\n'b\\'?\\\\\\'\\n\\\\'", "RETURN E''''\n'b''?\\\\''\\n\\\\'"])]
     #[TestWith(["RETURN e'a'-- it's ?\n'\\'?'", "RETURN e'a'\n'''?'"])]
-    #[TestWith(["RETURN U&'a' -- it's ?\n'\\?' UESCAPE '!'", "RETURN U&'a' \n'\\?' UESCAPE '!'"])]
+    #[TestWith(["RETURN U&'a' -- it's ?\n'\\?' UESCAPE '!'", "RETURN U&'a\\?' UESCAPE '!'"])]
+    #[TestWith(["RETURN u&'\\'\n'\\'\r\n'''\n'''\n'b'", "RETURN u&'\\\\''\n''b'"])]
+    #[TestWith(["RETURN U&'!'\n'!\\' UESCAPE '!'", "RETURN U&'!!!005C' UESCAPE '!'"])]
+    #[TestWith(["RETURN U&\"'\n'\"", "RETURN U&\"'\n'\""])]
     #[TestWith(["RETURN E'a'\n|| '\\'", "RETURN E'a'\n||  U&'\\\\'"])]
     #[TestWith(["RETURN 'a'\n|| E'\\'' || '\\'", "RETURN 'a'\n|| E'\\'' ||  U&'\\\\'"])]
     public function testAStringThatGoesOnInAnotherLineStaysOneString(string $sql, string $expected): void

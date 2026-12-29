@@ -57,6 +57,31 @@ final class ForeignOperatorsTest extends TestCase
         self::assertContains('integer', $this->connection->getTypeNames(self::schema()));
     }
 
+    public function testGetRoutinesCallsNoOperatorOfAnotherSchemaForTheCommentBeforePostgreSql14(): void
+    {
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".total(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a';
+            COMMENT ON FUNCTION " . self::quotedSchema() . ".total IS 'Totals'",
+        );
+        $this->search(self::quotedSchema());
+        $this->connection->beginTransaction();
+
+        try {
+            // There, the code of this function is text, so its operators depend on the search path. The rollback brings
+            // back the code of the server.
+            $this->connection->exec(
+                "CREATE OR REPLACE FUNCTION pg_catalog.obj_description(oid, name) RETURNS text LANGUAGE sql STABLE
+                    AS 'SELECT description FROM pg_catalog.pg_description WHERE objoid = \$1 AND classoid = (
+                        SELECT oid FROM pg_catalog.pg_class WHERE relname = \$2 AND relnamespace = 11
+                    ) AND objsubid = 0'",
+            );
+
+            self::assertSame('Totals', $this->total()->Comment);
+        } finally {
+            $this->connection->rollBack();
+        }
+    }
+
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
     #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
     public function testCreateFunctionCallsNoOperatorOfTheSchema(string $searchPath): void

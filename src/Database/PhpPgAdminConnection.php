@@ -1588,7 +1588,8 @@ final class PhpPgAdminConnection extends \PDO
     {
         // Creating a routine runs this with the schema of the routine first in the search path, even before a
         // pg_catalog that the search path has. Without its schema, an operator could be one that another user created
-        // there, also the one that CASE takes to compare a value.
+        // there, also the one that CASE takes to compare a value. Before PostgreSQL 14, this goes for the operators in
+        // obj_description() too, so the comment comes from pg_description.
         //
         // PostgreSQL stores a body in standard SQL (RETURN or BEGIN ATOMIC) parsed, with prosrc empty, and writes it
         // back as SQL. For the other bodies, pg_get_function_sqlbody() is NULL.
@@ -1602,7 +1603,7 @@ final class PhpPgAdminConnection extends \PDO
                 pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
                 pg_catalog.pg_get_function_result(p.oid) AS returns,
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
-                pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
+                d.description AS comment,
                 {$source} AS source,
                 CASE
                     WHEN p.provolatile OPERATOR(pg_catalog.=) 'i' THEN 'IMMUTABLE'
@@ -1612,6 +1613,9 @@ final class PhpPgAdminConnection extends \PDO
             FROM pg_catalog.pg_proc p
                 JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
                 JOIN pg_catalog.pg_language l ON l.oid OPERATOR(pg_catalog.=) p.prolang
+                LEFT JOIN pg_catalog.pg_description d ON d.objoid OPERATOR(pg_catalog.=) p.oid
+                    AND d.classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_proc'::pg_catalog.regclass
+                    AND d.objsubid OPERATOR(pg_catalog.=) 0
             WHERE p.prokind OPERATOR(pg_catalog.<>) 'a' AND {$condition}
             ORDER BY p.proname, argument_types";
         $statement = $this->prepare($sql);

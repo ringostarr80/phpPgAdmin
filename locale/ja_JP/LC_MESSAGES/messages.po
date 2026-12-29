@@ -1479,6 +1479,9 @@ msgstr "プロシージャの更新に失敗しました。"
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "このフォームを開いた後に変更されました。現在の値を確認するには、フォームを開き直してください。"
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "フォームの項目が届きませんでした。フォームが PHP の受け付けるサイズ (post_max_size) を超えている可能性があります。"
+
 msgid "Object File"
 msgstr "オブジェクトファイル"
 

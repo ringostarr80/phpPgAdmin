@@ -1591,6 +1591,9 @@ msgstr "Falló al actualizar el procedimiento."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Se modificó después de abrir este formulario. Vuelve a abrir el formulario para ver los valores actuales."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Los campos del formulario no llegaron. Es posible que el formulario sea más grande de lo que acepta PHP (post_max_size)."
+
 msgid "Object File"
 msgstr "Archivo de objeto"
 

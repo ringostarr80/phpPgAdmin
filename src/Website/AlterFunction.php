@@ -94,12 +94,19 @@ final class AlterFunction extends CreateFunction
         }
 
         $isProcedure = self::isProcedureRoutine($routine);
-        $version = self::versionOf($routine);
+        $refusal = match (RequestParameter::getString('formVersion')) {
+            self::versionOf($routine) => null,
+            // PHP drops all the fields of a form beyond post_max_size, which would look like a form without edits.
+            null => _(
+                'The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size).',
+            ),
+            // The unedited fields have the values from when the form was opened, which would undo what changed since.
+            default => _('It was changed after this form was opened. Open the form again to see its current values.'),
+        };
 
-        // The unedited fields have the values from when the form was opened, which would undo what changed since then.
-        if (self::entered('formVersion', $version) !== $version) {
-            $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.')) . ' - '
-                . _('It was changed after this form was opened. Open the form again to see its current values.');
+        if (!is_null($refusal)) {
+            $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.'))
+                . ' - ' . $refusal;
 
             return null;
         }

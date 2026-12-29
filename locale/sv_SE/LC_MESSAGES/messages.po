@@ -1154,6 +1154,9 @@ msgstr "Misslyckades att uppdatera procedur."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Den ändrades efter att det här formuläret öppnades. Öppna formuläret igen för att se de aktuella värdena."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Formulärets fält kom inte fram. Formuläret kan vara större än vad PHP accepterar (post_max_size)."
+
 # Triggers
 msgid "Trigger"
 msgstr "Mekanism"

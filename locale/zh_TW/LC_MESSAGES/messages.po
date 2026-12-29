@@ -1461,6 +1461,9 @@ msgstr "預存程序更新已失敗。"
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "此表單開啟後，該物件已被變更。請重新開啟表單以檢視目前的值。"
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "未收到表單的欄位。表單可能超過了 PHP 接受的大小 (post_max_size)。"
+
 msgid "Object File"
 msgstr "物件檔案"
 

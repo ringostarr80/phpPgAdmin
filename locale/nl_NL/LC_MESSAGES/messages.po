@@ -1073,6 +1073,9 @@ msgstr "Het updaten van de procedure is mislukt."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Deze is gewijzigd nadat dit formulier werd geopend. Open het formulier opnieuw om de huidige waarden te zien."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "De velden van het formulier zijn niet aangekomen. Het formulier is misschien groter dan PHP accepteert (post_max_size)."
+
 msgid "strshowalltriggers"
 msgstr "Toon alle triggers"
 

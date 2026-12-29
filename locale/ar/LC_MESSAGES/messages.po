@@ -1196,6 +1196,9 @@ msgstr "لقد فشل تعديل الإجراء procedure."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "حدث تغيير بعد فتح هذا النموذج. افتح النموذج مرة أخرى لرؤية القيم الحالية."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "لم تصل حقول النموذج. قد يكون النموذج أكبر مما يقبله PHP (post_max_size)."
+
 # Triggers
 msgid "Trigger"
 msgstr "محفّز Trigger"

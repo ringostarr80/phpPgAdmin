@@ -1279,6 +1279,9 @@ msgstr "Prosedür güncelleme işlemi başarısız oldu."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Bu form açıldıktan sonra değiştirildi. Geçerli değerleri görmek için formu yeniden açın."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Formun alanları ulaşmadı. Form, PHP'nin kabul ettiğinden (post_max_size) büyük olabilir."
+
 msgid "Object File"
 msgstr "Nesne dosyası"
 

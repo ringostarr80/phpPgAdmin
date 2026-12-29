@@ -1570,6 +1570,9 @@ msgstr "Обновление процедуры прервано."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Она была изменена после открытия этой формы. Откройте форму снова, чтобы увидеть текущие значения."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Поля формы не были получены. Возможно, форма больше, чем принимает PHP (post_max_size)."
+
 msgid "Object File"
 msgstr "Объектный файл"
 

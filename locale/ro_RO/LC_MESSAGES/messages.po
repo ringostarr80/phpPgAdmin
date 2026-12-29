@@ -1397,6 +1397,9 @@ msgstr "Actualizare procedură eşuată."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "A fost modificată după deschiderea acestui formular. Deschideţi din nou formularul pentru a vedea valorile curente."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Câmpurile formularului nu au ajuns. Formularul este poate mai mare decât acceptă PHP (post_max_size)."
+
 msgid "Object File"
 msgstr "Fişier obiect"
 

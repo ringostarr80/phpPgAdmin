@@ -1282,6 +1282,9 @@ msgstr "Procedúra nebola upravená."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Bola zmenená po otvorení tohto formulára. Ak chceš vidieť aktuálne hodnoty, otvor formulár znova."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Polia formulára neprišli. Formulár je možno väčší, než PHP prijíma (post_max_size)."
+
 msgid "Object File"
 msgstr "Objektový súbor"
 

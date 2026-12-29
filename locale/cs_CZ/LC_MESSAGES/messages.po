@@ -1582,6 +1582,9 @@ msgstr "Nezdařilo se aktualizovat proceduru."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Po otevření tohoto formuláře byla změněna. Otevřete formulář znovu, abyste viděli aktuální hodnoty."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Pole formuláře nedorazila. Formulář je možná větší, než PHP přijímá (post_max_size)."
+
 msgid "Object File"
 msgstr "Soubor s objektem"
 

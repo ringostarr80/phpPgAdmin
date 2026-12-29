@@ -1582,6 +1582,9 @@ msgstr "Nem sikerült az eljárást időszerűsíteni."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Az űrlap megnyitása után módosult. Nyissa meg újra az űrlapot az aktuális értékek megtekintéséhez."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Az űrlap mezői nem érkeztek meg. Lehet, hogy az űrlap nagyobb, mint amit a PHP elfogad (post_max_size)."
+
 msgid "Object File"
 msgstr "Célkód fájl"
 

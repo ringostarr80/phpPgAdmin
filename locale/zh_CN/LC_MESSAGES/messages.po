@@ -1588,6 +1588,9 @@ msgstr "存储过程更新失败。"
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "此表单打开后，该对象已被更改。请重新打开表单以查看当前值。"
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "未收到表单的字段。表单可能超过了 PHP 接受的大小 (post_max_size)。"
+
 msgid "Object File"
 msgstr "对象文件"
 

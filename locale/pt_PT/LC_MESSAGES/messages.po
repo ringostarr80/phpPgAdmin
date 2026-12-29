@@ -994,6 +994,9 @@ msgstr "Falha na actualização do procedimento."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Houve uma alteração depois de este formulário ter sido aberto. Abra novamente o formulário para ver os valores actuais."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Os campos do formulário não chegaram. O formulário pode ser maior do que o PHP aceita (post_max_size)."
+
 # Triggers
 msgid "Trigger"
 msgstr "Gatilho"

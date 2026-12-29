@@ -1112,6 +1112,9 @@ msgstr "Процедурыг шинэчилж чадсангүй."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Энэ маягтыг нээсний дараа өөрчлөгдсөн байна. Одоогийн утгуудыг харахын тулд маягтыг дахин нээнэ үү."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Маягтын талбарууд ирсэнгүй. Маягт нь PHP-ийн хүлээн авах хэмжээнээс (post_max_size) том байж магадгүй."
+
 # Triggers
 msgid "Trigger"
 msgstr "євЩЧЧХв"

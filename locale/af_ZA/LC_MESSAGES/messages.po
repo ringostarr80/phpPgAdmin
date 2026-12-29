@@ -1223,6 +1223,9 @@ msgstr "Opdatering van die prosedure het misluk."
 msgid "It was changed after this form was opened. Open the form again to see its current values."
 msgstr "Dit is verander nadat hierdie vorm oopgemaak is. Maak die vorm weer oop om die huidige waardes te sien."
 
+msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
+msgstr "Die velde van die vorm het nie aangekom nie. Die vorm is dalk groter as wat PHP aanvaar (post_max_size)."
+
 msgid "Object File"
 msgstr "Objeklêer"
 

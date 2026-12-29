@@ -264,7 +264,7 @@ final class AlterFunctionTest extends TestCase
         string $message,
     ): void {
         $routine = $this->create($statement);
-        $_POST = ['alter' => 'Alter', 'formComment' => 'Altered'];
+        $_POST = self::posted(['formComment' => 'Altered']);
 
         self::assertSame(
             [
@@ -289,8 +289,7 @@ final class AlterFunctionTest extends TestCase
     {
         $routine = $this->create(self::ADD_NUMBERS);
         $this->connection->exec('CREATE ROLE ' . self::quote(self::owner()));
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formComment' => 'Adds numbers',
             'formCost' => '2.5',
             'formDefinition' => 'SELECT b + a',
@@ -300,7 +299,7 @@ final class AlterFunctionTest extends TestCase
             'formSchema' => self::otherSchema(),
             'formSecurity' => 'SECURITY INVOKER',
             'formVolatility' => 'STABLE',
-        ];
+        ]);
 
         $redirect = PageRedirect::afterPost(AlterFunction::class);
         $altered = $this->reread($routine);
@@ -331,11 +330,10 @@ final class AlterFunctionTest extends TestCase
     {
         $routine = $this->create(self::ADD_NUMBERS);
         // Browsers post every line break of a textarea as CRLF.
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formComment' => "Adds\r\ntwo numbers",
             'formDefinition' => "SELECT a\r\n  + b",
-        ];
+        ]);
 
         PageRedirect::afterPost(AlterFunction::class);
         $altered = $this->reread($routine);
@@ -371,15 +369,14 @@ final class AlterFunctionTest extends TestCase
             ]);
         $routine = $this->reread($handler);
         // What browsers post for the unedited fields. Only a select keeps the line breaks, as CRLF.
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formCost' => '5',
             'formFunction' => 'handler.',
             'formLinkSymbol' => 'plpgsql_call_handler.',
             'formObjectFile' => '$libdir/plpgsql.',
             'formOwner' => self::owner() . "\r\n.",
             'formSchema' => self::otherSchema() . "\r\n.",
-        ];
+        ]);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $altered = $this->reread($routine);
@@ -401,7 +398,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterTakesAnEditedNameInPlaceOfOneWithControlCharacters(string $name, string $entered): void
     {
         $routine = $this->create(str_replace('add_numbers', self::quote($name), self::ADD_NUMBERS));
-        $_POST = ['alter' => 'Alter', 'formFunction' => $entered];
+        $_POST = self::posted(['formFunction' => $entered]);
 
         self::assertSame($name, $routine->Signature->Name);
 
@@ -449,7 +446,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterTakesAFormThatWasOpenedBeforeAChangeThatItKeeps(): void
     {
         $routine = $this->create(self::ADD_NUMBERS);
-        $_POST = ['alter' => 'Alter', 'formCost' => '7', ...array_column(PageBody::hiddenFields(self::form()), 1, 0)];
+        $_POST = self::posted(['formCost' => '7']);
         $this->connection->exec(sprintf(
             'REVOKE EXECUTE ON FUNCTION %1$s.add_numbers(integer, integer) FROM PUBLIC;
             ALTER FUNCTION %1$s.add_numbers(integer, integer) PARALLEL SAFE',
@@ -461,10 +458,35 @@ final class AlterFunctionTest extends TestCase
         self::assertSame(7.0, $this->reread($routine)->Attributes->ExecutionCost);
     }
 
+    /**
+     * PHP drops all the fields of a form that is larger than post_max_size.
+     */
+    #[TestWith([self::ADD_NUMBERS, 'Function update failed.'])]
+    #[TestWith([self::DO_NOTHING, 'Procedure update failed.'])]
+    public function testAFormThatArrivesWithoutItsFieldsAltersNothingAndSaysSo(string $statement, string $message): void
+    {
+        $routine = $this->create($statement);
+        $version = PageBody::hiddenFields(self::form());
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+        $body = PageBody::afterPost(AlterFunction::class);
+
+        self::assertSame(
+            [
+                $message . ' - The fields of the form did not arrive.'
+                    . ' The form may be larger than PHP accepts (post_max_size).',
+            ],
+            PageBody::messages($body),
+        );
+        self::assertEquals($routine, $this->reread($routine));
+        // The form shows the routine as it is, so it can be posted again.
+        self::assertSame($version, PageBody::hiddenFields($body));
+    }
+
     public function testAnAlterMakesAFunctionReturnNullForNullArguments(): void
     {
         $routine = $this->create(self::COUNT_TO);
-        $_POST = ['alter' => 'Alter', 'formNullInput' => 'RETURNS NULL ON NULL INPUT'];
+        $_POST = self::posted(['formNullInput' => 'RETURNS NULL ON NULL INPUT']);
 
         self::assertFalse($routine->Attributes->IsStrict);
 
@@ -476,7 +498,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterOfAFunctionThatReturnsASetTakesTheRows(): void
     {
         $routine = $this->create(self::COUNT_TO);
-        $_POST = ['alter' => 'Alter', 'formRows' => '5'];
+        $_POST = self::posted(['formRows' => '5']);
 
         PageRedirect::afterPost(AlterFunction::class);
 
@@ -488,14 +510,13 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterWithoutValidAttributesKeepsThoseOfTheFunction(string $choice, string $number): void
     {
         $routine = $this->create(self::ADD_NUMBERS);
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formCost' => $number,
             'formNullInput' => $choice,
             'formRows' => $number,
             'formSecurity' => $choice,
             'formVolatility' => $choice,
-        ];
+        ]);
 
         PageRedirect::afterPost(AlterFunction::class);
 
@@ -506,14 +527,13 @@ final class AlterFunctionTest extends TestCase
     {
         $routine = $this->create(self::DO_NOTHING);
         // A procedure has none of the other attributes, so the form has no fields for them.
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formCost' => '5',
             'formNullInput' => 'RETURNS NULL ON NULL INPUT',
             'formRows' => '5',
             'formSecurity' => 'SECURITY DEFINER',
             'formVolatility' => 'IMMUTABLE',
-        ];
+        ]);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $attributes = $this->reread($routine)->Attributes;
@@ -531,7 +551,7 @@ final class AlterFunctionTest extends TestCase
     {
         $routine = $this->create(self::ROW_COUNT);
         // The form of an internal function has no definition.
-        $_POST = ['alter' => 'Alter', 'formDefinition' => 'SELECT 1', 'formLinkSymbol' => 'window_rank'];
+        $_POST = self::posted(['formDefinition' => 'SELECT 1', 'formLinkSymbol' => 'window_rank']);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $altered = $this->reread($routine);
@@ -546,7 +566,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterOfACFunctionTakesTheObjectFileAndTheLinkSymbol(): void
     {
         $routine = $this->create(self::HANDLER);
-        $_POST = ['alter' => 'Alter', 'formLinkSymbol' => 'plpgsql_validator', 'formObjectFile' => 'plpgsql'];
+        $_POST = self::posted(['formLinkSymbol' => 'plpgsql_validator', 'formObjectFile' => 'plpgsql']);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $implementation = $this->reread($routine)->Implementation;
@@ -568,7 +588,7 @@ final class AlterFunctionTest extends TestCase
     {
         $this->create(self::ADD_NUMBERS);
         // The name of the other schema differs for each thread of the tests.
-        $_POST = ['alter' => 'Alter', ...str_replace('other', self::otherSchema(), $fields)];
+        $_POST = self::posted(str_replace('other', self::otherSchema(), $fields));
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
 
@@ -582,7 +602,7 @@ final class AlterFunctionTest extends TestCase
         string $message,
     ): void {
         $routine = $this->create($statement);
-        $_POST = ['alter' => 'Alter', 'formComment' => 'Never set', $field => ''];
+        $_POST = self::posted(['formComment' => 'Never set', $field => '']);
 
         self::assertNull(PageRedirect::afterPost(AlterFunction::class));
         self::assertSame([$message], PageBody::messages(PageBody::afterPost(AlterFunction::class)));
@@ -595,7 +615,7 @@ final class AlterFunctionTest extends TestCase
     {
         $routine = $this->create($statement);
         // The browser posts the field of the definition as the form shows it.
-        $_POST = ['alter' => 'Alter', 'formComment' => 'Does nothing', 'formDefinition' => ''];
+        $_POST = self::posted(['formComment' => 'Does nothing', 'formDefinition' => '']);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $altered = $this->reread($routine);
@@ -612,7 +632,7 @@ final class AlterFunctionTest extends TestCase
     public function testAfterAFailedAlterThePageShowsTheErrorOfPostgreSql(string $statement, string $message): void
     {
         $routine = $this->create($statement);
-        $_POST = ['alter' => 'Alter', 'formDefinition' => 'SELECT missing_column', 'formFunction' => 'renamed'];
+        $_POST = self::posted(['formDefinition' => 'SELECT missing_column', 'formFunction' => 'renamed']);
 
         self::assertNull(PageRedirect::afterPost(AlterFunction::class));
         $messages = PageBody::messages(PageBody::afterPost(AlterFunction::class));
@@ -625,7 +645,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterWithACostBeyondTheRangeOfPostgreSqlShowsAnErrorAndAltersNothing(): void
     {
         $routine = $this->create(self::ADD_NUMBERS);
-        $_POST = ['alter' => 'Alter', 'formComment' => 'Adds', 'formCost' => '1e39'];
+        $_POST = self::posted(['formComment' => 'Adds', 'formCost' => '1e39']);
 
         self::assertNull(PageRedirect::afterPost(AlterFunction::class));
         self::assertSame(
@@ -641,7 +661,7 @@ final class AlterFunctionTest extends TestCase
     public function testAnAlterOfTheCodeKeepsAnInfiniteCost(): void
     {
         $routine = $this->create(str_replace('COST 50', 'COST 1e39', self::ADD_NUMBERS));
-        $_POST = ['alter' => 'Alter', 'formCost' => '', 'formDefinition' => 'SELECT b + a'];
+        $_POST = self::posted(['formCost' => '', 'formDefinition' => 'SELECT b + a']);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $altered = $this->reread($routine);
@@ -653,8 +673,7 @@ final class AlterFunctionTest extends TestCase
     public function testAfterAFailedAlterTheFormShowsTheEnteredValues(): void
     {
         $this->create(self::COUNT_TO);
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formComment' => 'Counts <up>',
             'formCost' => '2.5',
             'formDefinition' => 'SELECT missing_column',
@@ -664,7 +683,7 @@ final class AlterFunctionTest extends TestCase
             'formSchema' => self::otherSchema(),
             'formSecurity' => 'SECURITY DEFINER',
             'formVolatility' => 'IMMUTABLE',
-        ];
+        ]);
 
         $form = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
 
@@ -693,12 +712,11 @@ final class AlterFunctionTest extends TestCase
             self::quote($schema),
             self::quote($owner),
         ));
-        $_POST = [
-            'alter' => 'Alter',
+        $_POST = self::posted([
             'formDefinition' => 'SELECT missing_column',
             'formOwner' => self::owner() . "\r\n.",
             'formSchema' => self::otherSchema() . "\r\n.",
-        ];
+        ]);
 
         $form = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
 
@@ -710,7 +728,7 @@ final class AlterFunctionTest extends TestCase
     public function testWithoutALoginThePageSaysThereIsNoRoutineAndAltersNothing(): void
     {
         $routine = $this->create(self::ADD_NUMBERS);
-        $_POST = ['alter' => 'Alter', 'formFunction' => 'sum_numbers'];
+        $_POST = self::posted(['formFunction' => 'sum_numbers']);
         $_SESSION = [];
 
         self::assertNull(PageRedirect::afterPost(AlterFunction::class));
@@ -980,6 +998,17 @@ final class AlterFunctionTest extends TestCase
     private static function owner(): string
     {
         return TestEnvironment::perThread('ppa_test_alter_function_owner');
+    }
+
+    /**
+     * What the form of the routine posts for the entered fields and its version, without the unedited fields.
+     *
+     * @param array<string, string> $fields
+     * @return array<string, string>
+     */
+    private static function posted(array $fields): array
+    {
+        return ['alter' => 'Alter', ...$fields, ...array_column(PageBody::hiddenFields(self::form()), 1, 0)];
     }
 
     private static function quote(string $identifier): string

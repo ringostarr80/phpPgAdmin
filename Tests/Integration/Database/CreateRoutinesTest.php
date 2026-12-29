@@ -18,7 +18,8 @@ use Tests\Support\{RunningServer, TestEnvironment};
 final class CreateRoutinesTest extends TestCase
 {
     /**
-     * The SQLSTATE of several commands in a statement that takes only one (syntax_error).
+     * The SQLSTATE of several commands in a statement that takes only one, and of two strings without an operator or a
+     * comma between them (syntax_error).
      */
     private const SQLSTATE_SYNTAX_ERROR = '42601';
 
@@ -197,6 +198,31 @@ final class CreateRoutinesTest extends TestCase
 
         self::assertNotFalse($statement);
         self::assertSame($expected, $statement->fetchColumn());
+    }
+
+    /**
+     * Joined, they would be a valid body, but not the one that the user meant.
+     */
+    #[TestWith(["'a', 'b' /* second */\n 'c'"])]
+    #[TestWith(["\$\$a\$\$\n 'b'"])]
+    #[TestWith(["\$\$a\$\$'b'"])]
+    #[TestWith(["'a'\n \$\$b\$\$"])]
+    #[TestWith(["'a'\$\$b\$\$"])]
+    public function testCreateFunctionRefusesStringsWithoutACommaBetweenThem(string $strings): void
+    {
+        try {
+            $this->connection->createFunction(
+                signature: $this->signature('letters'),
+                returns: 'text[]',
+                implementation: new Implementation('sql', "RETURN ARRAY[{$strings}]"),
+                options: new Options(),
+            );
+            self::fail('Expected PostgreSQL to refuse the strings.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_SYNTAX_ERROR, $e->getCode());
+        }
+
+        self::assertSame([], $this->connection->getRoutines(self::schema()));
     }
 
     #[TestWith([false])]

@@ -66,7 +66,7 @@ final class PlaceholdersTest extends TestCase
     #[TestWith(["RETURN U&'a' -- it's ?\n'\\' UESCAPE '!'", "RETURN U&'a!005C' UESCAPE '!'"])]
     #[TestWith([
         "RETURN U&'\\'/* it's */-- ?\n UESCAPE -- it's\n /* ? */'!'",
-        "RETURN U&'!005C'  \n UESCAPE  \n  '!'",
+        "RETURN U&'!005C'/**/ \n UESCAPE  \n /**/'!'",
     ])]
     #[TestWith(["RETURN U&\"a\\\" UESCAPE '!'", "RETURN U&\"a!005C\" UESCAPE '!'"])]
     #[TestWith(["RETURN U&\"--\\d\\\"\"?\" UESCAPE '!'", "RETURN U&\"--!005Cd!005C\"\"?\" UESCAPE '!'"])]
@@ -131,14 +131,29 @@ final class PlaceholdersTest extends TestCase
     /**
      * Before PHP 8.4, PDO does not know dollar quotes.
      */
-    #[TestWith(['RETURN $$it\'s :a?$$', "RETURN  'it''s :a?'"])]
-    #[TestWith(["RETURN \$\$a\n?\$\$", "RETURN  'a\n?'"])]
-    #[TestWith(['RETURN $a1$ $$ ?$b$ $a1$', "RETURN  ' \$\$ ?\$b\$ '"])]
-    #[TestWith(['RETURN $ü$?$ü$', "RETURN  '?'"])]
-    #[TestWith(['RETURN $$\\$$', "RETURN   U&'\\\\'"])]
-    #[TestWith(['RETURN $$$$ || $$?$$', "RETURN  '' ||  '?'"])]
-    #[TestWith(["RETURN 'a'\$\$b\$\$", "RETURN 'a' 'b'"])]
+    #[TestWith(['RETURN $$it\'s :a?$$', "RETURN /**/'it''s :a?'/**/"])]
+    #[TestWith(["RETURN \$\$a\n?\$\$", "RETURN /**/'a\n?'/**/"])]
+    #[TestWith(['RETURN $a1$ $$ ?$b$ $a1$', "RETURN /**/' \$\$ ?\$b\$ '/**/"])]
+    #[TestWith(['RETURN $ü$?$ü$', "RETURN /**/'?'/**/"])]
+    #[TestWith(['RETURN $$\\$$', "RETURN /**/ U&'\\\\'/**/"])]
+    #[TestWith(['RETURN $$$$ || $$?$$', "RETURN /**/''/**/ || /**/'?'/**/"])]
     public function testStringsInDollarsGetQuotes(string $sql, string $expected): void
+    {
+        self::assertSame($expected, Placeholders::escape($sql));
+    }
+
+    /**
+     * PostgreSQL refuses two strings with nothing between them that it could join them over.
+     */
+    #[TestWith(["RETURN 'a'\$\$b\$\$", "RETURN 'a'/**/'b'/**/"])]
+    #[TestWith(["RETURN 'a'\n\$\$b\$\$", "RETURN 'a'\n/**/'b'/**/"])]
+    #[TestWith(["RETURN \$\$a\$\$'b'", "RETURN /**/'a'/**/'b'"])]
+    #[TestWith(["RETURN \$\$a\$\$\n'b'", "RETURN /**/'a'/**/\n'b'"])]
+    #[TestWith(["RETURN 'a' /* b */\n'c'", "RETURN 'a' /**/\n'c'"])]
+    #[TestWith(["RETURN 'a'\n/* b */ -- c\n'd'", "RETURN 'a'\n/**/  \n'd'"])]
+    #[TestWith(["RETURN E'a'/* b */\n'c'", "RETURN E'a'/**/\n'c'"])]
+    #[TestWith(["RETURN U&'a'/* b */\n'c'", "RETURN U&'a'/**/\n'c'"])]
+    public function testStringsThatPostgreSqlDoesNotJoinStayApart(string $sql, string $expected): void
     {
         self::assertSame($expected, Placeholders::escape($sql));
     }
@@ -153,11 +168,12 @@ final class PlaceholdersTest extends TestCase
 
     #[TestWith(["RETURN a -- it's :a?\n + 1", "RETURN a  \n + 1"])]
     #[TestWith(["RETURN a -- it's :a?\r\n + 1", "RETURN a  \r\n + 1"])]
-    #[TestWith(["RETURN a/* it's :a? */+ 1", 'RETURN a + 1'])]
-    #[TestWith(["RETURN a/** /* it's */ * / :a? **/+ 1", 'RETURN a + 1'])]
+    #[TestWith(["RETURN a/* it's :a? */+ 1", 'RETURN a/**/+ 1'])]
+    #[TestWith(["RETURN a/** /* it's */ * / :a? **/+ 1", 'RETURN a/**/+ 1'])]
+    #[TestWith(["RETURN a //* it's :a? */ 1", 'RETURN a //**/ 1'])]
     #[TestWith(["RETURN '-- ?' || '/*' || '*/'", "RETURN '-- ?' || '/*' || '*/'"])]
     #[TestWith(['RETURN a - b / c * d', 'RETURN a - b / c * d'])]
-    public function testCommentsAreGone(string $sql, string $expected): void
+    public function testTheTextsOfCommentsAreGone(string $sql, string $expected): void
     {
         self::assertSame($expected, Placeholders::escape($sql));
     }

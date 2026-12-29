@@ -60,7 +60,14 @@ final class Placeholders
         . '~s';
 
     /**
-     * The SQL with the same meaning for PostgreSQL, in which PDO finds no placeholder. The comments are gone.
+     * An empty comment, which keeps two strings apart. With only white space between them, PostgreSQL would join them
+     * after a line break, and two quotes in a row are one in the string.
+     */
+    private const SEPARATOR = '/**/';
+
+    /**
+     * The SQL with the same meaning for PostgreSQL, in which PDO finds no placeholder. The texts of the comments are
+     * gone.
      *
      * Before PHP 8.4, PDO does not know dollar quotes, and takes a backslash for an escape character in all strings and
      * quoted identifiers, so the ones that it would misread are written in another way.
@@ -78,8 +85,9 @@ final class Placeholders
      */
     private static function escapeToken(array $token): string
     {
-        // The spaces keep a string apart from the one before it, as two quotes in a row would join them.
         return match (true) {
+            isset($token['block']) => self::SEPARATOR,
+            // Unlike a block comment, PostgreSQL allows it between two parts of a string.
             isset($token['comment']) => ' ',
             // PDO takes the parts after the first for strings without the E, but reads two quotes as one in any string.
             // The pairs of backslashes stay, as the second one of them escapes no quote.
@@ -88,7 +96,9 @@ final class Placeholders
                 ['\\\\' => '\\\\', "\\'" => "''"],
             ),
             isset($token['unicode']) => self::escapeUnicode(self::joined($token['unicode']), $token['escape'] ?? '\\'),
-            isset($token['text']) => ' ' . self::escapeQuoted("'" . str_replace("'", "''", $token['text']) . "'"),
+            isset($token['text']) => self::SEPARATOR
+                . self::escapeQuoted("'" . str_replace("'", "''", $token['text']) . "'")
+                . self::SEPARATOR,
             isset($token['string']) => self::escapeQuoted(self::withoutComments($token['string'], self::STRING)),
             isset($token['identifier']) => self::escapeQuoted($token['identifier']),
             // N'…' is short for NCHAR '…', which can have Unicode escapes.

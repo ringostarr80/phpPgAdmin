@@ -36,6 +36,28 @@ final class RoutineTest extends TestCase
         self::assertSame('Adds one', $routine->Comment);
     }
 
+    public function testWithImplementationReplacesNothingElse(): void
+    {
+        $signature = new Signature(schema: 'public', name: 'add_one');
+        $attributes = self::attributes();
+        $routine = new Routine(
+            oid: 16_384,
+            signature: $signature,
+            returns: 'integer',
+            owner: 'alice',
+            implementation: new Implementation(language: 'sql', source: 'SELECT 1'),
+            attributes: $attributes,
+            comment: 'Adds one',
+        );
+        $implementation = new Implementation(language: 'sql', source: 'SELECT 2');
+
+        self::assertEquals(
+            new Routine(16_384, $signature, 'integer', 'alice', $implementation, $attributes, 'Adds one'),
+            $routine->withImplementation($implementation),
+        );
+        self::assertSame('SELECT 1', $routine->Implementation->Source);
+    }
+
     public function testUnknownPropertyThrowsException(): void
     {
         $routine = new Routine(

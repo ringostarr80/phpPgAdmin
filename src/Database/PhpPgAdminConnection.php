@@ -153,6 +153,7 @@ final class PhpPgAdminConnection extends \PDO
      * Alters the routine in one transaction, all of it or nothing. Only what differs from the routine changes, so what
      * the form does not show stays as it is, like PARALLEL, LEAKPROOF and SET.
      *
+     * @param Routine $routine As getRoutine() gives it.
      * @param Signature $signature The new schema and name. The arguments cannot change.
      * @param Implementation $implementation The new code, in the language of the routine, which cannot change.
      * @param Attributes $attributes Of a procedure, only the security can change, as it has none of the others.
@@ -790,15 +791,24 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The routine with its code as alterRoutine() takes it: what a body in standard SQL names without a schema is found
+     * in the schema of the routine first, like in the code of a new routine.
+     *
      * @return ?Routine Null for a routine that does not exist, and for an aggregate.
      */
     public function getRoutine(int $oid): ?Routine
     {
-        return $this->selectRoutines('p.oid OPERATOR(pg_catalog.=) :oid', ['oid' => $oid])[0] ?? null;
+        $routine = $this->selectRoutines('p.oid OPERATOR(pg_catalog.=) :oid', ['oid' => $oid])[0] ?? null;
+
+        // Any other code is text, which PostgreSQL gives back as it was entered.
+        return !is_null($routine) && self::isInStandardSql($routine->Implementation)
+            ? $routine->withImplementation($this->selectImplementationForItsSchema($routine))
+            : $routine;
     }
 
     /**
      * The functions, window functions and procedures of a schema, sorted by name. Aggregates have a page of their own.
+     * Unlike with getRoutine(), a body in standard SQL is as the search path of the connection has it.
      *
      * @return list<Routine>
      */
@@ -1232,19 +1242,13 @@ final class PhpPgAdminConnection extends \PDO
             $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$finiteEstimates}");
         }
 
-        // PostgreSQL wrote a body in standard SQL for the search path of the moment, like the definition. With another
-        // one, its names could mean other tables and functions.
-        if (self::isInStandardSql($code)) {
-            $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
-        } else {
-            // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds
-            // itself.
-            $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
-            $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
+        // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
+        // With another one, the names could mean other types, tables and functions. The code has them for this one.
+        $searchPath = $this->searchSchemaFirst($routine->Signature->Schema);
+        $this->exec($this->selectDefinitionHead($routine) . $this->buildBody($implementation));
 
-            // The other statements name the types of the arguments as they were read, with the search path from before.
-            $this->setSearchPath($searchPath);
-        }
+        // The other statements name the types of the arguments as they were read, with the search path from before.
+        $this->setSearchPath($searchPath);
 
         if ($estimates !== '') {
             $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$estimates}");
@@ -1506,6 +1510,29 @@ final class PhpPgAdminConnection extends \PDO
         $statement->execute(['oid' => $routine->Oid]);
 
         return (string)$statement->fetchColumn();
+    }
+
+    /**
+     * The body in standard SQL as PostgreSQL writes it with the schema of the routine first in the search path.
+     */
+    private function selectImplementationForItsSchema(Routine $routine): Implementation
+    {
+        $this->beginTransaction();
+
+        try {
+            $this->searchSchemaFirst($routine->Signature->Schema);
+            $statement = $this->prepare('SELECT pg_catalog.pg_get_function_sqlbody(:oid)');
+            $statement->execute(['oid' => $routine->Oid]);
+            $body = $statement->fetchColumn();
+        } finally {
+            // Brings back the search path. There is nothing to commit.
+            $this->rollBack();
+        }
+
+        // There is none for text that only looks like such a body, and when another user dropped the routine meanwhile.
+        return is_string($body)
+            ? new Implementation($routine->Implementation->Language, $body)
+            : $routine->Implementation;
     }
 
     /**

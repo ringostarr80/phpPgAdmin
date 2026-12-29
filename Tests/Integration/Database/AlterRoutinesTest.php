@@ -388,13 +388,15 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame($expected, $this->reread($routine)->Implementation->Source);
     }
 
-    #[TestWith(['RETURN %1$s.zero()', 'RETURN (%1$s.zero() + 1)'])]
+    #[TestWith(['RETURN %1$s.zero()', 'RETURN (%1$s.zero() + 1)', 'RETURN (zero() + 1)'])]
     #[TestWith([
         'BEGIN ATOMIC SELECT count(*) FROM %1$s.accounts; END',
-        "BEGIN ATOMIC\n SELECT (count(*) + 1)\n    FROM %1\$s.accounts;\nEND",
+        'BEGIN ATOMIC SELECT count(*) + 1 FROM %1$s.accounts; END',
+        "BEGIN ATOMIC\n SELECT (count(*) + 1)\n    FROM accounts;\nEND",
     ])]
     public function testAlterRoutineReplacesABodyInStandardSqlThatNamesTheSchemaOfTheRoutine(
         string $source,
+        string $newSource,
         string $expected,
     ): void {
         $routine = $this->create(
@@ -402,34 +404,102 @@ final class AlterRoutinesTest extends TestCase
             CREATE FUNCTION %1\$s.zero() RETURNS bigint LANGUAGE sql AS 'SELECT 0::bigint';
             CREATE FUNCTION %1\$s.count_accounts() RETURNS bigint LANGUAGE sql {$source}",
         );
-        $expected = sprintf($expected, self::quotedSchema());
 
-        $this->alter($routine, implementation: new Implementation('sql', $expected));
+        $this->alter(
+            $routine,
+            implementation: new Implementation('sql', sprintf($newSource, self::quotedSchema())),
+        );
 
         self::assertSame($expected, $this->reread($routine)->Implementation->Source);
     }
 
     public function testAlterRoutineKeepsTheTableOfABodyInStandardSqlThatHasANamesakeInTheSchemaOfTheRoutine(): void
     {
-        // The search path has only the other schema, so the body names the table of that schema without it.
+        // The search path has only the other schema, whose table the body names. Without that schema, the name would
+        // mean the table in the schema of the routine.
         $otherSchema = self::quote(self::otherSchema());
         $this->connection->exec("SET search_path = {$otherSchema}");
         $routine = $this->create(
             "CREATE TABLE %1\$s.accounts (id integer);
             CREATE TABLE {$otherSchema}.accounts (id integer);
+            INSERT INTO {$otherSchema}.accounts VALUES (1);
             CREATE FUNCTION %1\$s.count_accounts() RETURNS bigint LANGUAGE sql
                 BEGIN ATOMIC SELECT count(*) FROM {$otherSchema}.accounts; END",
         );
-        self::assertStringContainsString('FROM accounts', $routine->Implementation->Source);
         $source = str_replace('count(*)', 'count(id)', $routine->Implementation->Source);
 
         $this->alter($routine, implementation: new Implementation('sql', $source));
 
-        // If it were the table in the schema of the routine now, PostgreSQL would write that schema before the name.
-        self::assertStringContainsString(
-            "SELECT count(accounts.id) AS count\n    FROM accounts;",
-            $this->reread($routine)->Implementation->Source,
+        self::assertStringContainsString('count(accounts.id)', $this->reread($routine)->Implementation->Source);
+        self::assertSame(1, $this->countAccounts());
+    }
+
+    #[TestWith(['BEGIN ATOMIC SELECT count(id) FROM accounts; END'])]
+    #[TestWith(['RETURN (SELECT count(id) FROM accounts)'])]
+    public function testAlterRoutineTakesTheTableInTheSchemaOfTheRoutineInPlaceOfABodyInStandardSql(
+        string $source,
+    ): void {
+        // Like for a new routine, the table in its schema comes before the one that the search path finds.
+        $otherSchema = self::quote(self::otherSchema());
+        $this->connection->exec("SET search_path = {$otherSchema}");
+        $routine = $this->create(
+            "CREATE TABLE %1\$s.accounts (id integer);
+            CREATE TABLE {$otherSchema}.accounts (id integer);
+            INSERT INTO %1\$s.accounts VALUES (1);
+            CREATE FUNCTION %1\$s.count_accounts() RETURNS bigint LANGUAGE sql
+                BEGIN ATOMIC SELECT count(*) FROM %1\$s.accounts; END",
         );
+
+        $this->alter($routine, implementation: new Implementation('sql', $source));
+
+        self::assertSame(1, $this->countAccounts());
+    }
+
+    #[TestWith(['BEGIN ATOMIC SELECT count(id) FROM accounts; END'])]
+    #[TestWith(['SELECT count(id) FROM accounts'])]
+    public function testAlterRoutineFindsATableThatOnlyTheSchemaOfTheRoutineHasInPlaceOfABodyInStandardSql(
+        string $source,
+    ): void {
+        $routine = $this->create(
+            'CREATE TABLE %1$s.accounts (id integer);
+            CREATE FUNCTION %1$s.count_accounts() RETURNS bigint LANGUAGE sql RETURN 0::bigint',
+        );
+
+        // PostgreSQL looks for the table when it replaces the function.
+        $this->alter($routine, implementation: new Implementation('sql', $source));
+
+        self::assertStringContainsString('FROM accounts', $this->reread($routine)->Implementation->Source);
+    }
+
+    public function testGetRoutineReadsABodyInStandardSqlAsTheSchemaOfTheRoutineUnderstandsIt(): void
+    {
+        // The search path has only the other schema.
+        $otherSchema = self::quote(self::otherSchema());
+        $this->connection->exec("SET search_path = {$otherSchema}");
+        $routine = $this->create(
+            "CREATE TYPE {$otherSchema}.amount AS (total integer);
+            CREATE TABLE %1\$s.accounts (id integer);
+            CREATE TABLE %1\$s.orders (id integer);
+            CREATE TABLE {$otherSchema}.orders (id integer);
+            CREATE TABLE {$otherSchema}.payments (id integer);
+            CREATE FUNCTION %1\$s.count_all(a {$otherSchema}.amount) RETURNS bigint LANGUAGE sql
+                BEGIN ATOMIC
+                    SELECT count(*) FROM %1\$s.accounts, {$otherSchema}.orders, {$otherSchema}.payments;
+                END",
+        );
+        $statement = $this->connection->query('SHOW search_path');
+        self::assertNotFalse($statement);
+
+        // PostgreSQL writes the name of the other schema without quotes, as it needs none.
+        self::assertSame(
+            "BEGIN ATOMIC\n SELECT count(*) AS count\n    FROM accounts,\n     " . self::otherSchema()
+                . ".orders,\n     payments;\nEND",
+            $routine->Implementation->Source,
+        );
+        // The rest is as the search path of the connection has it, which stays.
+        self::assertSame('a amount', $routine->Signature->IdentityArguments);
+        self::assertSame(self::otherSchema(), $statement->fetchColumn());
+        self::assertFalse($this->connection->inTransaction());
     }
 
     public function testAlterRoutineFindsWhatTheNewCodeNamesInTheSchemaOfTheRoutine(): void
@@ -467,6 +537,16 @@ final class AlterRoutinesTest extends TestCase
 
         self::assertSame(['SELECT 3', 'Totals'], [$altered->Implementation->Source, $altered->Comment]);
         self::assertSame(['SELECT 1', ''], [$unaltered->Implementation->Source, $unaltered->Comment]);
+    }
+
+    public function testGetRoutineGivesTextThatOnlyLooksLikeABodyInStandardSqlAsItIs(): void
+    {
+        // PostgreSQL refuses this text as code, unless it is told not to look.
+        $this->connection->exec('SET check_function_bodies = off');
+
+        $routine = $this->create("CREATE FUNCTION %s.one() RETURNS integer LANGUAGE sql AS 'RETURN 1'");
+
+        self::assertSame('RETURN 1', $routine->Implementation->Source);
     }
 
     #[TestWith(['plpgsql_call_handler', 'plpgsql'])]
@@ -619,6 +699,17 @@ final class AlterRoutinesTest extends TestCase
         self::assertIsArray($row);
 
         return $row;
+    }
+
+    /**
+     * What the function count_accounts() returns, which tells the table that it reads.
+     */
+    private function countAccounts(): mixed
+    {
+        $statement = $this->connection->query('SELECT ' . self::quotedSchema() . '.count_accounts()');
+        self::assertNotFalse($statement);
+
+        return $statement->fetchColumn();
     }
 
     /**

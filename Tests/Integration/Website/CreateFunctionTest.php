@@ -217,6 +217,26 @@ final class CreateFunctionTest extends TestCase
         self::assertSame(['formSecurity'], self::labelTargets(self::form()));
     }
 
+    /**
+     * Otherwise, a link could fill the form with code that the user did not enter.
+     *
+     * @param array<string, string> $parameters
+     */
+    #[TestWith([[]])]
+    #[TestWith([['language' => 'internal']])]
+    #[TestWith([['language' => 'C']])]
+    #[TestWith([['kind' => 'procedure']])]
+    public function testTheFormShowsNoValuesOfTheUrl(array $parameters): void
+    {
+        $_GET += $parameters;
+        $form = self::form();
+        $_GET += self::fieldsInTheUrl();
+
+        $formOfTheLink = self::form();
+
+        self::assertSame(self::shownValues($form), self::shownValues($formOfTheLink));
+    }
+
     public function testCancelLeadsToTheListWithoutCreatingAFunction(): void
     {
         self::postAFunction();
@@ -281,6 +301,47 @@ final class CreateFunctionTest extends TestCase
 
         self::assertSame("SELECT a\n  + b", $routine->Implementation->Source);
         self::assertSame("Adds\ntwo numbers", $routine->Comment);
+    }
+
+    /**
+     * The form posts to the URL of the page, which can have more parameters than those that tell the kind of the
+     * routine and the schema.
+     */
+    public function testACreateTakesNoValuesFromTheUrl(): void
+    {
+        $_GET += ['language' => 'internal', ...self::fieldsInTheUrl()];
+        $_POST = [
+            'formFunction' => 'process_id',
+            'formLinkSymbol' => 'pg_backend_pid',
+            'formReturns' => 'integer',
+        ];
+
+        self::assertSame(self::theList(), PageRedirect::afterPost(CreateFunction::class));
+        $routine = self::routine('process_id');
+
+        self::assertSame('f', self::kind($routine));
+        self::assertSame(['', 'integer', ''], [
+            $routine->Signature->Arguments,
+            $routine->Returns,
+            $routine->Comment,
+        ]);
+        self::assertSame(Volatility::Volatile, $routine->Attributes->Volatility);
+        self::assertFalse($routine->Attributes->IsStrict);
+        self::assertFalse($routine->Attributes->IsSecurityDefiner);
+        self::assertSame(1.0, $routine->Attributes->ExecutionCost);
+    }
+
+    #[TestWith(['formFunction', 'You must give a name for your function.'])]
+    #[TestWith(['formDefinition', 'You must give a definition for your function.'])]
+    public function testACreateMissesAFieldThatOnlyTheUrlHas(string $field, string $message): void
+    {
+        self::postAFunction();
+        unset($_POST[$field]);
+        $_GET += self::fieldsInTheUrl();
+
+        self::assertNull(PageRedirect::afterPost(CreateFunction::class));
+        self::assertSame([$message], PageBody::messages(PageBody::afterPost(CreateFunction::class)));
+        self::assertSame([], self::signatures());
     }
 
     #[TestWith(['', ''])]
@@ -772,6 +833,31 @@ final class CreateFunctionTest extends TestCase
         );
     }
 
+    /**
+     * Valid values for all the fields of the forms, which differ from the defaults.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            'formArguments' => 'a integer',
+            'formComment' => 'From the URL',
+            'formCost' => '7',
+            'formDefinition' => 'SELECT 7',
+            'formFunction' => 'from_the_url',
+            'formLanguage' => 'plpgsql',
+            'formLinkSymbol' => 'int4pl',
+            'formNullInput' => 'RETURNS NULL ON NULL INPUT',
+            'formObjectFile' => '$libdir/plpgsql',
+            'formReturns' => 'bigint',
+            'formRows' => '7',
+            'formSecurity' => 'SECURITY DEFINER',
+            'formVolatility' => 'STABLE',
+            'formWindow' => 'on',
+        ];
+    }
+
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(PageBody::of(CreateFunction::class), 'form');
@@ -836,6 +922,20 @@ final class CreateFunctionTest extends TestCase
     private static function schema(): string
     {
         return TestEnvironment::perThread('ppa_test_"create_function"');
+    }
+
+    /**
+     * The fields with what they show, without the choices of a select that are not selected, as the tests of other
+     * threads change the types meanwhile.
+     *
+     * @return list<string>
+     */
+    private static function shownValues(\DOMElement $form): array
+    {
+        return array_map(
+            static fn (\DOMElement $field): string => (string)$field->ownerDocument?->saveHTML($field),
+            PageBody::query($form, './/input | .//textarea | .//option[@selected]'),
+        );
     }
 
     /**

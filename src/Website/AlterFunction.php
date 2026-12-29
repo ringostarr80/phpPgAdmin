@@ -94,7 +94,7 @@ final class AlterFunction extends CreateFunction
         }
 
         $isProcedure = self::isProcedureRoutine($routine);
-        $refusal = match (RequestParameter::getString('formVersion')) {
+        $refusal = match (RequestParameter::getPostedString('formVersion')) {
             self::versionOf($routine) => null,
             // PHP drops all the fields of a form beyond post_max_size, which would look like a form without edits.
             null => _(
@@ -312,7 +312,7 @@ final class AlterFunction extends CreateFunction
      */
     private static function entered(string $name, string $value): string
     {
-        return RequestParameter::getString($name) ?? $value;
+        return RequestParameter::getPostedString($name) ?? $value;
     }
 
     /**
@@ -321,7 +321,7 @@ final class AlterFunction extends CreateFunction
     private static function enteredAttributes(Routine $routine): Attributes
     {
         $attributes = $routine->Attributes;
-        $isSecurityDefiner = match (RequestParameter::getString('formSecurity')) {
+        $isSecurityDefiner = match (RequestParameter::getPostedString('formSecurity')) {
             self::SECURITY_DEFINER => true,
             self::SECURITY_INVOKER => false,
             default => $attributes->IsSecurityDefiner,
@@ -338,9 +338,9 @@ final class AlterFunction extends CreateFunction
         }
 
         return new Attributes(
-            volatility: Volatility::tryFrom(RequestParameter::getString('formVolatility') ?? '')
+            volatility: Volatility::tryFrom(RequestParameter::getPostedString('formVolatility') ?? '')
                 ?? $attributes->Volatility,
-            isStrict: match (RequestParameter::getString('formNullInput')) {
+            isStrict: match (RequestParameter::getPostedString('formNullInput')) {
                 self::NULL_INPUT_STRICT => true,
                 self::NULL_INPUT_CALLED => false,
                 default => $attributes->IsStrict,

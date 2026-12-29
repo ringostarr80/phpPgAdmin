@@ -90,7 +90,7 @@ class CreateFunction extends Website
 
         $isProcedure = self::isProcedure();
         $fixedLanguage = self::fixedLanguage();
-        $name = RequestParameter::getString('formFunction') ?? '';
+        $name = RequestParameter::getPostedString('formFunction') ?? '';
         $definition = RequestParameter::getText('formDefinition') ?? '';
 
         if ($name === '') {
@@ -119,9 +119,9 @@ class CreateFunction extends Website
             return null;
         }
 
-        $signature = new Signature($schema, $name, arguments: RequestParameter::getString('formArguments') ?? '');
+        $signature = new Signature($schema, $name, arguments: RequestParameter::getPostedString('formArguments') ?? '');
         $comment = RequestParameter::getText('formComment') ?? '';
-        $isSecurityDefiner = RequestParameter::getString('formSecurity') === self::SECURITY_DEFINER;
+        $isSecurityDefiner = RequestParameter::getPostedString('formSecurity') === self::SECURITY_DEFINER;
 
         try {
             if ($isProcedure) {
@@ -134,14 +134,14 @@ class CreateFunction extends Website
             } else {
                 $db->createFunction(
                     signature: $signature,
-                    returns: RequestParameter::getString('formReturns') ?? '',
+                    returns: RequestParameter::getPostedString('formReturns') ?? '',
                     implementation: self::implementationOfTheFunction($fixedLanguage, $definition),
                     options: new Options(
-                        volatility: Volatility::tryFrom(RequestParameter::getString('formVolatility') ?? '')
+                        volatility: Volatility::tryFrom(RequestParameter::getPostedString('formVolatility') ?? '')
                             ?? Volatility::Volatile,
-                        isStrict: RequestParameter::getString('formNullInput') === self::NULL_INPUT_STRICT,
+                        isStrict: RequestParameter::getPostedString('formNullInput') === self::NULL_INPUT_STRICT,
                         isSecurityDefiner: $isSecurityDefiner,
-                        isWindow: !is_null(RequestParameter::getString('formWindow')),
+                        isWindow: !is_null(RequestParameter::getPostedString('formWindow')),
                         executionCost: self::number('formCost'),
                         resultRows: self::number('formRows'),
                     ),
@@ -414,7 +414,7 @@ class CreateFunction extends Website
      */
     protected static function number(string $name): ?float
     {
-        $value = RequestParameter::getString($name) ?? '';
+        $value = RequestParameter::getPostedString($name) ?? '';
 
         return is_numeric($value)
             ? (float)$value
@@ -484,7 +484,7 @@ class CreateFunction extends Website
             $dom,
             'formReturns',
             _('Returns'),
-            RequestParameter::getString('formReturns'),
+            RequestParameter::getPostedString('formReturns'),
             isRequired: true,
         );
 
@@ -523,10 +523,15 @@ class CreateFunction extends Website
                 $dom,
                 'formFunction',
                 _('Name'),
-                RequestParameter::getString('formFunction'),
+                RequestParameter::getPostedString('formFunction'),
                 isRequired: true,
             ),
-            self::buildInputRow($dom, 'formArguments', _('Arguments'), RequestParameter::getString('formArguments')),
+            self::buildInputRow(
+                $dom,
+                'formArguments',
+                _('Arguments'),
+                RequestParameter::getPostedString('formArguments'),
+            ),
         ];
 
         if (!$isProcedure) {
@@ -537,30 +542,35 @@ class CreateFunction extends Website
         array_push($rows, ...self::buildCodeRows(
             $dom,
             $fixedLanguage,
-            definition: RequestParameter::getString('formDefinition'),
-            linkSymbol: RequestParameter::getString('formLinkSymbol'),
-            objectFile: RequestParameter::getString('formObjectFile'),
+            definition: RequestParameter::getPostedString('formDefinition'),
+            linkSymbol: RequestParameter::getPostedString('formLinkSymbol'),
+            objectFile: RequestParameter::getPostedString('formObjectFile'),
         ));
-        $rows[] = self::buildCommentRow($dom, RequestParameter::getString('formComment'));
+        $rows[] = self::buildCommentRow($dom, RequestParameter::getPostedString('formComment'));
 
         if (!$isProcedure) {
             $rows[] = self::buildNumberRow(
                 $dom,
                 'formCost',
                 _('Execution Cost'),
-                RequestParameter::getString('formCost'),
+                RequestParameter::getPostedString('formCost'),
             );
-            $rows[] = self::buildNumberRow($dom, 'formRows', _('Result Rows'), RequestParameter::getString('formRows'));
+            $rows[] = self::buildNumberRow(
+                $dom,
+                'formRows',
+                _('Result Rows'),
+                RequestParameter::getPostedString('formRows'),
+            );
         }
 
         $rows[] = self::buildPropertiesRow(
             $dom,
             $isProcedure,
-            volatility: RequestParameter::getString('formVolatility'),
-            nullInput: RequestParameter::getString('formNullInput'),
-            security: RequestParameter::getString('formSecurity'),
+            volatility: RequestParameter::getPostedString('formVolatility'),
+            nullInput: RequestParameter::getPostedString('formNullInput'),
+            security: RequestParameter::getPostedString('formSecurity'),
             // Only these languages can implement a window function.
-            isWindow: is_null($fixedLanguage) ? null : !is_null(RequestParameter::getString('formWindow')),
+            isWindow: is_null($fixedLanguage) ? null : !is_null(RequestParameter::getPostedString('formWindow')),
         );
 
         return $rows;
@@ -601,7 +611,7 @@ class CreateFunction extends Website
      */
     private static function chosenLanguage(): string
     {
-        return RequestParameter::getString('formLanguage') ?? 'sql';
+        return RequestParameter::getPostedString('formLanguage') ?? 'sql';
     }
 
     /**
@@ -623,10 +633,10 @@ class CreateFunction extends Website
 
     private static function implementationOfTheFunction(?string $fixedLanguage, string $definition): Implementation
     {
-        $linkSymbol = RequestParameter::getString('formLinkSymbol') ?? '';
+        $linkSymbol = RequestParameter::getPostedString('formLinkSymbol') ?? '';
 
         return match ($fixedLanguage) {
-            'c' => new Implementation('c', $linkSymbol, RequestParameter::getString('formObjectFile') ?? ''),
+            'c' => new Implementation('c', $linkSymbol, RequestParameter::getPostedString('formObjectFile') ?? ''),
             'internal' => new Implementation('internal', $linkSymbol),
             default => new Implementation(self::chosenLanguage(), $definition),
         };

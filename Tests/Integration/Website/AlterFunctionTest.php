@@ -236,6 +236,24 @@ final class AlterFunctionTest extends TestCase
         );
     }
 
+    /**
+     * Otherwise, a link could fill the form with code that looks like the code of the function.
+     */
+    #[TestWith([self::ADD_NUMBERS])]
+    #[TestWith([self::COUNT_TO])]
+    #[TestWith([self::HANDLER])]
+    #[TestWith([self::DO_NOTHING])]
+    public function testTheFormShowsNoValuesOfTheUrl(string $statement): void
+    {
+        $this->create($statement);
+        $form = self::form();
+        $_GET += [...self::fieldsInTheUrl(), 'formVersion' => 'another version'];
+
+        $formOfTheLink = self::form();
+
+        self::assertSame(self::shownValues($form), self::shownValues($formOfTheLink));
+    }
+
     #[TestWith([''])]
     #[TestWith(['add_numbers'])]
     #[TestWith(['0'])]
@@ -497,6 +515,34 @@ final class AlterFunctionTest extends TestCase
         self::assertEquals($routine, $this->reread($routine));
         // The form shows the routine as it is, so it can be posted again.
         self::assertSame($version, PageBody::hiddenFields($body));
+    }
+
+    /**
+     * The form posts to the URL of the page, which can have more parameters than those that tell the routine.
+     */
+    #[TestWith([self::ADD_NUMBERS])]
+    #[TestWith([self::COUNT_TO])]
+    #[TestWith([self::HANDLER])]
+    #[TestWith([self::DO_NOTHING])]
+    public function testAnAlterTakesNoValuesFromTheUrl(string $statement): void
+    {
+        $routine = $this->create($statement);
+        $_POST = self::posted([]);
+        $_GET += self::fieldsInTheUrl();
+
+        self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
+
+        self::assertEquals($routine, $this->reread($routine));
+    }
+
+    public function testAFormThatArrivesWithoutItsFieldsAltersNothingWithTheVersionInTheUrl(): void
+    {
+        $routine = $this->create(self::COUNT_TO);
+        $_GET += [...self::fieldsInTheUrl(), ...array_column(PageBody::hiddenFields(self::form()), 1, 0)];
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+
+        self::assertEquals($routine, $this->reread($routine));
     }
 
     public function testAnAlterMakesAFunctionReturnNullForNullArguments(): void
@@ -1001,6 +1047,29 @@ final class AlterFunctionTest extends TestCase
         );
     }
 
+    /**
+     * Valid values for all the fields of the forms, which differ from those of the routines.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            'formComment' => 'From the URL',
+            'formCost' => '7',
+            'formDefinition' => 'SELECT 7',
+            'formFunction' => 'from_the_url',
+            'formLinkSymbol' => 'plpgsql_validator',
+            'formNullInput' => 'RETURNS NULL ON NULL INPUT',
+            'formObjectFile' => 'plpgsql',
+            'formOwner' => 'pg_monitor',
+            'formRows' => '7',
+            'formSchema' => self::otherSchema(),
+            'formSecurity' => 'SECURITY DEFINER',
+            'formVolatility' => 'STABLE',
+        ];
+    }
+
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(PageBody::of(AlterFunction::class), 'form');
@@ -1038,6 +1107,20 @@ final class AlterFunctionTest extends TestCase
     private static function schema(): string
     {
         return TestEnvironment::perThread('ppa_test_"alter_function"');
+    }
+
+    /**
+     * The fields with what they show, without the choices of a select that are not selected, as the tests of other
+     * threads change the schemas and the roles meanwhile.
+     *
+     * @return list<string>
+     */
+    private static function shownValues(\DOMElement $form): array
+    {
+        return array_map(
+            static fn (\DOMElement $field): string => (string)$field->ownerDocument?->saveHTML($field),
+            PageBody::query($form, './/input | .//textarea | .//option[@selected]'),
+        );
     }
 
     /**

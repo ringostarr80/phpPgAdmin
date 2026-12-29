@@ -794,7 +794,7 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getRoutine(int $oid): ?Routine
     {
-        return $this->selectRoutines('p.oid = :oid', ['oid' => $oid])[0] ?? null;
+        return $this->selectRoutines('p.oid OPERATOR(pg_catalog.=) :oid', ['oid' => $oid])[0] ?? null;
     }
 
     /**
@@ -804,7 +804,7 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getRoutines(string $schema): array
     {
-        return $this->selectRoutines('n.nspname = :schema', ['schema' => $schema]);
+        return $this->selectRoutines('n.nspname OPERATOR(pg_catalog.=) :schema', ['schema' => $schema]);
     }
 
     /**
@@ -816,9 +816,10 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getSchemaNames(): array
     {
+        // Without its schema, an operator could be one that another user created for exactly these types.
         $whereClause = Config::showSystem()
-            ? "nspname !~ '^pg_(toast|(toast_)?temp_[0-9]+)$'"
-            : "nspname !~ '^pg_' AND nspname <> 'information_schema'";
+            ? "nspname OPERATOR(pg_catalog.!~) '^pg_(toast|(toast_)?temp_[0-9]+)$'"
+            : "nspname OPERATOR(pg_catalog.!~) '^pg_' AND nspname OPERATOR(pg_catalog.<>) 'information_schema'";
         $statement = $this->prepare(
             "SELECT nspname FROM pg_catalog.pg_namespace WHERE {$whereClause} ORDER BY nspname",
         );
@@ -947,12 +948,16 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getTypeNames(string $schema): array
     {
+        // Without its schema, an operator could be one that another user created in the schema of the function.
         $sql = "SELECT pg_catalog.format_type(t.oid, NULL) AS type_name
             FROM pg_catalog.pg_type t
-                JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace
-            WHERE t.typcategory <> 'A'
-                AND n.nspname <> 'information_schema'
-                AND (n.nspname = 'pg_catalog' AND t.typrelid = 0 OR n.nspname !~ '^pg_')
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) t.typnamespace
+            WHERE t.typcategory OPERATOR(pg_catalog.<>) 'A'
+                AND n.nspname OPERATOR(pg_catalog.<>) 'information_schema'
+                AND (
+                    n.nspname OPERATOR(pg_catalog.=) 'pg_catalog' AND t.typrelid OPERATOR(pg_catalog.=) 0
+                    OR n.nspname OPERATOR(pg_catalog.!~) '^pg_'
+                )
             ORDER BY type_name";
         $typeNames = [];
         $this->beginTransaction();
@@ -1486,12 +1491,17 @@ final class PhpPgAdminConnection extends \PDO
      */
     private function selectEstimates(Routine $routine): string
     {
-        // As double precision, they have all their digits even where the server shows fewer digits of a real.
+        // As double precision, they have all their digits even where the server shows fewer digits of a real. Without
+        // its schema, an operator could be one that another user created for exactly these types.
         $statement = $this->prepare(
-            "SELECT 'COST ' || LEAST(procost::float8, 1e39)
-                || CASE WHEN prorows > 0 THEN ' ROWS ' || LEAST(prorows::float8, 1e39) ELSE '' END
+            "SELECT pg_catalog.concat(
+                'COST ', LEAST(procost::double precision, 1e39),
+                CASE WHEN prorows OPERATOR(pg_catalog.>) 0
+                    THEN pg_catalog.concat(' ROWS ', LEAST(prorows::double precision, 1e39))
+                END
+            )
             FROM pg_catalog.pg_proc
-            WHERE oid = :oid AND prokind <> 'p'",
+            WHERE oid OPERATOR(pg_catalog.=) :oid AND prokind OPERATOR(pg_catalog.<>) 'p'",
         );
         $statement->execute(['oid' => $routine->Oid]);
 
@@ -1499,12 +1509,16 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * @param literal-string $condition
+     * @param literal-string $condition With the schema of each operator.
      * @param array<string, int|string> $sqlParams The values for the placeholders in the condition.
      * @return list<Routine>
      */
     private function selectRoutines(string $condition, array $sqlParams): array
     {
+        // Creating a routine runs this with the schema of the routine first in the search path, even before a
+        // pg_catalog that the search path has. Without its schema, an operator could be one that another user created
+        // there, also the one that CASE takes to compare a value.
+        //
         // PostgreSQL stores a body in standard SQL (RETURN or BEGIN ATOMIC) parsed, with prosrc empty, and writes it
         // back as SQL. For the other bodies, pg_get_function_sqlbody() is NULL.
         $source = $this->hasBodiesInStandardSql()
@@ -1519,15 +1533,15 @@ final class PhpPgAdminConnection extends \PDO
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
                 pg_catalog.obj_description(p.oid, 'pg_proc') AS comment,
                 {$source} AS source,
-                CASE p.provolatile
-                    WHEN 'i' THEN 'IMMUTABLE'
-                    WHEN 's' THEN 'STABLE'
+                CASE
+                    WHEN p.provolatile OPERATOR(pg_catalog.=) 'i' THEN 'IMMUTABLE'
+                    WHEN p.provolatile OPERATOR(pg_catalog.=) 's' THEN 'STABLE'
                     ELSE 'VOLATILE'
                 END AS volatility
             FROM pg_catalog.pg_proc p
-                JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-                JOIN pg_catalog.pg_language l ON l.oid = p.prolang
-            WHERE p.prokind <> 'a' AND {$condition}
+                JOIN pg_catalog.pg_namespace n ON n.oid OPERATOR(pg_catalog.=) p.pronamespace
+                JOIN pg_catalog.pg_language l ON l.oid OPERATOR(pg_catalog.=) p.prolang
+            WHERE p.prokind OPERATOR(pg_catalog.<>) 'a' AND {$condition}
             ORDER BY p.proname, argument_types";
         $statement = $this->prepare($sql);
         $statement->execute($sqlParams);
@@ -1549,7 +1563,7 @@ final class PhpPgAdminConnection extends \PDO
     private function selectRoutinesByName(Signature $signature): array
     {
         $routines = $this->selectRoutines(
-            'n.nspname = :schema AND p.proname = :name',
+            'n.nspname OPERATOR(pg_catalog.=) :schema AND p.proname OPERATOR(pg_catalog.=) :name',
             ['name' => $signature->Name, 'schema' => $signature->Schema],
         );
         $routinesByOid = [];

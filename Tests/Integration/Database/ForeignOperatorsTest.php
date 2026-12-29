@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration\Database;
+
+use PhpPgAdmin\Config;
+use PhpPgAdmin\Database\PhpPgAdminConnection;
+use PhpPgAdmin\DDD\ValueObjects\Routine;
+use PhpPgAdmin\DDD\ValueObjects\Routine\{Implementation, Options, Signature};
+use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
+use PHPUnit\Framework\TestCase;
+use Tests\Support\{RunningServer, TestEnvironment};
+
+/**
+ * PostgreSQL prefers an operator for exactly the types of the operands to one of its own that needs a conversion, in
+ * any schema that it searches. So whoever may create in such a schema could run code with the privileges of the user of
+ * phpPgAdmin. The schema of these tests has such operators, which fail when a query calls one.
+ */
+#[CoversClass(PhpPgAdminConnection::class)]
+final class ForeignOperatorsTest extends TestCase
+{
+    /**
+     * PostgreSQL searches pg_catalog first, unless the search path has it at another place.
+     */
+    private const DEFAULT_SEARCH_PATH = 'public';
+
+    /**
+     * With the schema of a routine before it, the operators there come before those of PostgreSQL, whatever types they
+     * are for.
+     */
+    private const SEARCH_PATH_WITH_PG_CATALOG = 'pg_catalog, public';
+
+    private PhpPgAdminConnection $connection;
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testGetSchemaNamesCallsNoOperatorOfAnotherSchema(bool $showSystem): void
+    {
+        $conf = new \ReflectionProperty(Config::class, 'conf');
+        // Reads the configuration file.
+        Config::showSystem();
+        $configuration = $conf->getValue();
+        self::assertIsArray($configuration);
+        $conf->setValue(null, ['show_system' => $showSystem] + $configuration);
+        $this->search(self::quotedSchema());
+
+        self::assertContains(self::schema(), $this->connection->getSchemaNames());
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetTypeNamesCallsNoOperatorOfTheSchema(string $searchPath): void
+    {
+        $this->search($searchPath);
+
+        self::assertContains('integer', $this->connection->getTypeNames(self::schema()));
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testCreateFunctionCallsNoOperatorOfTheSchema(string $searchPath): void
+    {
+        $this->search($searchPath);
+
+        // The comment makes it look for the new function.
+        $this->connection->createFunction(
+            signature: new Signature(self::schema(), 'total', arguments: 'a integer'),
+            returns: 'integer',
+            implementation: new Implementation('sql', 'SELECT a'),
+            options: new Options(),
+            comment: 'Totals',
+        );
+
+        self::assertSame('Totals', $this->total()->Comment);
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testAlterRoutineCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        // Rows make it read all the estimates.
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".total(a integer) RETURNS SETOF integer LANGUAGE sql ROWS 5
+                AS 'SELECT a'",
+        );
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+        $routine = $this->total();
+
+        $this->connection->alterRoutine(
+            routine: $routine,
+            signature: $routine->Signature,
+            owner: $routine->Owner,
+            implementation: new Implementation('sql', 'SELECT a + 1'),
+            attributes: $routine->Attributes,
+            comment: $routine->Comment,
+        );
+
+        $altered = $this->total();
+
+        self::assertSame('SELECT a + 1', $altered->Implementation->Source);
+        self::assertSame(5.0, $altered->Attributes->ResultRows);
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        RunningServer::logIn();
+        $this->connection = RunningServer::connection();
+        $this->connection->exec('CREATE SCHEMA ' . self::quotedSchema());
+        $schema = $this->connection->quote(self::schema());
+        $this->connection->exec(
+            "DO \$do\$
+            DECLARE
+                types CONSTANT text[] := ARRAY[
+                    'name', 'text', 'oid', 'integer', 'real', 'double precision', '\"char\"'
+                ];
+                left_type text;
+                right_type text;
+                operator text;
+            BEGIN
+                FOREACH left_type IN ARRAY types LOOP
+                    FOREACH right_type IN ARRAY types LOOP
+                        EXECUTE pg_catalog.format(
+                            'CREATE FUNCTION %I.trap(%s, %s) RETURNS boolean LANGUAGE plpgsql
+                                AS \$\$BEGIN RAISE EXCEPTION ''A query called an operator of the schema.''; END\$\$',
+                            {$schema}, left_type, right_type
+                        );
+
+                        FOREACH operator IN ARRAY ARRAY['=', '<>', '>', '!~', '||'] LOOP
+                            EXECUTE pg_catalog.format(
+                                'CREATE OPERATOR %I.%s (FUNCTION = %1\$I.trap, LEFTARG = %3\$s, RIGHTARG = %4\$s)',
+                                {$schema}, operator, left_type, right_type
+                            );
+                        END LOOP;
+                    END LOOP;
+                END LOOP;
+            END
+            \$do\$",
+        );
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->connection->exec('DROP SCHEMA ' . self::quotedSchema() . ' CASCADE');
+        // Config reads the configuration file again.
+        (new \ReflectionProperty(Config::class, 'conf'))->setValue(null, null);
+        $_SESSION = [];
+    }
+
+    private function search(string $searchPath): void
+    {
+        $this->connection->exec("SET search_path = {$searchPath}");
+    }
+
+    private function total(): Routine
+    {
+        foreach ($this->connection->getRoutines(self::schema()) as $routine) {
+            if ($routine->Signature->Name === 'total') {
+                return $routine;
+            }
+        }
+
+        self::fail('The schema has no function "total".');
+    }
+
+    private static function quotedSchema(): string
+    {
+        return '"' . self::schema() . '"';
+    }
+
+    private static function schema(): string
+    {
+        return TestEnvironment::perThread('ppa_test_foreign_operators');
+    }
+}

@@ -196,6 +196,65 @@ final class AlterRoutinesTest extends TestCase
         self::assertSame('Totals', $altered->Comment);
     }
 
+    #[TestWith([
+        "CREATE PROCEDURE %s.total(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'",
+        "CREATE FUNCTION %s.total(a integer, b integer) RETURNS SETOF integer LANGUAGE sql COST 1e39 AS 'SELECT 1'",
+        new Attributes(Volatility::Stable, false, true, 5.0, 20.0),
+    ])]
+    #[TestWith([
+        "CREATE FUNCTION %s.total(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+        "CREATE PROCEDURE %s.total(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'",
+        new Attributes(Volatility::Volatile, false, true, 100.0, 0.0),
+    ])]
+    public function testAlterRoutineAltersTheRoutineThatHasANamesakeOfTheOtherKind(
+        string $namesake,
+        string $statement,
+        Attributes $attributes,
+    ): void {
+        // The OUT argument of the procedure counts only when PostgreSQL looks for a procedure or for any routine.
+        $otherRoutine = $this->create($namesake);
+        $routine = $this->create($statement);
+
+        $this->alter(
+            $routine,
+            owner: self::owner(),
+            implementation: new Implementation('sql', 'SELECT 2'),
+            attributes: $attributes,
+            comment: 'Totals',
+        );
+
+        $altered = $this->reread($routine);
+
+        self::assertSame(self::owner(), $altered->Owner);
+        self::assertSame('SELECT 2', $altered->Implementation->Source);
+        self::assertEquals($attributes, $altered->Attributes);
+        self::assertSame('Totals', $altered->Comment);
+        self::assertEquals($otherRoutine, $this->reread($otherRoutine));
+    }
+
+    #[TestWith([false, 'sum'])]
+    #[TestWith([true, 'total'])]
+    public function testAlterRoutineRenamesOrMovesTheFunctionThatHasAProcedureAsItsNamesake(
+        bool $isMoved,
+        string $name,
+    ): void {
+        $procedure = $this->create("CREATE PROCEDURE %s.total(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'");
+        $function = $this->create(
+            "CREATE FUNCTION %s.total(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+        );
+        $schema = $isMoved
+            ? self::otherSchema()
+            : self::schema();
+
+        $this->alter($function, signature: new Signature($schema, $name));
+
+        $altered = $this->reread($function);
+
+        self::assertSame($schema, $altered->Signature->Schema);
+        self::assertSame($name, $altered->Signature->Name);
+        self::assertEquals($procedure, $this->reread($procedure));
+    }
+
     public function testAlterRoutineRemovesTheComment(): void
     {
         $routine = $this->create(

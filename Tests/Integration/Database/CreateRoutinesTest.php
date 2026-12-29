@@ -294,6 +294,25 @@ final class CreateRoutinesTest extends TestCase
         self::assertSame('Totals bigints', $this->routine('total', 'bigint')->Comment);
     }
 
+    public function testCreateFunctionCommentsTheFunctionThatHasAProcedureAsItsNamesake(): void
+    {
+        // With its OUT argument, the procedure has the same types as the function.
+        $this->connection->exec(
+            'CREATE PROCEDURE ' . self::quotedSchema() . ".total(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'",
+        );
+
+        $this->connection->createFunction(
+            signature: $this->signature('total', 'a integer, b integer'),
+            returns: 'integer',
+            implementation: new Implementation('sql', 'SELECT a + b'),
+            options: new Options(),
+            comment: 'Totals two integers',
+        );
+
+        self::assertSame('', $this->routine('total', 'integer')->Comment);
+        self::assertSame('Totals two integers', $this->routine('total', 'integer, integer')->Comment);
+    }
+
     #[TestWith(['public'])]
     #[TestWith([''])]
     public function testCreateFunctionFindsWhatItsCodeNamesInItsSchema(string $searchPath): void

@@ -193,7 +193,7 @@ final class PhpPgAdminConnection extends \PDO
             if ($owner !== $routine->Owner) {
                 $identity = self::qualifiedName($signature) . "({$routine->Signature->IdentityArguments})";
                 $escapedOwner = self::escapeIdentifier($owner);
-                $this->exec("ALTER ROUTINE {$identity} OWNER TO \"{$escapedOwner}\"");
+                $this->exec('ALTER ' . self::kindOf($routine) . " {$identity} OWNER TO \"{$escapedOwner}\"");
             }
         } catch (\Throwable $e) {
             $this->rollBack();
@@ -1228,9 +1228,7 @@ final class PhpPgAdminConnection extends \PDO
             return;
         }
 
-        $identity = self::identify($routine);
-        $clauses = implode(' ', $changes);
-        $this->exec("ALTER ROUTINE {$identity} {$clauses}");
+        $this->exec('ALTER ' . self::identifyWithKind($routine) . ' ' . implode(' ', $changes));
     }
 
     /**
@@ -1256,7 +1254,7 @@ final class PhpPgAdminConnection extends \PDO
             $finiteEstimates = $attributes->ResultRows > 0
                 ? 'COST 1 ROWS 1'
                 : 'COST 1';
-            $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$finiteEstimates}");
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " {$finiteEstimates}");
         }
 
         // PostgreSQL writes the definition for the search path of the moment, without the schemas that it finds itself.
@@ -1268,7 +1266,7 @@ final class PhpPgAdminConnection extends \PDO
         $this->setSearchPath($searchPath);
 
         if ($estimates !== '') {
-            $this->exec('ALTER ROUTINE ' . self::identify($routine) . " {$estimates}");
+            $this->exec('ALTER ' . self::identifyWithKind($routine) . " {$estimates}");
         }
     }
 
@@ -1440,6 +1438,7 @@ final class PhpPgAdminConnection extends \PDO
     {
         $current = $routine->Signature;
         $arguments = $current->IdentityArguments;
+        $kind = self::kindOf($routine);
         $steps = [];
 
         // Each statement changes only one of them.
@@ -1464,12 +1463,12 @@ final class PhpPgAdminConnection extends \PDO
 
             if ($step->Name !== $current->Name) {
                 $escapedName = self::escapeIdentifier($step->Name);
-                $this->exec("ALTER ROUTINE {$identity} RENAME TO \"{$escapedName}\"");
+                $this->exec("ALTER {$kind} {$identity} RENAME TO \"{$escapedName}\"");
             }
 
             if ($step->Schema !== $current->Schema) {
                 $escapedSchema = self::escapeIdentifier($step->Schema);
-                $this->exec("ALTER ROUTINE {$identity} SET SCHEMA \"{$escapedSchema}\"");
+                $this->exec("ALTER {$kind} {$identity} SET SCHEMA \"{$escapedSchema}\"");
             }
 
             $current = $step;
@@ -1538,9 +1537,7 @@ final class PhpPgAdminConnection extends \PDO
         $library = $implementation->ObjectFile !== ''
             ? $this->quote($implementation->ObjectFile) . ', '
             : '';
-        $tag = $routine->Returns === ''
-            ? 'procedure'
-            : 'function';
+        $tag = strtolower(self::kindOf($routine));
         $codes = ['AS ' . $library . self::quoteInDollars($implementation->Source, $tag), $implementation->Source];
 
         foreach ($codes as $code) {
@@ -1684,8 +1681,7 @@ final class PhpPgAdminConnection extends \PDO
 
     private function setRoutineComment(Routine $routine, string $comment): void
     {
-        // Unlike COMMENT ON FUNCTION, it takes procedures too.
-        $this->exec('COMMENT ON ROUTINE ' . self::identify($routine) . ' IS ' . $this->quote($comment));
+        $this->exec('COMMENT ON ' . self::identifyWithKind($routine) . ' IS ' . $this->quote($comment));
     }
 
     /**
@@ -1790,12 +1786,34 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * The routine as ALTER and COMMENT ON name it.
+     */
+    private static function identifyWithKind(Routine $routine): string
+    {
+        return self::kindOf($routine) . ' ' . self::identify($routine);
+    }
+
+    /**
      * Tells whether the code is a body in standard SQL, which has no quotes in the statement that creates the routine.
      */
     private static function isInStandardSql(Implementation $implementation): bool
     {
         return $implementation->Language === 'sql'
             && preg_match(self::START_OF_STANDARD_SQL, $implementation->Source) === 1;
+    }
+
+    /**
+     * The keyword for the routine in a statement. ROUTINE would do for both kinds, but PostgreSQL also compares the
+     * types with all the arguments of a procedure then, OUT included. So it could find a function and a procedure with
+     * the same name, and refuse the statement.
+     *
+     * @return 'FUNCTION'|'PROCEDURE'
+     */
+    private static function kindOf(Routine $routine): string
+    {
+        return $routine->Returns === ''
+            ? 'PROCEDURE'
+            : 'FUNCTION';
     }
 
     private static function qualifiedName(Signature $signature): string

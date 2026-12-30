@@ -360,18 +360,12 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * Like entered(), for an input or a select, which have their values in attributes. Depending on the version of
-     * libxml2, DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A
-     * value that differs from the one of the routine only in these was not edited, and taking it would rename the
-     * routine or move it.
+     * Like entered(), for an input or a select, which can lose characters of the value. Taking what is left of a value
+     * that was not edited would rename the routine or move it.
      */
     private static function enteredInAttribute(string $name, string $value): string
     {
-        $entered = self::entered($name, $value);
-
-        return self::withoutControlCharacters($entered) === self::withoutControlCharacters($value)
-            ? $value
-            : $entered;
+        return RequestParameter::getEditedString($name, $value) ?? $value;
     }
 
     /**
@@ -451,13 +445,5 @@ final class AlterFunction extends CreateFunction
         return in_array($value, $values, true)
             ? $values
             : [$value, ...$values];
-    }
-
-    /**
-     * The text without its control characters but the tabs, which an attribute keeps.
-     */
-    private static function withoutControlCharacters(string $text): string
-    {
-        return preg_replace('/[\x01-\x08\x0A-\x1F]/', '', $text) ?? $text;
     }
 }

@@ -143,7 +143,8 @@ abstract class WebsiteComponents
                 $inputCheckbox->setAttribute('name', 'ma[]');
 
                 $dbName = $db['datname'];
-                $inputCheckbox->setAttribute('value', $dbName);
+                // Encoded, as an attribute can lose characters of the name.
+                $inputCheckbox->setAttribute('value', rawurlencode($dbName));
                 $tdCheckbox->appendChild($inputCheckbox);
 
                 $tdDatabase = $dom->createElement('td');

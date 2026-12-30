@@ -28,6 +28,18 @@ final class AllDbTest extends TestCase
         );
     }
 
+    public function testDeleteDecodesTheNamesOfTheCheckedDatabases(): void
+    {
+        $database = "ppa_test_\x1B100%25\ndatabase";
+        // As the list writes them into the values of its checkboxes.
+        $_POST['ma'] = [rawurlencode($database)];
+
+        self::assertSame(
+            ['drop_db.php', ['database' => [$database], 'server' => self::SERVER_ID]],
+            PageRedirect::afterPost(AllDb::class),
+        );
+    }
+
     public function testDeleteLeavesOutAnEmptyDatabase(): void
     {
         $_POST['ma'] = ['', self::DATABASE];

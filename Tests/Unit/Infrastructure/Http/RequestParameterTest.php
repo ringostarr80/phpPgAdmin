@@ -59,6 +59,18 @@ final class RequestParameterTest extends TestCase
         self::assertNull(RequestParameter::getDecodedString('owner'));
     }
 
+    public function testGetDecodedStringsDecodesEachValueOnceAndSkipsAnArray(): void
+    {
+        $_POST['members'] = ['%1Bfirst+member%0A100%2525', ['skipped'], 'second'];
+
+        self::assertSame(["\x1Bfirst+member\n100%25", 'second'], RequestParameter::getDecodedStrings('members'));
+    }
+
+    public function testGetDecodedStringsWithoutTheParameterReturnsNone(): void
+    {
+        self::assertSame([], RequestParameter::getDecodedStrings('members'));
+    }
+
     public function testGetPostedStringReturnsTheValueOfThePostedForm(): void
     {
         $_POST['name'] = 'form';

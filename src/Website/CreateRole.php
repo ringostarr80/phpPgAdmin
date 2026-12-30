@@ -101,32 +101,6 @@ class CreateRole extends Website
             return null;
         }
 
-        $formMemberOf = RequestParameter::getArray('memberof') ?? [];
-        $formMembers = RequestParameter::getArray('members') ?? [];
-        $formAdminMembers = RequestParameter::getArray('adminmembers') ?? [];
-
-        $memberOf = [];
-        $members = [];
-        $adminMembers = [];
-
-        foreach ($formMemberOf as $member) {
-            if (is_string($member)) {
-                $memberOf[] = $member;
-            }
-        }
-
-        foreach ($formMembers as $member) {
-            if (is_string($member)) {
-                $members[] = $member;
-            }
-        }
-
-        foreach ($formAdminMembers as $member) {
-            if (is_string($member)) {
-                $adminMembers[] = $member;
-            }
-        }
-
         $serverId = RequestParameter::getString('server') ?? '';
         $serverSession = Logins::serverSession($serverId, Config::getServers());
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
@@ -139,9 +113,9 @@ class CreateRole extends Website
             $db->createRole(
                 role: $roleFromForm,
                 password: $formPassword,
-                memberOf: $memberOf,
-                members: $members,
-                adminMembers: $adminMembers,
+                memberOf: RequestParameter::getDecodedStrings('memberof'),
+                members: RequestParameter::getDecodedStrings('members'),
+                adminMembers: RequestParameter::getDecodedStrings('adminmembers'),
             );
 
             $redirectUrl = 'roles.php';
@@ -350,6 +324,7 @@ class CreateRole extends Website
             'id' => 'memberof[]',
             'label-text' => _('Member of'),
             'value' => [
+                'is-encoded' => true,
                 'selected-values' => $currentMembersOf,
                 'values' => $membersSelectionValues,
             ],
@@ -360,6 +335,7 @@ class CreateRole extends Website
             'id' => 'members[]',
             'label-text' => _('Members'),
             'value' => [
+                'is-encoded' => true,
                 'selected-values' => $currentMembers,
                 'values' => $membersSelectionValues,
             ],
@@ -370,6 +346,7 @@ class CreateRole extends Website
             'id' => 'adminmembers[]',
             'label-text' => _('Admin members'),
             'value' => [
+                'is-encoded' => true,
                 'selected-values' => $currentAdminMembers,
                 'values' => $membersSelectionValues,
             ],

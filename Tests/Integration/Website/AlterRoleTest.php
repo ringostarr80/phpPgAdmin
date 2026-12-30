@@ -22,9 +22,13 @@ final class AlterRoleTest extends TestCase
      */
     private const ROLE_WITH_CONTROL_CHARACTERS = "\x1B" . self::ALTERED_ROLE;
 
-    private const GROUP_ROLE = 'ppa_test_group_role';
-    private const MEMBER_ROLE = 'ppa_test_member_role';
-    private const ADMIN_MEMBER_ROLE = 'ppa_test_admin_member_role';
+    /**
+     * With characters that the value of an option can lose, and with an encoded character, which stays as it is.
+     */
+    private const GROUP_ROLE = "ppa_test_\x1B100%25\ngroup_role";
+    private const MEMBER_ROLE = "ppa_test_\x1B100%25\nmember_role";
+    private const ADMIN_MEMBER_ROLE = "ppa_test_\x1B100%25\nadmin_member_role";
+
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
     /**
@@ -96,9 +100,9 @@ final class AlterRoleTest extends TestCase
 
         $form = self::form();
 
-        self::assertSame([$group], PageBody::selectedValues($form, 'memberof[]'));
-        self::assertSame([$member], PageBody::selectedValues($form, 'members[]'));
-        self::assertSame([$adminMember], PageBody::selectedValues($form, 'adminmembers[]'));
+        self::assertSame([rawurlencode($group)], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([rawurlencode($member)], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([rawurlencode($adminMember)], PageBody::selectedValues($form, 'adminmembers[]'));
     }
 
     public function testForARoleThatDoesNotExistTheFormShowsNoAttributesAndNoMemberships(): void
@@ -220,9 +224,9 @@ final class AlterRoleTest extends TestCase
         $member = self::createRole(self::MEMBER_ROLE);
         $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
         $_POST = [
-            'adminmembers' => [$adminMember],
-            'memberof' => [$group],
-            'members' => [$member],
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
             Role::FORM_ID_NAME => $role,
         ];
 

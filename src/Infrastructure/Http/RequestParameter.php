@@ -45,6 +45,18 @@ final class RequestParameter
     }
 
     /**
+     * Like getDecodedString(), for a select in which several values can be chosen.
+     *
+     * @return list<string> Empty when none is chosen, as browsers then leave out the parameter.
+     */
+    public static function getDecodedStrings(string $name): array
+    {
+        $values = array_filter(self::getArray($name) ?? [], is_string(...));
+
+        return array_map(rawurldecode(...), array_values($values));
+    }
+
+    /**
      * Like getPostedString(), for an input or a select, which have their values in attributes. Depending on the version
      * of libxml2, DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A
      * value that differs from the shown one only in these was not edited, so it is the shown one.

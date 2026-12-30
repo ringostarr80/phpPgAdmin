@@ -89,33 +89,6 @@ final class AlterRole extends CreateRole
 
         $serverId = RequestParameter::getString('server') ?? '';
         $serverSession = Logins::serverSession($serverId, Config::getServers());
-
-        $formMemberOf = RequestParameter::getArray('memberof') ?? [];
-        $formMembers = RequestParameter::getArray('members') ?? [];
-        $formAdminMembers = RequestParameter::getArray('adminmembers') ?? [];
-
-        $newMemberOf = [];
-        $newMembers = [];
-        $newAdminMembers = [];
-
-        foreach ($formMemberOf as $member) {
-            if (is_string($member)) {
-                $newMemberOf[] = $member;
-            }
-        }
-
-        foreach ($formMembers as $member) {
-            if (is_string($member)) {
-                $newMembers[] = $member;
-            }
-        }
-
-        foreach ($formAdminMembers as $member) {
-            if (is_string($member)) {
-                $newAdminMembers[] = $member;
-            }
-        }
-
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (is_null($db)) {
@@ -126,9 +99,9 @@ final class AlterRole extends CreateRole
             $db->updateRole(
                 role: $roleFromForm,
                 password: $password,
-                newMemberOf: $newMemberOf,
-                newMembers: $newMembers,
-                newAdminMembers: $newAdminMembers,
+                newMemberOf: RequestParameter::getDecodedStrings('memberof'),
+                newMembers: RequestParameter::getDecodedStrings('members'),
+                newAdminMembers: RequestParameter::getDecodedStrings('adminmembers'),
             );
 
             $redirectUrl = 'roles.php';

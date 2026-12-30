@@ -41,7 +41,7 @@ final class AlterDb extends Website
             $db->alterDatabase(
                 dbName: $database,
                 newName: $newName,
-                newOwner: RequestParameter::getString('owner'),
+                newOwner: RequestParameter::getDecodedString('owner'),
                 comment: RequestParameter::getString('dbcomment'),
             );
 
@@ -133,7 +133,8 @@ final class AlterDb extends Website
         foreach ($db?->getRoles() ?? [] as $role) {
             $optionOwner = $dom->createElement('option');
             $optionOwner->appendChild($dom->createTextNode($role->Name));
-            $optionOwner->setAttribute('value', $role->Name);
+            // Encoded, as an attribute can lose characters of the name.
+            $optionOwner->setAttribute('value', rawurlencode($role->Name));
 
             if ($dbOwner === $role->Name) {
                 $optionOwner->setAttribute('selected', 'selected');

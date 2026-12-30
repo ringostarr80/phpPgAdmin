@@ -47,6 +47,18 @@ final class RequestParameterTest extends TestCase
         self::assertSame('default', RequestParameter::getString('server', 'default'));
     }
 
+    public function testGetDecodedStringDecodesTheValueOnce(): void
+    {
+        $_POST['owner'] = '%1Bdata+owner%0A100%2525';
+
+        self::assertSame("\x1Bdata+owner\n100%25", RequestParameter::getDecodedString('owner'));
+    }
+
+    public function testGetDecodedStringWithoutTheParameterReturnsNull(): void
+    {
+        self::assertNull(RequestParameter::getDecodedString('owner'));
+    }
+
     public function testGetPostedStringReturnsTheValueOfThePostedForm(): void
     {
         $_POST['name'] = 'form';

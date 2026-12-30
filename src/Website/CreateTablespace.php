@@ -61,7 +61,7 @@ class CreateTablespace extends Website
                 $dom,
                 $serverId,
                 name: $entered(Tablespace::FORM_ID_NAME),
-                owner: $entered(Tablespace::FORM_ID_OWNER),
+                owner: RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? '',
                 location: $entered(Tablespace::FORM_ID_LOCATION),
                 comment: $entered(Tablespace::FORM_ID_COMMENT),
                 isLocationReadonly: false,
@@ -233,6 +233,7 @@ class CreateTablespace extends Website
             'id' => Tablespace::FORM_ID_OWNER,
             'label-text' => _('Owner'),
             'value' => [
+                'is-encoded' => true,
                 'is-multiple' => false,
                 'required' => true,
                 // Selects only an owner that is offered.

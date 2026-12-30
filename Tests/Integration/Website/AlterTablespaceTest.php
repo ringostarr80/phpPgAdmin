@@ -32,7 +32,10 @@ final class AlterTablespaceTest extends TestCase
         $form = self::form();
 
         self::assertSame(self::TABLESPACE, PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
-        self::assertSame([self::bootstrapSuperuser()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(self::bootstrapSuperuser())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
     }
 
     public function testTheFormShowsAnOwnerThatCannotLogIn(): void
@@ -50,7 +53,10 @@ final class AlterTablespaceTest extends TestCase
         $_GET['tablespace'] = self::tablespaceOfAGroup();
 
         try {
-            self::assertSame([self::group()], PageBody::selectedValues(self::form(), Tablespace::FORM_ID_OWNER));
+            self::assertSame(
+                [rawurlencode(self::group())],
+                PageBody::selectedValues(self::form(), Tablespace::FORM_ID_OWNER),
+            );
         } finally {
             self::dropTheTablespaceOfAGroup($connection);
         }
@@ -74,7 +80,10 @@ final class AlterTablespaceTest extends TestCase
         $form = self::form();
 
         self::assertSame('ppa_test_renamed', PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
-        self::assertSame([OtherOwner::name()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(OtherOwner::name())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
         self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
     }
 
@@ -147,6 +156,26 @@ final class AlterTablespaceTest extends TestCase
         }
     }
 
+    public function testAnAlterGivesTheTablespaceToTheChosenOwner(): void
+    {
+        $this->otherOwner = OtherOwner::create();
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: self::alteredTablespace(), owner: OtherOwner::name());
+
+            PageRedirect::afterPost(AlterTablespace::class);
+
+            self::assertSame(
+                OtherOwner::name(),
+                (string)RunningServer::connection()->getTablespace(self::alteredTablespace())?->Owner,
+            );
+        } finally {
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
     public function testAnAlterWithAnEditedNameRenamesTheTablespaceAndLeadsToTheListWithAMessage(): void
     {
         $newName = self::alteredTablespace() . '_renamed';
@@ -208,7 +237,7 @@ final class AlterTablespaceTest extends TestCase
             Tablespace::FORM_ID_COMMENT => $comment,
             Tablespace::FORM_ID_LOCATION => $location,
             Tablespace::FORM_ID_NAME => $name,
-            Tablespace::FORM_ID_OWNER => $owner ?? self::bootstrapSuperuser(),
+            Tablespace::FORM_ID_OWNER => rawurlencode($owner ?? self::bootstrapSuperuser()),
         ];
     }
 

@@ -63,7 +63,7 @@ abstract readonly class Tablespace
         $spacename = is_null($shownName)
             ? RequestParameter::getString(ValueObjectTablespace::FORM_ID_NAME)
             : RequestParameter::getEditedString(ValueObjectTablespace::FORM_ID_NAME, $shownName);
-        $owner = RequestParameter::getString(ValueObjectTablespace::FORM_ID_OWNER) ?? '';
+        $owner = RequestParameter::getDecodedString(ValueObjectTablespace::FORM_ID_OWNER) ?? '';
         $location = RequestParameter::getString(ValueObjectTablespace::FORM_ID_LOCATION) ?? '';
         $comment = RequestParameter::getString(ValueObjectTablespace::FORM_ID_COMMENT) ?? '';
 

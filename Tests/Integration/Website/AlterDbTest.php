@@ -26,7 +26,7 @@ final class AlterDbTest extends TestCase
         $form = self::form();
 
         self::assertSame(self::database(), PageBody::fieldValue($form, 'newname'));
-        self::assertSame([self::owner()], PageBody::selectedValues($form, 'owner'));
+        self::assertSame([rawurlencode(self::owner())], PageBody::selectedValues($form, 'owner'));
         self::assertSame(self::COMMENT, PageBody::fieldValue($form, 'dbcomment'));
     }
 
@@ -37,7 +37,7 @@ final class AlterDbTest extends TestCase
         $connection->exec('ALTER ROLE "' . self::owner() . '" NOLOGIN');
 
         try {
-            self::assertSame([self::owner()], PageBody::selectedValues(self::form(), 'owner'));
+            self::assertSame([rawurlencode(self::owner())], PageBody::selectedValues(self::form(), 'owner'));
         } finally {
             $connection->exec('ALTER ROLE "' . self::owner() . '" LOGIN');
         }
@@ -57,7 +57,10 @@ final class AlterDbTest extends TestCase
     public function testTheFormOffersTheRolesOfTheServerAsOwnersInTheOrderOfTheirNames(): void
     {
         $options = PageBody::query(self::form(), './/select[@id="owner"]/option');
-        $values = array_map(static fn (\DOMElement $option): string => $option->getAttribute('value'), $options);
+        $values = array_map(
+            static fn (\DOMElement $option): string => rawurldecode($option->getAttribute('value')),
+            $options,
+        );
         $texts = array_map(static fn (\DOMElement $option): string => $option->textContent, $options);
         $sortedValues = $values;
         sort($sortedValues, SORT_STRING);

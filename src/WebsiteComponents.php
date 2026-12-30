@@ -768,11 +768,15 @@ abstract class WebsiteComponents
     }
 
     /**
+     * With 'is-encoded', the options have their values encoded with rawurlencode(), as an attribute can lose characters
+     * of a name. The page that gets the form has to decode them.
+     *
      * @param array{
      *  'id': string,
      *  'label-text': string,
      *  'value': array{
      *      'disabled'?: bool,
+     *      'is-encoded'?: bool,
      *      'is-multiple'?: bool,
      *      'readonly'?: bool,
      *      'required'?: bool,
@@ -811,6 +815,7 @@ abstract class WebsiteComponents
 
         if (isset($specs['value']['values'])) {
             $selectedValues = $specs['value']['selected-values'] ?? [];
+            $isEncoded = $specs['value']['is-encoded'] ?? false;
 
             if ($selectionIsMultiple) {
                 $select->setAttribute('size', (string)min(10, count($specs['value']['values'])));
@@ -818,7 +823,7 @@ abstract class WebsiteComponents
 
             foreach ($specs['value']['values'] as $selectionValue) {
                 $option = $dom->createElement('option');
-                $option->setAttribute('value', $selectionValue);
+                $option->setAttribute('value', $isEncoded ? rawurlencode($selectionValue) : $selectionValue);
 
                 if (in_array($selectionValue, $selectedValues, true)) {
                     $option->setAttribute('selected', 'selected');

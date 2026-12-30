@@ -73,6 +73,7 @@ final class HistoryDelete extends Website
         $pre->appendChild($dom->createTextNode($historyEntry['query']));
         $body->appendChild($pre);
 
+        // Posts to the URL of the page, which tells the database. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
         $inputQueryId = $dom->createElement('input');
@@ -83,10 +84,6 @@ final class HistoryDelete extends Website
         $inputServer->setAttribute('type', 'hidden');
         $inputServer->setAttribute('name', 'server');
         $inputServer->setAttribute('value', $serverId);
-        $inputDatabase = $dom->createElement('input');
-        $inputDatabase->setAttribute('type', 'hidden');
-        $inputDatabase->setAttribute('name', 'database');
-        $inputDatabase->setAttribute('value', $selectedDatabase);
         $inputYes = $dom->createElement('input');
         $inputYes->setAttribute('type', 'submit');
         $inputYes->setAttribute('name', 'yes');
@@ -97,7 +94,6 @@ final class HistoryDelete extends Website
         $inputNo->setAttribute('value', _('No'));
         $form->appendChild($inputQueryId);
         $form->appendChild($inputServer);
-        $form->appendChild($inputDatabase);
         $form->appendChild($inputYes);
         $form->appendChild($dom->createTextNode(' '));
         $form->appendChild($inputNo);

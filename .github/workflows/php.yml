@@ -86,7 +86,8 @@ jobs:
           php-version: '8.5'
           extensions: intl, pdo_pgsql, zip
           coverage: pcov
-          ini-values: error_reporting=E_ALL,display_errors=On
+          # setup-php turns the memory limit off, and Infection only limits its mutants after running the tests itself.
+          ini-values: error_reporting=E_ALL,display_errors=On,memory_limit=1G
 
       - run: composer install --prefer-dist --no-progress
       - name: Wait for PostgreSQL
@@ -105,10 +106,10 @@ jobs:
           # Pull requests from forks get no secrets; Codecov accepts their uploads without a token.
           token: ${{ secrets.CODECOV_TOKEN }}
       - name: Turn PCOV off for the mutant processes
-        # Only Infection's initial test run needs coverage, so the next step turns PCOV on for that run alone.
+        # Infection takes the coverage from the test run above, so nothing needs PCOV from here on.
         # Infection drops Xdebug from its mutant processes on its own, but not PCOV.
         run: echo 'pcov.enabled=0' | sudo tee -a "$(php -r 'echo php_ini_loaded_file();')"
-      - run: composer run-script dev:test:mutation -- --initial-tests-php-options='-d pcov.enabled=1' $INFECTION_OPTIONS
+      - run: composer run-script dev:test:mutation -- --coverage=coverage --skip-initial-tests $INFECTION_OPTIONS
         # Composer's process timeout is off here (setup-php sets COMPOSER_PROCESS_TIMEOUT=0), so this stops a hung run.
         timeout-minutes: 30
         env:

@@ -73,7 +73,7 @@
         "dev:test": "phpunit",
         "dev:test:unit": "phpunit --testsuite Unit",
         "dev:test:integration": "phpunit --testsuite Integration",
-        "dev:test:coverage:ci": "phpunit --coverage-clover coverage/clover.xml",
+        "dev:test:coverage:ci": "phpunit --coverage-clover coverage/clover.xml --coverage-xml coverage/coverage-xml --exclude-source-from-xml-coverage --log-junit coverage/junit.xml",
         "dev:test:coverage:html": "phpunit --coverage-html coverage/html",
         "dev:test:mutation": [
             "Composer\\Config::disableProcessTimeout",

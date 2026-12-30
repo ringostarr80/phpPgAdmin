@@ -30,6 +30,8 @@ jobs:
           POSTGRES_PASSWORD: ${{ vars.PHPPGADMIN_TEST_SERVER_PASSWORD }}
         ports:
           - 5432:5432
+        # The data is only needed during the job, so it stays in memory.
+        options: --tmpfs /var/lib/postgresql/data
 
     name: PHP ${{ matrix.php-version }}
 
@@ -72,6 +74,8 @@ jobs:
           POSTGRES_PASSWORD: ${{ vars.PHPPGADMIN_TEST_SERVER_PASSWORD }}
         ports:
           - 5432:5432
+        # The data is only needed during the job, so it stays in memory.
+        options: --tmpfs /var/lib/postgresql/data
 
     name: Coverage and mutation testing
 

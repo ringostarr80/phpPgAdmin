@@ -77,7 +77,7 @@
         "dev:test:coverage:html": "phpunit --coverage-html coverage/html",
         "dev:test:mutation": [
             "Composer\\Config::disableProcessTimeout",
-            "infection --threads=max"
+            "infection --threads=max --only-covering-test-cases"
         ],
         "build-locales": [
             "@build-locale-af_ZA",

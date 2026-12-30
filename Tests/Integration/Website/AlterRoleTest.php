@@ -16,6 +16,12 @@ use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironm
 final class AlterRoleTest extends TestCase
 {
     private const ALTERED_ROLE = 'ppa_test_altered_role';
+
+    /**
+     * Without them, it has the name of the altered role.
+     */
+    private const ROLE_WITH_CONTROL_CHARACTERS = "\x1B" . self::ALTERED_ROLE;
+
     private const GROUP_ROLE = 'ppa_test_group_role';
     private const MEMBER_ROLE = 'ppa_test_member_role';
     private const ADMIN_MEMBER_ROLE = 'ppa_test_admin_member_role';
@@ -158,14 +164,14 @@ final class AlterRoleTest extends TestCase
     public function testAfterAFailedAlterThePageSaysItFailed(): void
     {
         // PostgreSQL cannot alter a role that does not exist.
-        $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
+        $_GET['rolename'] = self::MISSING_ROLE;
 
         self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
     }
 
     public function testAfterAFailedAlterThePageStillShowsTheErrorOfPostgreSql(): void
     {
-        $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
+        $_GET['rolename'] = self::MISSING_ROLE;
 
         $errors = PageBody::query(PageBody::afterPost(AlterRole::class), './/pre[@class="error"]');
 
@@ -187,6 +193,24 @@ final class AlterRoleTest extends TestCase
             ['roles.php', ['message' => 'Role altered.', 'server' => RunningServer::id(), 'subject' => 'server']],
             PageRedirect::afterPost(AlterRole::class),
         );
+    }
+
+    public function testAnAlterChangesTheRoleThatThePageShowedAndNotOneWithoutItsControlCharacters(): void
+    {
+        $otherRole = self::createRole(self::ALTERED_ROLE, 'CONNECTION LIMIT 3');
+        $role = self::createRole(self::ROLE_WITH_CONTROL_CHARACTERS, 'CONNECTION LIMIT 3');
+        $_GET['rolename'] = $role;
+        $_POST = [
+            ...PageBody::postedHiddenFields(self::form()),
+            'formConnLimit' => '7',
+            // The browser posts the field with the name as well, in which the control characters can be missing.
+            Role::FORM_ID_NAME => $otherRole,
+        ];
+
+        PageRedirect::afterPost(AlterRole::class);
+
+        self::assertSame(7, RunningServer::connection()->getRole($role)?->ConnectionLimit);
+        self::assertSame(3, RunningServer::connection()->getRole($otherRole)?->ConnectionLimit);
     }
 
     public function testAnAlterGivesTheRoleTheSelectedMemberships(): void
@@ -225,7 +249,15 @@ final class AlterRoleTest extends TestCase
     protected function tearDown(): void
     {
         // Dropping a role revokes its memberships as well.
-        foreach ([self::ALTERED_ROLE, self::GROUP_ROLE, self::MEMBER_ROLE, self::ADMIN_MEMBER_ROLE] as $role) {
+        $roles = [
+            self::ALTERED_ROLE,
+            self::ROLE_WITH_CONTROL_CHARACTERS,
+            self::GROUP_ROLE,
+            self::MEMBER_ROLE,
+            self::ADMIN_MEMBER_ROLE,
+        ];
+
+        foreach ($roles as $role) {
             RunningServer::connection()->exec('DROP ROLE IF EXISTS "' . TestEnvironment::perThread($role) . '"');
         }
 

@@ -41,6 +41,7 @@ final class AlterRole extends CreateRole
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
+        // Posts to the URL of the page, which tells the role. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -52,7 +53,7 @@ final class AlterRole extends CreateRole
             $role = $db?->getRole($rolename);
         }
 
-        // The form alters the role with this name, it cannot rename the role.
+        // The field only shows the name, the form cannot rename the role.
         $form->appendChild(self::buildCreateOrEditRoleTable($dom, $serverId, $role, isNameReadonly: true));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, $role));
 
@@ -75,7 +76,7 @@ final class AlterRole extends CreateRole
             return $urlAfterCancel;
         }
 
-        $roleFromForm = DTORole::createFromFormRequest();
+        $roleFromForm = DTORole::createFromFormRequest(nameParameter: 'rolename');
 
         $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
         $passwordConfirmation = RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';

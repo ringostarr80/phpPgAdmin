@@ -169,6 +169,7 @@ final class AlterRoleTest extends TestCase
     {
         // PostgreSQL cannot alter a role that does not exist.
         $_GET['rolename'] = self::MISSING_ROLE;
+        $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
 
         self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
     }
@@ -176,6 +177,7 @@ final class AlterRoleTest extends TestCase
     public function testAfterAFailedAlterThePageStillShowsTheErrorOfPostgreSql(): void
     {
         $_GET['rolename'] = self::MISSING_ROLE;
+        $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
 
         $errors = PageBody::query(PageBody::afterPost(AlterRole::class), './/pre[@class="error"]');
 
@@ -215,6 +217,39 @@ final class AlterRoleTest extends TestCase
 
         self::assertSame(7, RunningServer::connection()->getRole($role)?->ConnectionLimit);
         self::assertSame(3, RunningServer::connection()->getRole($otherRole)?->ConnectionLimit);
+    }
+
+    /**
+     * PHP drops all the fields of a form that is larger than post_max_size, but keeps the parameters of the URL.
+     */
+    public function testAFormThatArrivesWithoutItsFieldsAltersNothingAndSaysSo(): void
+    {
+        $role = self::createRole(
+            self::ALTERED_ROLE,
+            implode(' ', self::ATTRIBUTES) . " CONNECTION LIMIT 7 VALID UNTIL '2031-02-03 04:05'",
+        );
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$member}\"");
+        $unaltered = $connection->getRole($role);
+        // The name of the field in the URL does not make up for the missing fields.
+        $_GET[Role::FORM_ID_NAME] = $role;
+
+        self::assertNull(PageRedirect::afterPost(AlterRole::class));
+        self::assertSame(
+            [
+                'Role alter failed. - The fields of the form did not arrive.'
+                    . ' The form may be larger than PHP accepts (post_max_size).',
+            ],
+            PageBody::messages(PageBody::afterPost(AlterRole::class)),
+        );
+
+        self::assertNotNull($unaltered);
+        self::assertEquals($unaltered, $connection->getRole($role));
+        self::assertSame([$group], $connection->getMemberOf($role));
+        self::assertSame([$member], $connection->getMembers($role));
     }
 
     public function testAnAlterGivesTheRoleTheSelectedMemberships(): void

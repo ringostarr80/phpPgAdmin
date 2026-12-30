@@ -76,6 +76,16 @@ final class AlterRole extends CreateRole
             return $urlAfterCancel;
         }
 
+        // PHP drops all the fields of a form beyond post_max_size, which would look like a form with nothing checked or
+        // selected, and take all attributes and memberships from the role. A browser always posts the readonly name.
+        if (is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
+            $this->message = _('Role alter failed.') . ' - ' . _(
+                'The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size).',
+            );
+
+            return null;
+        }
+
         $roleFromForm = DTORole::createFromFormRequest(nameParameter: 'rolename');
 
         $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';

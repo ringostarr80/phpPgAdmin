@@ -54,16 +54,9 @@ final class DropFunctionTest extends TestCase
 
         self::assertSame('post', $form->getAttribute('method'));
         self::assertSame(['Are you sure you want to drop the function "R&D <1> (integer)"?'], self::questions($form));
-        self::assertSame(
-            [
-                ['action', 'drop'],
-                ['function_oid[]', $oid],
-                ['database', self::DATABASE],
-                ['schema', self::schema()],
-                ['server', RunningServer::id()],
-            ],
-            PageBody::hiddenFields($form),
-        );
+        // The URL of the page tells the database, the schema and the server.
+        self::assertFalse($form->hasAttribute('action'));
+        self::assertSame([['action', 'drop'], ['function_oid[]', $oid]], PageBody::hiddenFields($form));
     }
 
     public function testTheFormAsksForEachOfSeveralFunctionsOnce(): void
@@ -83,10 +76,9 @@ final class DropFunctionTest extends TestCase
             self::questions($form),
         );
         self::assertSame(
-            [['function_oid[]', $two], ['function_oid[]', $one]],
-            array_slice(PageBody::hiddenFields($form), 1, 2),
+            [['action', 'drop'], ['function_oid[]', $two], ['function_oid[]', $one]],
+            PageBody::hiddenFields($form),
         );
-        self::assertCount(6, PageBody::hiddenFields($form));
     }
 
     public function testTheFormOffersToDropWhatDependsOnTheFunction(): void
@@ -202,7 +194,8 @@ final class DropFunctionTest extends TestCase
     public function testADropRemovesTheFunctionAndLeadsToTheListWithAMessage(): void
     {
         self::createTwoFunctions();
-        $_POST['function_oid'] = [(string)self::routine('one')->Oid];
+        $_GET['function_oid'] = (string)self::routine('one')->Oid;
+        $_POST = PageBody::postedHiddenFields(self::form());
 
         $redirect = PageRedirect::afterPost(DropFunction::class);
 
@@ -390,9 +383,12 @@ final class DropFunctionTest extends TestCase
         self::fail("No routine \"{$name}\" in the schema.");
     }
 
+    /**
+     * With a control character and a line break, which a field of the form would lose or change.
+     */
     private static function schema(): string
     {
-        return TestEnvironment::perThread('ppa_test_"drop_function"');
+        return TestEnvironment::perThread("ppa_test_\"drop\x1B\nfunction\"");
     }
 
     /**

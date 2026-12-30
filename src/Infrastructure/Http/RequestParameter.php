@@ -57,9 +57,9 @@ final class RequestParameter
     }
 
     /**
-     * Like getPostedString(), for an input or a select, which have their values in attributes. Depending on the version
-     * of libxml2, DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A
-     * value that differs from the shown one only in these was not edited, so it is the shown one.
+     * Like getPostedString(), for an input, which has its value in an attribute. Depending on the version of libxml2,
+     * DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A value that
+     * differs from the shown one only in these was not edited, so it is the shown one.
      *
      * @param string $shownValue The value that the page gave the field.
      */

@@ -324,7 +324,6 @@ class CreateRole extends Website
             'id' => 'memberof[]',
             'label-text' => _('Member of'),
             'value' => [
-                'is-encoded' => true,
                 'selected-values' => $currentMembersOf,
                 'values' => $membersSelectionValues,
             ],
@@ -335,7 +334,6 @@ class CreateRole extends Website
             'id' => 'members[]',
             'label-text' => _('Members'),
             'value' => [
-                'is-encoded' => true,
                 'selected-values' => $currentMembers,
                 'values' => $membersSelectionValues,
             ],
@@ -346,7 +344,6 @@ class CreateRole extends Website
             'id' => 'adminmembers[]',
             'label-text' => _('Admin members'),
             'value' => [
-                'is-encoded' => true,
                 'selected-values' => $currentAdminMembers,
                 'values' => $membersSelectionValues,
             ],

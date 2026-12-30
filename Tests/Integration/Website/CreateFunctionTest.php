@@ -123,7 +123,10 @@ final class CreateFunctionTest extends TestCase
 
         self::assertContains('plpgsql', $languages);
         self::assertSame($languages, self::texts($form, './/select[@id="formLanguage"]/option'));
-        self::assertSame($languages, self::values($form, './/select[@id="formLanguage"]/option'));
+        self::assertSame(
+            array_map(rawurlencode(...), $languages),
+            self::values($form, './/select[@id="formLanguage"]/option'),
+        );
         self::assertSame(['sql'], PageBody::selectedValues($form, 'formLanguage'));
         self::assertFalse(PageBody::field($form, 'formLanguage')->hasAttribute('multiple'));
     }
@@ -515,6 +518,24 @@ final class CreateFunctionTest extends TestCase
         self::assertCount(1, $messages);
         self::assertStringStartsWith($message, $messages[0]);
         self::assertSame([], self::signatures());
+    }
+
+    /**
+     * The select has its values encoded. The error has the name of the language that PostgreSQL got.
+     */
+    #[TestWith(['function'])]
+    #[TestWith(['procedure'])]
+    public function testACreateDecodesTheChosenLanguage(string $kind): void
+    {
+        $_GET['kind'] = $kind;
+        self::postAFunction();
+        $language = "ppa_test_\x1Bmissing_100%25";
+        $_POST['formLanguage'] = rawurlencode($language);
+
+        $messages = PageBody::messages(PageBody::afterPost(CreateFunction::class));
+
+        self::assertCount(1, $messages);
+        self::assertStringContainsString("language \"{$language}\" does not exist", $messages[0]);
     }
 
     public function testACreateWithACostBeyondTheRangeOfPostgreSqlShowsAnErrorAndCreatesNothing(): void

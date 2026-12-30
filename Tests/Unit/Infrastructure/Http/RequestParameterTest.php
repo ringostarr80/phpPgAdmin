@@ -95,7 +95,7 @@ final class RequestParameterTest extends TestCase
 
     /**
      * Depending on the version of libxml2, the page has the value without its control characters. Browsers leave line
-     * breaks out of a text field and post them as CRLF from a select.
+     * breaks out of a text field and post them as CRLF from a hidden one.
      */
     #[TestWith(["\x01\x08na\nme\x1F", 'name'])]
     #[TestWith(["\x01\x08na\nme\x1F", "na\r\nme"])]

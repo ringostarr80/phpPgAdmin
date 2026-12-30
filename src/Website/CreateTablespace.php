@@ -233,7 +233,6 @@ class CreateTablespace extends Website
             'id' => Tablespace::FORM_ID_OWNER,
             'label-text' => _('Owner'),
             'value' => [
-                'is-encoded' => true,
                 'is-multiple' => false,
                 'required' => true,
                 // Selects only an owner that is offered.

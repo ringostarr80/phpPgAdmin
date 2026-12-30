@@ -138,7 +138,7 @@ final class AlterFunction extends CreateFunction
         }
 
         $signature = new Signature(
-            self::enteredInAttribute('formSchema', $routine->Signature->Schema),
+            self::enteredInSelect('formSchema', $routine->Signature->Schema),
             $name,
             $routine->Signature->ArgumentTypes,
         );
@@ -147,7 +147,7 @@ final class AlterFunction extends CreateFunction
             $db->alterRoutine(
                 routine: $routine,
                 signature: $signature,
-                owner: self::enteredInAttribute('formOwner', $routine->Owner),
+                owner: self::enteredInSelect('formOwner', $routine->Owner),
                 implementation: $implementation,
                 attributes: self::enteredAttributes($routine),
                 comment: RequestParameter::getText('formComment') ?? $routine->Comment,
@@ -200,7 +200,7 @@ final class AlterFunction extends CreateFunction
                 'formSchema',
                 _('Schema'),
                 self::withValue($db->getSchemaNames(), $routine->Signature->Schema),
-                self::enteredInAttribute('formSchema', $routine->Signature->Schema),
+                self::enteredInSelect('formSchema', $routine->Signature->Schema),
             ),
             self::buildInputRow(
                 $dom,
@@ -265,7 +265,7 @@ final class AlterFunction extends CreateFunction
             'formOwner',
             _('Owner'),
             self::withValue($db->getRoleNames(), $routine->Owner),
-            self::enteredInAttribute('formOwner', $routine->Owner),
+            self::enteredInSelect('formOwner', $routine->Owner),
         );
 
         return $rows;
@@ -360,12 +360,24 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * Like entered(), for an input or a select, which can lose characters of the value. Taking what is left of a value
-     * that was not edited would rename the routine or move it.
+     * Like entered(), for an input, which can lose characters of the value. Taking what is left of a name that was not
+     * edited would rename the routine.
      */
     private static function enteredInAttribute(string $name, string $value): string
     {
         return RequestParameter::getEditedString($name, $value) ?? $value;
+    }
+
+    /**
+     * Like entered(), for a select of names, which has its values encoded.
+     */
+    private static function enteredInSelect(string $name, string $value): string
+    {
+        $entered = RequestParameter::getPostedString($name);
+
+        return is_null($entered)
+            ? $value
+            : rawurldecode($entered);
     }
 
     /**

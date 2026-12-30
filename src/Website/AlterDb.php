@@ -21,10 +21,10 @@ final class AlterDb extends Website
 
         $serverId = RequestParameter::getString('server') ?? '';
 
-        $oldName = RequestParameter::getString('oldname');
-        $newName = RequestParameter::getString('newname');
+        $database = RequestParameter::getString('database') ?? '';
+        $newName = RequestParameter::getEditedString('newname', $database);
 
-        if (is_null($oldName) || is_null($newName)) {
+        if ($database === '' || is_null($newName)) {
             $this->message = _('Database alter failed.');
 
             return;
@@ -39,7 +39,7 @@ final class AlterDb extends Website
 
         try {
             $db->alterDatabase(
-                dbName: $oldName,
+                dbName: $database,
                 newName: $newName,
                 newOwner: RequestParameter::getString('owner'),
                 comment: RequestParameter::getString('dbcomment'),
@@ -89,6 +89,7 @@ final class AlterDb extends Website
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
+        // Posts to the URL of the page, which tells the database. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -174,11 +175,6 @@ final class AlterDb extends Website
         $inputServer->setAttribute('name', 'server');
         $inputServer->setAttribute('value', $serverId);
         $form->appendChild($inputServer);
-        $inputOldName = $dom->createElement('input');
-        $inputOldName->setAttribute('type', 'hidden');
-        $inputOldName->setAttribute('name', 'oldname');
-        $inputOldName->setAttribute('value', $database);
-        $form->appendChild($inputOldName);
         $inputSubmit = $dom->createElement('input');
         $inputSubmit->setAttribute('type', 'submit');
         $inputSubmit->setAttribute('value', _('Alter'));

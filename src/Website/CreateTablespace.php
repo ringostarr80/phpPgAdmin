@@ -191,16 +191,6 @@ class CreateTablespace extends Website
         $p->appendChild($dom->createEntityReference('nbsp'));
         $p->appendChild($inputSubmitCancel);
 
-        $tablespaceName = RequestParameter::getString('tablespace');
-
-        if (!is_null($tablespaceName)) {
-            $inputTablespace = $dom->createElement('input');
-            $inputTablespace->setAttribute('type', 'hidden');
-            $inputTablespace->setAttribute('name', 'tablespace');
-            $inputTablespace->setAttribute('value', $tablespaceName);
-            $p->appendChild($inputTablespace);
-        }
-
         return $p;
     }
 

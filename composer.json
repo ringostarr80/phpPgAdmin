@@ -49,6 +49,7 @@
     },
     "minimum-stability": "stable",
     "scripts": {
+        "post-autoload-dump": "Tests\\Support\\PhpcsCache::delete",
         "dev:analyze": [
             "@dev:analyze:phpstan"
         ],

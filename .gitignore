@@ -2,6 +2,7 @@ conf/config.yml
 conf/config.yaml
 node_modules/
 .phpunit.cache/
+.phpcs.cache
 /coverage/
 /infection/
 # Left behind when Infection kills a timed-out test process (see Tests/bootstrap.php).

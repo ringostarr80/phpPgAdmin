@@ -3,3 +3,5 @@ includes:
 
 parameters:
     phpVersion: 80500
+    # PHPStan discards a result cache of another configuration. Other projects use the same folder, hence the name.
+    resultCachePath: %tmpDir%/phpPgAdmin-resultCache-8.5.php

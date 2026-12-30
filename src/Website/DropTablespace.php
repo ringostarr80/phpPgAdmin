@@ -43,16 +43,13 @@ final class DropTablespace extends Website
         $h2->appendChild($aHelp);
         $body->appendChild($h2);
 
+        // Posts to the URL of the page, which tells the tablespace. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
         $p = $dom->createElement(
             'p',
             sprintf(_('Are you sure you want to drop the tablespace "%s"?'), $tablespace),
         );
-        $inputHiddenTablespace = $dom->createElement('input');
-        $inputHiddenTablespace->setAttribute('type', 'hidden');
-        $inputHiddenTablespace->setAttribute('name', 'tablespace');
-        $inputHiddenTablespace->setAttribute('value', $tablespace);
         $inputHiddenServer = $dom->createElement('input');
         $inputHiddenServer->setAttribute('type', 'hidden');
         $inputHiddenServer->setAttribute('name', 'server');
@@ -71,7 +68,6 @@ final class DropTablespace extends Website
         $aButtonCancel->setAttribute('href', $cancelUrl . '?' . http_build_query($cancelUrlParams));
 
         $form->appendChild($p);
-        $form->appendChild($inputHiddenTablespace);
         $form->appendChild($inputHiddenServer);
         $form->appendChild($inputSubmit);
         $form->appendChild($dom->createEntityReference('nbsp'));

@@ -73,6 +73,26 @@ final class PageBody
     }
 
     /**
+     * The hidden fields of the form as PHP puts them into $_POST after a browser posted them. Depending on the version
+     * of libxml2, the control characters of a value do not reach the browser, and it posts a line break as CRLF.
+     *
+     * @return array<mixed>
+     */
+    public static function postedHiddenFields(\DOMElement $form): array
+    {
+        $pairs = [];
+
+        foreach (self::hiddenFields($form) as [$name, $value]) {
+            $value = preg_replace(['/[\x01-\x08\x0B\x0C\x0E-\x1F]/', '/\r\n|\r|\n/'], ['', "\r\n"], $value);
+            $pairs[] = urlencode($name) . '=' . urlencode((string)$value);
+        }
+
+        parse_str(implode('&', $pairs), $posted);
+
+        return $posted;
+    }
+
+    /**
      * The texts of the messages of the page, in their order.
      *
      * @return list<string>

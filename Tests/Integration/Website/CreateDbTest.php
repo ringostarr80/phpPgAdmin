@@ -86,6 +86,14 @@ final class CreateDbTest extends TestCase
         self::assertStringContainsString($value, self::errorOfPostgreSql());
     }
 
+    #[DataProvider('choicesPostgreSqlRejects')]
+    public function testACreateTakesNoChoiceFromTheUrl(string $field, string $value): void
+    {
+        $_GET[$field] = $value;
+
+        self::assertTheCreateOnlyFailsBecauseOfTheName($value);
+    }
+
     public function testACreateHandsTheNameZeroOnToPostgreSql(): void
     {
         // PHP's empty() takes "0" for an empty string, PostgreSQL takes it as a name. A page that takes "0" for no
@@ -109,6 +117,16 @@ final class CreateDbTest extends TestCase
         self::assertStringContainsString($locale, self::errorOfPostgreSql());
     }
 
+    #[TestWith(['formCollate'])]
+    #[TestWith(['formCType'])]
+    public function testACreateTakesNoLocaleFromTheUrl(string $field): void
+    {
+        $locale = self::aLocaleTheTemplateDoesNotUse();
+        $_GET[$field] = $locale;
+
+        self::assertTheCreateOnlyFailsBecauseOfTheName($locale);
+    }
+
     public function testTheFormOffersTemplate0AndTemplate1BeforeTheDatabasesOfTheServer(): void
     {
         $options = self::optionsOf('db-template');
@@ -122,6 +140,13 @@ final class CreateDbTest extends TestCase
 
     public function testWithoutAChosenTemplateTheFormChoosesTemplate1(): void
     {
+        self::assertSame(['template1'], PageBody::selectedValues(self::form(), 'db-template'));
+    }
+
+    public function testTheFormChoosesNoTemplateOfTheUrl(): void
+    {
+        $_GET['formTemplate'] = 'template0';
+
         self::assertSame(['template1'], PageBody::selectedValues(self::form(), 'db-template'));
     }
 
@@ -155,6 +180,16 @@ final class CreateDbTest extends TestCase
         $_POST[$field] = self::COLLATION;
 
         self::assertSame([self::COLLATION], PageBody::selectedValues(self::form(), $select));
+    }
+
+    #[TestWith(['formCollate', 'db-collation'])]
+    #[TestWith(['formCType', 'db-ctype'])]
+    public function testTheFormChoosesNoLocaleOfTheUrl(string $field, string $select): void
+    {
+        self::makeTheDatabaseTheDefaultOfTheServer();
+        $_GET[$field] = self::COLLATION;
+
+        self::assertSame([], PageBody::selectedValues(self::form(), $select));
     }
 
     /**
@@ -327,6 +362,17 @@ final class CreateDbTest extends TestCase
         self::assertCount(1, $errors);
 
         return $errors[0]->textContent;
+    }
+
+    /**
+     * PostgreSQL would reject the choice before it finds out that a database with the name exists.
+     */
+    private static function assertTheCreateOnlyFailsBecauseOfTheName(string $choice): void
+    {
+        $error = self::errorOfPostgreSql();
+
+        self::assertStringContainsString(self::EXISTING_DATABASE, $error);
+        self::assertStringNotContainsString($choice, $error);
     }
 
     /**

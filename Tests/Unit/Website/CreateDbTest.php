@@ -44,6 +44,17 @@ final class CreateDbTest extends TestCase
         self::assertSame('', PageBody::fieldValue($form, 'db-comment'));
     }
 
+    public function testTheFormShowsNoValuesOfTheUrl(): void
+    {
+        $_GET += self::fieldsInTheUrl();
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, 'db-name'));
+        self::assertSame([], PageBody::selectedValues($form, 'db-encoding'));
+        self::assertSame('', PageBody::fieldValue($form, 'db-comment'));
+    }
+
     public function testEachRowOfTheFormLabelsItsFieldAndMarksTheRequiredOnes(): void
     {
         $rows = array_map(
@@ -120,6 +131,16 @@ final class CreateDbTest extends TestCase
         );
     }
 
+    public function testANameInTheUrlDoesNotMakeUpForAMissingOne(): void
+    {
+        $_GET += self::fieldsInTheUrl();
+
+        self::assertSame(
+            ['You must give a name for your database.'],
+            PageBody::messages(PageBody::afterPost(CreateDb::class)),
+        );
+    }
+
     public function testWithoutACreateThePageShowsNoMessage(): void
     {
         self::assertSame([], PageBody::messages(self::body()));
@@ -177,5 +198,19 @@ final class CreateDbTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(self::body(), 'form');
+    }
+
+    /**
+     * The fields of the form, as a link can have them in its URL.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            'formComment' => 'From the URL',
+            'formEncoding' => 'LATIN1',
+            'formName' => 'from_the_url',
+        ];
     }
 }

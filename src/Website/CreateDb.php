@@ -43,7 +43,7 @@ final class CreateDb extends Website
         $h2->appendChild($aHelp);
         $body->appendChild($h2);
 
-        $formName = RequestParameter::getString('formName') ?? '';
+        $formName = RequestParameter::getPostedString('formName') ?? '';
 
         if ($this->message !== '') {
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
@@ -89,7 +89,7 @@ final class CreateDb extends Website
         $dbs = $db?->getDatabases();
 
         if (is_iterable($dbs)) {
-            $formTemplate = RequestParameter::getString('formTemplate') ?? '';
+            $formTemplate = RequestParameter::getPostedString('formTemplate') ?? '';
             $optionTemplate0 = $dom->createElement('option', 'template0');
             $optionTemplate0->setAttribute('value', 'template0');
 
@@ -105,7 +105,7 @@ final class CreateDb extends Website
                 $optionTemplate1->setAttribute('selected', 'selected');
             }
 
-            $formTemplate1 = RequestParameter::getString('formTemplate') ?? '';
+            $formTemplate1 = RequestParameter::getPostedString('formTemplate') ?? '';
 
             if ($formTemplate1 === 'template1') {
                 $optionTemplate1->setAttribute('selected', 'selected');
@@ -151,7 +151,7 @@ final class CreateDb extends Website
         $emptyOption = $dom->createElement('option');
         $emptyOption->setAttribute('value', '');
         $selectEncoding->appendChild($emptyOption);
-        $formEncoding = RequestParameter::getString('formEncoding') ?? '';
+        $formEncoding = RequestParameter::getPostedString('formEncoding') ?? '';
 
         foreach (PhpPgAdminConnection::CODEMAP as $key => $value) {
             $optionEncoding = $dom->createElement('option', $key);
@@ -169,7 +169,7 @@ final class CreateDb extends Website
         $trEncoding->appendChild($tdEncodingValue);
         $tBody->appendChild($trEncoding);
 
-        $formCollate = RequestParameter::getString('formCollate') ?? '';
+        $formCollate = RequestParameter::getPostedString('formCollate') ?? '';
         $trCollation = $dom->createElement('tr');
         $thCollation = $dom->createElement('th');
         $thCollation->setAttribute('class', 'data left');
@@ -205,7 +205,7 @@ final class CreateDb extends Website
         $trCollation->appendChild($tdCollationValue);
         $tBody->appendChild($trCollation);
 
-        $formCType = RequestParameter::getString('formCType') ?? '';
+        $formCType = RequestParameter::getPostedString('formCType') ?? '';
         $trCType = $dom->createElement('tr');
         $thCType = $dom->createElement('th');
         $thCType->setAttribute('class', 'data left');
@@ -240,7 +240,7 @@ final class CreateDb extends Website
         $trCType->appendChild($tdCTypeValue);
         $tBody->appendChild($trCType);
 
-        $formComment = RequestParameter::getString('formComment') ?? '';
+        $formComment = RequestParameter::getPostedString('formComment') ?? '';
         $trComment = $dom->createElement('tr');
         $thComment = $dom->createElement('th');
         $thComment->setAttribute('class', 'data left');
@@ -312,7 +312,7 @@ final class CreateDb extends Website
      */
     private function handlePostRequest(): ?string
     {
-        $formName = RequestParameter::getString('formName') ?? '';
+        $formName = RequestParameter::getPostedString('formName') ?? '';
 
         if ($formName === '') {
             $this->message = _('You must give a name for your database.');
@@ -331,12 +331,12 @@ final class CreateDb extends Website
         try {
             $db->createDatabase(
                 database: $formName,
-                encoding: RequestParameter::getString('formEncoding') ?? '',
-                tablespace: RequestParameter::getString('formTablespace') ?? '',
+                encoding: RequestParameter::getPostedString('formEncoding') ?? '',
+                tablespace: RequestParameter::getPostedString('formTablespace') ?? '',
                 comment: RequestParameter::getText('formComment') ?? '',
-                template: RequestParameter::getString('formTemplate') ?? 'template1',
-                lcCollate: RequestParameter::getString('formCollate') ?? '',
-                lcCType: RequestParameter::getString('formCType') ?? '',
+                template: RequestParameter::getPostedString('formTemplate') ?? 'template1',
+                lcCollate: RequestParameter::getPostedString('formCollate') ?? '',
+                lcCType: RequestParameter::getPostedString('formCType') ?? '',
             );
 
             $redirectUrl = 'all_db.php';

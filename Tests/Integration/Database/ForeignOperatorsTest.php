@@ -33,6 +33,21 @@ final class ForeignOperatorsTest extends TestCase
 
     private PhpPgAdminConnection $connection;
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetAvailableCollationsCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $collations = $this->connection->getAvailableCollations();
+        // Like the operators, it comes before the one of PostgreSQL when pg_catalog is behind it in the search path.
+        $this->connection->exec(
+            'CREATE VIEW ' . self::quotedSchema() . ".pg_collation AS SELECT 'other.collation'::name AS collname",
+        );
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertNotSame([], $collations);
+        self::assertSame($collations, $this->connection->getAvailableCollations());
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function testGetSchemaNamesCallsNoOperatorOfAnotherSchema(bool $showSystem): void
@@ -189,6 +204,12 @@ final class ForeignOperatorsTest extends TestCase
                 END LOOP;
             END
             \$do\$",
+        );
+        // LIKE calls this one.
+        $this->connection->exec(
+            'CREATE OPERATOR ' . self::quotedSchema() . '.~~ (
+                FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = name, RIGHTARG = name
+            )',
         );
     }
 

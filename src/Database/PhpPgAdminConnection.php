@@ -477,7 +477,11 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getAvailableCollations(): array
     {
-        $query = "SELECT collname FROM pg_collation WHERE collname LIKE '%.%' ORDER BY collname";
+        // LIKE would look for its operator in the search path, where another user could have created one.
+        $query = "SELECT collname
+            FROM pg_catalog.pg_collation
+            WHERE collname OPERATOR(pg_catalog.~~) '%.%'
+            ORDER BY collname";
         $statement = $this->prepare($query);
         $statement->execute();
 

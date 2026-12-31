@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{PageBody, PageRedirect};
 
+#[CoversMethod(CreateTablespace::class, 'buildCreateOrEditFormParagraphButtonsTable')]
 #[CoversMethod(CreateTablespace::class, 'buildCreateOrEditTablespaceTable')]
 #[CoversMethod(CreateTablespace::class, 'buildHtmlBody')]
 #[CoversMethod(CreateTablespace::class, 'buildUrlAfterCancel')]
@@ -113,6 +114,16 @@ final class CreateTablespaceTest extends TestCase
 
         self::assertSame('32', $commentField->getAttribute('cols'));
         self::assertSame('3', $commentField->getAttribute('rows'));
+    }
+
+    public function testTheFormCreatesATablespaceInsteadOfAlteringOne(): void
+    {
+        $buttons = array_map(
+            static fn (\DOMElement $input): array => [$input->getAttribute('name'), $input->getAttribute('value')],
+            PageBody::query(self::form(), './/input[@type="submit"]'),
+        );
+
+        self::assertSame([['create', 'Create'], ['cancel', 'Cancel']], $buttons);
     }
 
     public function testAfterAFailedCreateTheFormShowsTheEnteredValues(): void

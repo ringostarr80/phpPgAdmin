@@ -8,7 +8,6 @@ use PhpPgAdmin\{Config, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Application\DTO\Tablespace as DTOTablespace;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
-use PhpPgAdmin\DDD\ValueObjects\Tablespace\{Comment, Name, Owner};
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
 
@@ -54,23 +53,27 @@ final class AlterTablespace extends CreateTablespace
             $tablespace = $db?->getTablespace($tablespaceName);
         }
 
-        if (!is_null($tablespace)) {
-            $tablespace = self::withEnteredValues($tablespace);
-        }
+        // After a failed alter, the form keeps what was entered, like the legacy page did, also when the tablespace was
+        // renamed or dropped after the form was opened.
+        $entered = RequestParameter::getPostedString(...);
+        $enteredName = $entered(Tablespace::FORM_ID_NAME) ?? '';
 
-        // PostgreSQL cannot move a tablespace.
         $form->appendChild(
             self::buildCreateOrEditTablespaceTable(
                 $dom,
                 $serverId,
-                name: (string)$tablespace?->Name,
-                owner: (string)$tablespace?->Owner,
-                location: (string)$tablespace?->Location,
-                comment: (string)$tablespace?->Comment,
+                // A tablespace needs a name.
+                name: trim($enteredName) === '' ? (string)$tablespace?->Name : $enteredName,
+                owner: RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? (string)$tablespace?->Owner,
+                // PostgreSQL cannot move a tablespace, so the posted location only stands in for a missing one.
+                location: is_null($tablespace)
+                    ? $entered(Tablespace::FORM_ID_LOCATION) ?? ''
+                    : (string)$tablespace->Location,
+                comment: $entered(Tablespace::FORM_ID_COMMENT) ?? (string)$tablespace?->Comment,
                 isLocationReadonly: true,
             ),
         );
-        $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, $tablespace));
+        $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, isAlter: true));
 
         $body->append($form);
 
@@ -121,24 +124,5 @@ final class AlterTablespace extends CreateTablespace
         }
 
         return null;
-    }
-
-    /**
-     * After a failed alter, the form keeps the values that were entered, like the legacy page did. PostgreSQL cannot
-     * move a tablespace, so the location stays the loaded one.
-     */
-    private static function withEnteredValues(Tablespace $loaded): Tablespace
-    {
-        $enteredName = RequestParameter::getPostedString(Tablespace::FORM_ID_NAME) ?? '';
-        $enteredOwner = RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? (string)$loaded->Owner;
-        $enteredComment = RequestParameter::getPostedString(Tablespace::FORM_ID_COMMENT) ?? (string)$loaded->Comment;
-
-        return new Tablespace(
-            // A tablespace needs a name.
-            name: trim($enteredName) === '' ? $loaded->Name : new Name($enteredName),
-            owner: new Owner($enteredOwner),
-            location: $loaded->Location,
-            comment: new Comment($enteredComment),
-        );
     }
 }

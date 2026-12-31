@@ -13,7 +13,7 @@ use Tests\Support\{OtherOwner, PageBody, PageRedirect, RunningServer, TestEnviro
 
 #[CoversMethod(AlterTablespace::class, 'buildHtmlBody')]
 #[CoversMethod(AlterTablespace::class, 'handlePostRequest')]
-#[CoversMethod(AlterTablespace::class, 'withEnteredValues')]
+#[CoversMethod(CreateTablespace::class, 'buildCreateOrEditFormParagraphButtonsTable')]
 #[CoversMethod(CreateTablespace::class, 'buildCreateOrEditTablespaceTable')]
 final class AlterTablespaceTest extends TestCase
 {
@@ -84,12 +84,7 @@ final class AlterTablespaceTest extends TestCase
 
     public function testTheFormAltersTheTablespaceInsteadOfCreatingOne(): void
     {
-        $buttons = array_map(
-            static fn (\DOMElement $input): array => [$input->getAttribute('name'), $input->getAttribute('value')],
-            PageBody::query(self::form(), './/input[@type="submit"]'),
-        );
-
-        self::assertSame([['alter', 'Alter'], ['cancel', 'Cancel']], $buttons);
+        self::assertSame([['alter', 'Alter'], ['cancel', 'Cancel']], self::buttons(self::form()));
     }
 
     public function testAfterAFailedAlterTheFormKeepsTheEnteredNameOwnerAndComment(): void
@@ -105,6 +100,50 @@ final class AlterTablespaceTest extends TestCase
             PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
         );
         self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+    }
+
+    public function testAfterAFailedAlterTheFormKeepsWhatItHadWhenTheTablespaceIsGone(): void
+    {
+        // Like a tablespace that was renamed or dropped after the form was opened.
+        $_GET['tablespace'] = self::MISSING_TABLESPACE;
+        $this->otherOwner = OtherOwner::create();
+        self::postTheForm(
+            name: 'ppa_test_renamed',
+            owner: OtherOwner::name(),
+            location: '/srv/archive',
+            comment: 'Entered comment',
+        );
+
+        $form = self::form();
+
+        self::assertSame('ppa_test_renamed', PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
+        self::assertSame(
+            [rawurlencode(OtherOwner::name())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
+        self::assertSame('/srv/archive', PageBody::fieldValue($form, Tablespace::FORM_ID_LOCATION));
+        self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+        // The next post alters too, so its button must not offer to create.
+        self::assertSame([['alter', 'Alter'], ['cancel', 'Cancel']], self::buttons($form));
+    }
+
+    public function testAfterAFailedAlterTheFormStillSelectsAnOwnerThatIsGone(): void
+    {
+        // Like a role that was dropped after the form was opened.
+        self::postTheForm(owner: 'ppa_test_R&D_missing_role');
+
+        $form = self::form();
+
+        self::assertSame(
+            [rawurlencode('ppa_test_R&D_missing_role')],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
+        // The owner of the tablespace stays among the choices.
+        self::assertCount(1, PageBody::query(
+            $form,
+            './/select[@id="' . Tablespace::FORM_ID_OWNER . '"]/option[@value="'
+                . rawurlencode(self::bootstrapSuperuser()) . '"]',
+        ));
     }
 
     public function testAfterAFailedAlterTheFormKeepsTheLoadedLocation(): void
@@ -285,6 +324,17 @@ final class AlterTablespaceTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(PageBody::of(AlterTablespace::class), 'form');
+    }
+
+    /**
+     * @return list<array{string, string}> The name and the value of each button.
+     */
+    private static function buttons(\DOMElement $form): array
+    {
+        return array_map(
+            static fn (\DOMElement $input): array => [$input->getAttribute('name'), $input->getAttribute('value')],
+            PageBody::query($form, './/input[@type="submit"]'),
+        );
     }
 
     /**

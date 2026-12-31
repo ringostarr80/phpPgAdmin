@@ -67,7 +67,7 @@ class CreateTablespace extends Website
                 isLocationReadonly: false,
             ),
         );
-        $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId));
+        $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, isAlter: false));
 
         $body->appendChild($form);
 
@@ -164,7 +164,7 @@ class CreateTablespace extends Website
     protected static function buildCreateOrEditFormParagraphButtonsTable(
         \DOMDocument $dom,
         string $serverId,
-        ?Tablespace $tablespace = null,
+        bool $isAlter,
     ): \DOMElement {
         $p = $dom->createElement('p');
 
@@ -178,8 +178,8 @@ class CreateTablespace extends Website
         $inputServer->setAttribute('value', $serverId);
         $inputSubmitCreate = $dom->createElement('input');
         $inputSubmitCreate->setAttribute('type', 'submit');
-        $inputSubmitCreate->setAttribute('name', !is_null($tablespace) ? 'alter' : 'create');
-        $inputSubmitCreate->setAttribute('value', !is_null($tablespace) ? _('Alter') : _('Create'));
+        $inputSubmitCreate->setAttribute('name', $isAlter ? 'alter' : 'create');
+        $inputSubmitCreate->setAttribute('value', $isAlter ? _('Alter') : _('Create'));
         $inputSubmitCancel = $dom->createElement('input');
         $inputSubmitCancel->setAttribute('type', 'submit');
         $inputSubmitCancel->setAttribute('name', 'cancel');
@@ -229,16 +229,23 @@ class CreateTablespace extends Website
             $owner = (string)$serverSession->Username;
         }
 
+        // Any role can own a tablespace, also one that cannot log in.
+        $roleNames = $db?->getRoleNames() ?? [];
+
+        // The entered owner can be gone by now. A select without it selects the first role, and the next post would
+        // take that.
+        if ($owner !== '' && !in_array($owner, $roleNames, true)) {
+            array_unshift($roleNames, $owner);
+        }
+
         $ownerSpecs = [
             'id' => Tablespace::FORM_ID_OWNER,
             'label-text' => _('Owner'),
             'value' => [
                 'is-multiple' => false,
                 'required' => true,
-                // Selects only an owner that is offered.
                 'selected-values' => [$owner],
-                // Any role can own a tablespace, also one that cannot log in.
-                'values' => $db?->getRoleNames() ?? [],
+                'values' => $roleNames,
             ],
         ];
         $trOwner = WebsiteComponents::buildTableRowForSelectionFormular($dom, $ownerSpecs);

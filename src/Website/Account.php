@@ -77,7 +77,7 @@ final class Account extends Website
             [_('Can create role?'), $role->CanCreateRole ? _('Yes') : _('No')],
             [_('Inherits privileges?'), $role->CanInheritRights ? _('Yes') : _('No')],
             [_('Connection limit'), $role->ConnectionLimit === -1 ? _('No limit') : (string)$role->ConnectionLimit],
-            [_('Expires'), $role->Expires?->format('c') ?? _('Never')],
+            [_('Expires'), (string)($role->Expires ?? _('Never'))],
         ];
 
         $tHeadRow = $dom->createElement('tr');

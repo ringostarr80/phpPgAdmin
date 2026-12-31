@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace PhpPgAdmin\DDD\ValueObjects;
 
+use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
+
 /**
  * @property-read bool $CanCreateDb
  * @property-read bool $CanCreateRole
  * @property-read bool $CanInheritRights
  * @property-read bool $CanLogin
  * @property-read int $ConnectionLimit
- * @property-read ?\DateTimeInterface $Expires
+ * @property-read ?Expiry $Expires Null when the password never expires.
  * @property-read bool $IsSuperuser
  * @property-read string $Name
  */
@@ -28,7 +30,7 @@ final readonly class Role
         private bool $canInheritRights = true,
         private bool $canLogin = false,
         private int $connectionLimit = -1,
-        private ?\DateTimeInterface $expires = null,
+        private ?Expiry $expires = null,
     ) {
     }
 

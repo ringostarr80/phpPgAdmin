@@ -10,6 +10,7 @@ use PhpPgAdmin\DDD\Entities\{Server, ServerSession};
 use PhpPgAdmin\DDD\ValueObjects\Server\{DatabaseName, Host, Name, Port};
 use PhpPgAdmin\DDD\ValueObjects\ServerSession\{Password, Username};
 use PhpPgAdmin\DDD\ValueObjects\{Role, Tablespace};
+use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace\{Comment, Location, Name as TablespaceName, Owner};
 use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
 use PHPUnit\Framework\TestCase;
@@ -57,6 +58,11 @@ final class PhpPgAdminConnectionTest extends TestCase
      * The SQLSTATE of a role that does not exist (undefined_object).
      */
     private const SQLSTATE_UNDEFINED_OBJECT = '42704';
+
+    /**
+     * The SQLSTATE of a text that is no date (invalid_datetime_format).
+     */
+    private const SQLSTATE_INVALID_DATE = '22007';
 
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
@@ -957,16 +963,89 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame(self::md5PasswordOfTheRole($connection), self::passwordOfTheRole($connection));
     }
 
-    public function testGetRoleNamesListsTheRolesSortedByNameWhateverTheirExpiryDate(): void
+    #[TestWith(['ISO, DMY'])]
+    #[TestWith(['SQL, DMY'])]
+    #[TestWith(['SQL, MDY'])]
+    #[TestWith(['Postgres, DMY'])]
+    #[TestWith(['German, DMY'])]
+    public function testARoleKeepsItsExpiryWithEveryDateStyle(string $dateStyle): void
+    {
+        $connection = $this->connectionForRoles();
+        $connection->exec('CREATE ROLE ' . self::quoteIdentifier(self::roleName()));
+        $connection->exec("SET datestyle = {$dateStyle}; SET timezone = 'Europe/Berlin'");
+        $expiries = [
+            // The day and the month could be mixed up.
+            '2031-12-05T04:05:06.123456+01:00',
+            '2031-12-31T23:59:59+01:00',
+            '12000-01-02T03:04:00+01:00',
+            // Before the time zones, with the local time of Berlin.
+            '0044-03-15T00:00:00+00:53:28 BC',
+            '-infinity',
+        ];
+
+        foreach ($expiries as $expiry) {
+            $role = new Role(self::roleName(), expires: new Expiry($expiry));
+
+            $connection->updateRole($role);
+
+            self::assertEquals($role, $connection->getRole(self::roleName()));
+            self::assertContainsEquals($role, $connection->getRoles());
+        }
+    }
+
+    public function testUpdateRoleWithoutAnExpiryLetsThePasswordNeverExpire(): void
+    {
+        $connection = $this->connectionForRoles();
+        $connection->exec('CREATE ROLE ' . self::quoteIdentifier(self::roleName()) . " VALID UNTIL '-infinity'");
+
+        $connection->updateRole(new Role(self::roleName()));
+
+        $role = $connection->getRole(self::roleName());
+        self::assertNotNull($role);
+        self::assertNull($role->Expires);
+    }
+
+    public function testCreateRoleLetsPostgreSqlRefuseAnExpiryThatIsNoDate(): void
+    {
+        $connection = $this->connectionForRoles();
+
+        try {
+            // It would create a superuser if the quote ended the date.
+            $connection->createRole(new Role(self::roleName(), expires: new Expiry("infinity' SUPERUSER --")), '');
+            self::fail('The role got an expiry that is no date.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_INVALID_DATE, $e->errorInfo[0] ?? null);
+        }
+
+        self::assertNull($connection->getRole(self::roleName()));
+    }
+
+    public function testUpdateRoleLetsPostgreSqlRefuseAnExpiryThatIsNoDate(): void
+    {
+        $connection = $this->connectionForRoles();
+        $connection->exec('CREATE ROLE ' . self::quoteIdentifier(self::roleName()));
+
+        try {
+            // It would make the role a superuser if the quote ended the date.
+            $connection->updateRole(new Role(self::roleName(), expires: new Expiry("infinity' SUPERUSER --")));
+            self::fail('The role got an expiry that is no date.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_INVALID_DATE, $e->errorInfo[0] ?? null);
+        }
+
+        self::assertEquals(new Role(self::roleName()), $connection->getRole(self::roleName()));
+    }
+
+    public function testGetRoleNamesListsTheRolesSortedByName(): void
     {
         $connection = self::connection();
         $roleNames = [TestEnvironment::perThread('ppa_test_role_b'), TestEnvironment::perThread('ppa_test_role_a')];
-        // In the transaction, so that no other connection sees roles whose expiry date PHP cannot parse.
+        // Removes the roles as well.
         $connection->beginTransaction();
 
         try {
             foreach ($roleNames as $roleName) {
-                $connection->exec("CREATE ROLE \"{$roleName}\" VALID UNTIL '-infinity'");
+                $connection->exec("CREATE ROLE \"{$roleName}\"");
             }
 
             $names = $connection->getRoleNames();
@@ -1300,6 +1379,7 @@ final class PhpPgAdminConnectionTest extends TestCase
             canInheritRights: false,
             canLogin: true,
             connectionLimit: 3,
+            expires: new Expiry('-infinity'),
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Application\DTO;
 
 use PhpPgAdmin\DDD\ValueObjects\Role as ValueObjectRole;
+use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 
 abstract readonly class Role
@@ -65,7 +66,7 @@ abstract readonly class Role
             is_string($data['rolvaliduntil']) &&
             $data['rolvaliduntil'] !== 'infinity'
         ) {
-            $expires = new \DateTimeImmutable($data['rolvaliduntil']);
+            $expires = new Expiry($data['rolvaliduntil']);
         }
 
         return new ValueObjectRole(
@@ -82,9 +83,12 @@ abstract readonly class Role
 
     /**
      * @param string $nameParameter The request parameter with the name of the role.
+     * @param ?Expiry $storedExpiry The expiry that the form showed. The field cannot show all of it, so it stays as it
+     *                              is when the field was not edited.
      */
     public static function createFromFormRequest(
         string $nameParameter = ValueObjectRole::FORM_ID_NAME,
+        ?Expiry $storedExpiry = null,
     ): ValueObjectRole {
         $rolename = RequestParameter::getString($nameParameter) ?? '';
         $super = RequestParameter::getString('formSuper') ?? '';
@@ -95,10 +99,12 @@ abstract readonly class Role
         $connLimit = RequestParameter::getString('formConnLimit') ?? '';
         $expires = RequestParameter::getString('formExpires') ?? '';
 
-        $expiry = null;
+        $expiry = $storedExpiry;
 
-        if (!empty($expires)) {
-            $expiry = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $expires) ?: null;
+        if ($expires !== ($storedExpiry?->toInputValue() ?? '')) {
+            $expiry = $expires !== ''
+                ? new Expiry($expires)
+                : null;
         }
 
         return new ValueObjectRole(

@@ -199,7 +199,7 @@ final class Roles extends Website
         ];
         $tableData[] = [
             'description' => _('Expires'),
-            'value' => $role->Expires?->format('c') ?? '',
+            'value' => (string)$role->Expires,
         ];
         $tableData[] = [
             'description' => _('Session defaults'),
@@ -312,7 +312,7 @@ final class Roles extends Website
                 $role->CanInheritRights ? _('Yes') : _('No'),
                 $role->CanLogin ? _('Yes') : _('No'),
                 $role->ConnectionLimit === -1 ? _('No limit') : (string)$role->ConnectionLimit,
-                $role->Expires?->format('c') ?? '',
+                (string)$role->Expires,
             ];
 
             foreach ($fields as $fieldValue) {

@@ -295,7 +295,7 @@ class CreateRole extends Website
             'id' => 'formExpires',
             'label-text' => _('Expires'),
             'value' => [
-                'content' => !is_null($role) ? $role->Expires : null,
+                'content' => $role?->Expires?->toInputValue(),
                 'type' => 'datetime-local',
             ],
         ];

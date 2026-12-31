@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Website;
 
 use PhpPgAdmin\Website\Account;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{PageBody, RunningServer, TestEnvironment};
 
@@ -62,6 +62,20 @@ final class AccountTest extends TestCase
         $role = self::logInAsTheRole('NOSUPERUSER CREATEDB NOCREATEROLE INHERIT');
 
         self::assertSame([$role, 'No', 'Yes', 'No', 'Yes', 'No limit', 'Never'], self::textsOfTheCells());
+    }
+
+    /**
+     * PHP cannot parse these dates in this DateStyle. A role whose password has expired cannot log in with it.
+     */
+    #[TestWith(['2031-12-31 23:59:59', '/\A2031-12-31T23:59:59[+-]\d{2}:\d{2}\z/'])]
+    #[TestWith(['12000-01-02 03:04', '/\A12000-01-02T03:04:00[+-]\d{2}:\d{2}\z/'])]
+    public function testTheAccountShowsTheExpiryWhateverTheDateStyle(string $expiry, string $shown): void
+    {
+        self::logInAsTheRole("VALID UNTIL '{$expiry}'");
+
+        $texts = RunningServer::withDateStyle('sql,dmy', self::textsOfTheCells(...));
+
+        self::assertMatchesRegularExpression($shown, $texts[6]);
     }
 
     public function testTheAccountShowsTheRoleInOneRow(): void

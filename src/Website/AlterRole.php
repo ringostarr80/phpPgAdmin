@@ -86,8 +86,6 @@ final class AlterRole extends CreateRole
             return null;
         }
 
-        $roleFromForm = DTORole::createFromFormRequest(nameParameter: 'rolename');
-
         $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
         $passwordConfirmation = RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
 
@@ -106,8 +104,13 @@ final class AlterRole extends CreateRole
         }
 
         try {
+            $storedRole = $db->getRole(RequestParameter::getString('rolename') ?? '');
+
             $db->updateRole(
-                role: $roleFromForm,
+                role: DTORole::createFromFormRequest(
+                    nameParameter: 'rolename',
+                    storedExpiry: $storedRole?->Expires,
+                ),
                 password: $password,
                 newMemberOf: RequestParameter::getDecodedStrings('memberof'),
                 newMembers: RequestParameter::getDecodedStrings('members'),

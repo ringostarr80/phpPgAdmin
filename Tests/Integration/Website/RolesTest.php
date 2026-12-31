@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tests\Integration\Website;
 
 use PhpPgAdmin\Website\Roles;
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{PageBody, RunningServer, TestEnvironment};
 
+#[CoversMethod(Roles::class, 'buildPropertiesTable')]
 #[CoversMethod(Roles::class, 'buildRolesTable')]
 final class RolesTest extends TestCase
 {
@@ -78,6 +79,30 @@ final class RolesTest extends TestCase
             [$role, 'No', 'Yes', 'No', 'Yes', 'No', 'No limit', '', 'Alter', 'Drop'],
             self::textsOfTheCells(self::rowOfTheRole($role)),
         );
+    }
+
+    /**
+     * PHP cannot parse all of these dates, nor most dates in this DateStyle.
+     */
+    #[TestWith(['2031-12-31 23:59:59', '/\A2031-12-31T23:59:59[+-]\d{2}:\d{2}\z/'])]
+    #[TestWith(['12000-01-02 03:04', '/\A12000-01-02T03:04:00[+-]\d{2}:\d{2}\z/'])]
+    #[TestWith(['0044-03-15 BC', '/\A0044-03-15T00:00:00[+-][\d:]+ BC\z/'])]
+    #[TestWith(['-infinity', '/\A-infinity\z/'])]
+    public function testTheListAndThePropertiesShowTheExpiryWhateverTheDateStyle(string $expiry, string $shown): void
+    {
+        $role = self::createRole(self::LISTED_ROLE, "VALID UNTIL '{$expiry}'");
+
+        $row = RunningServer::withDateStyle('sql,dmy', static fn (): \DOMElement => self::rowOfTheRole($role));
+        $_GET += ['action' => 'properties', 'rolename' => $role];
+        $properties = RunningServer::withDateStyle(
+            'sql,dmy',
+            static fn (): \DOMElement => PageBody::of(Roles::class),
+        );
+
+        self::assertMatchesRegularExpression($shown, self::textsOfTheCells($row)[7]);
+        $values = PageBody::query($properties, './/tr[td[1] = "Expires"]/td[2]');
+        self::assertCount(1, $values);
+        self::assertMatchesRegularExpression($shown, $values[0]->textContent);
     }
 
     public function testTheListCentersTheAnswersAndNothingElse(): void

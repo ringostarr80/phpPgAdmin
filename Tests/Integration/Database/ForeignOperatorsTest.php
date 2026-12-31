@@ -181,8 +181,9 @@ final class ForeignOperatorsTest extends TestCase
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
     #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
-    public function testGetRoleCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    public function testGetRoleCallsNoOperatorOrFunctionOfAnotherSchema(string $searchPath): void
     {
+        $this->createTrapsForTheExpiry();
         $this->search(self::quotedSchema() . ", {$searchPath}");
 
         self::assertSame(self::ROLE, $this->connection->getRole(self::ROLE)?->Name);
@@ -190,8 +191,9 @@ final class ForeignOperatorsTest extends TestCase
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
     #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
-    public function testGetRolesCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    public function testGetRolesCallsNoOperatorOrFunctionOfAnotherSchema(string $searchPath): void
     {
+        $this->createTrapsForTheExpiry();
         $this->search(self::quotedSchema() . ", {$searchPath}");
 
         $names = array_map(
@@ -478,6 +480,20 @@ final class ForeignOperatorsTest extends TestCase
         $this->connection->exec(
             'CREATE FUNCTION ' . self::quotedSchema() . ".{$signature} RETURNS {$returns} LANGUAGE plpgsql
                 AS \$\$BEGIN RAISE EXCEPTION 'A query called a function of the schema.'; END\$\$",
+        );
+    }
+
+    /**
+     * The function and the operator that give the expiry date of a role as text.
+     */
+    private function createTrapsForTheExpiry(): void
+    {
+        $this->createTrap('to_json(timestamptz)', returns: 'json');
+        $this->createTrap('trap(json, text[])', returns: 'text');
+        $this->connection->exec(
+            'CREATE OPERATOR ' . self::quotedSchema() . '.#>> (
+                FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = json, RIGHTARG = text[]
+            )',
         );
     }
 

@@ -252,6 +252,54 @@ final class AlterRoleTest extends TestCase
         self::assertSame([$member], $connection->getMembers($role));
     }
 
+    /**
+     * @param string $shown What the field shows of the expiry, which the browser posts.
+     */
+    #[TestWith(['2031-12-05 04:05', '2031-12-05T04:05'])]
+    #[TestWith(['2031-12-31 23:59:59.123456', '2031-12-31T23:59'])]
+    #[TestWith(['12000-01-02 03:04', ''])]
+    #[TestWith(['0044-03-15 BC', ''])]
+    #[TestWith(['-infinity', ''])]
+    public function testAnAlterKeepsTheExpiryThatWasNotEditedWhateverTheDateStyle(string $expiry, string $shown): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '{$expiry}'");
+        $unaltered = RunningServer::connection()->getRole($role);
+
+        $form = RunningServer::withDateStyle('sql,dmy', self::form(...));
+        self::assertSame($shown, PageBody::fieldValue($form, 'formExpires'));
+        $_POST = ['formConnLimit' => '7', 'formExpires' => $shown, Role::FORM_ID_NAME => $role];
+        RunningServer::withDateStyle('sql,dmy', static fn (): ?array => PageRedirect::afterPost(AlterRole::class));
+
+        $altered = RunningServer::connection()->getRole($role);
+        self::assertSame(7, $altered?->ConnectionLimit);
+        self::assertNotNull($altered->Expires);
+        self::assertEquals($unaltered?->Expires, $altered->Expires);
+    }
+
+    #[TestWith(['2031-12-31 23:59:59'])]
+    #[TestWith(['-infinity'])]
+    public function testAnAlterGivesTheRoleTheEnteredExpiry(string $expiry): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '{$expiry}'");
+        $_POST = ['formExpires' => '2032-02-03T04:05', Role::FORM_ID_NAME => $role];
+
+        PageRedirect::afterPost(AlterRole::class);
+
+        self::assertStringStartsWith(
+            '2032-02-03T04:05:00',
+            (string)RunningServer::connection()->getRole($role)?->Expires,
+        );
+    }
+
+    public function testAnAlterWithAnExpiryThatIsNoDateFailsAndKeepsTheStoredOne(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+        $_POST = ['formExpires' => 'tomorrow at noon', Role::FORM_ID_NAME => $role];
+
+        self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
+        self::assertSame('-infinity', (string)RunningServer::connection()->getRole($role)?->Expires);
+    }
+
     public function testAnAlterGivesTheRoleTheSelectedMemberships(): void
     {
         $role = self::createRole(self::ALTERED_ROLE);

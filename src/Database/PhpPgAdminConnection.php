@@ -69,6 +69,13 @@ final class PhpPgAdminConnection extends \PDO
     private const MAX_REAL = 3.402_823_5e38;
 
     /**
+     * As JSON, a date is in ISO 8601 with every DateStyle.
+     */
+    private const SELECT_ROLES = "SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolcanlogin,
+        rolconnlimit, pg_catalog.to_json(rolvaliduntil) OPERATOR(pg_catalog.#>>) '{}' AS rolvaliduntil, rolconfig
+        FROM pg_catalog.pg_roles";
+
+    /**
      * The SQLSTATE of a statement that the user may not run (insufficient_privilege).
      */
     private const SQLSTATE_INSUFFICIENT_PRIVILEGE = '42501';
@@ -385,12 +392,7 @@ final class PhpPgAdminConnection extends \PDO
 
         $sql .= " CONNECTION LIMIT {$role->ConnectionLimit}";
 
-        if (!is_null($role->Expires)) {
-            $formattedExpiration = $role->Expires->format('Y-m-d\TH:i:s');
-            $sql .= " VALID UNTIL '{$formattedExpiration}'";
-        } else {
-            $sql .= " VALID UNTIL 'infinity'";
-        }
+        $sql .= ' VALID UNTIL ' . $this->quote((string)($role->Expires ?? 'infinity'));
 
         if (is_array($memberOf) && !empty($memberOf)) {
             $sql .= ' IN ROLE "' . join('", "', array_map(self::escapeIdentifier(...), $memberOf)) . '"';
@@ -751,9 +753,7 @@ final class PhpPgAdminConnection extends \PDO
 
     public function getRole(string $rolename): ?Role
     {
-        $sql = "SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolinherit,
-            rolcanlogin, rolconnlimit, rolvaliduntil, rolconfig
-			FROM pg_catalog.pg_roles WHERE rolname OPERATOR(pg_catalog.=) :rolename";
+        $sql = self::SELECT_ROLES . ' WHERE rolname OPERATOR(pg_catalog.=) :rolename';
         $sqlParams = [
             'rolename' => $rolename,
         ];
@@ -771,8 +771,7 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * The roles of the server, sorted by name, for the choices of a form. Unlike getRoles(), it works for every role:
-     * that one fails when PHP cannot parse the expiry date of one of them, like with some settings of DateStyle.
+     * The roles of the server, sorted by name, for the choices of a form.
      *
      * @return list<string>
      */
@@ -796,9 +795,7 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getRoles(string $excludeRolename = ''): array
     {
-        $sql = 'SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolinherit,
-			rolcanlogin, rolconnlimit, rolvaliduntil, rolconfig
-			FROM pg_catalog.pg_roles';
+        $sql = self::SELECT_ROLES;
         $sqlParams = [];
 
         if ($excludeRolename !== '') {
@@ -1115,12 +1112,7 @@ final class PhpPgAdminConnection extends \PDO
 
         $sql .= " CONNECTION LIMIT {$role->ConnectionLimit}";
 
-        if (!is_null($role->Expires)) {
-            $formattedExpiration = $role->Expires->format('Y-m-d\TH:i:s');
-            $sql .= " VALID UNTIL '{$formattedExpiration}'";
-        } else {
-            $sql .= " VALID UNTIL 'infinity'";
-        }
+        $sql .= ' VALID UNTIL ' . $this->quote((string)($role->Expires ?? 'infinity'));
 
         $this->beginTransaction();
 

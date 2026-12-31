@@ -7,7 +7,7 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Website\{AlterTablespace, CreateTablespace};
-use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
+use PHPUnit\Framework\Attributes\{CoversMethod, DataProvider, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{OtherOwner, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
@@ -42,7 +42,9 @@ final class AlterTablespaceTest extends TestCase
     {
         // The form offers this owner, so it could select it.
         $this->otherOwner = OtherOwner::create();
+        $hiddenFields = PageBody::hiddenFields(self::form());
         $_GET += [
+            'formVersion' => 'another version',
             Tablespace::FORM_ID_COMMENT => 'From the URL',
             Tablespace::FORM_ID_NAME => 'from_the_url',
             Tablespace::FORM_ID_OWNER => rawurlencode(OtherOwner::name()),
@@ -56,6 +58,7 @@ final class AlterTablespaceTest extends TestCase
             PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
         );
         self::assertSame(self::commentOf(self::TABLESPACE), PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+        self::assertSame($hiddenFields, PageBody::hiddenFields($form));
     }
 
     public function testTheFormShowsAnOwnerThatCannotLogIn(): void
@@ -125,6 +128,11 @@ final class AlterTablespaceTest extends TestCase
         self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
         // The next post alters too, so its button must not offer to create.
         self::assertSame([['alter', 'Alter'], ['cancel', 'Cancel']], self::buttons($form));
+        // Without the tablespace, there is no version to compare.
+        self::assertSame(
+            [['action', 'save_create'], ['server', RunningServer::id()]],
+            PageBody::hiddenFields($form),
+        );
     }
 
     public function testAfterAFailedAlterTheFormStillSelectsAnOwnerThatIsGone(): void
@@ -282,6 +290,91 @@ final class AlterTablespaceTest extends TestCase
         }
     }
 
+    /**
+     * The form posts its unedited fields too, with the values from when it was opened.
+     *
+     * @param string $change With placeholders for the names of the tablespace and of another role.
+     */
+    #[DataProvider('changesOfOthers')]
+    public function testAnAlterRefusesAFormThatWasOpenedBeforeTheTablespaceChanged(string $change): void
+    {
+        $this->otherOwner = OtherOwner::create();
+        $connection = RunningServer::connection();
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            $connection->setCommentForTablespace(self::alteredTablespace(), 'Stored comment');
+            $opened = $connection->getTablespace(self::alteredTablespace());
+            self::assertNotNull($opened);
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: 'ppa_test_renamed', owner: (string)$opened->Owner, comment: 'Entered comment');
+            $hiddenFields = PageBody::hiddenFields(self::form());
+
+            $connection->exec(sprintf($change, self::alteredTablespace(), OtherOwner::name()));
+            $changed = $connection->getTablespace(self::alteredTablespace());
+            self::assertNotEquals($opened, $changed);
+
+            self::assertNull(PageRedirect::afterPost(AlterTablespace::class));
+            $body = PageBody::afterPost(AlterTablespace::class);
+            $form = PageBody::onlyElement($body, 'form');
+
+            self::assertEquals($changed, $connection->getTablespace(self::alteredTablespace()));
+            self::assertSame(
+                [
+                    'Tablespace alteration failed. - It was changed after this form was opened.'
+                        . ' Open the form again to see its current values.',
+                ],
+                PageBody::messages($body),
+            );
+            self::assertSame('ppa_test_renamed', PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
+            self::assertSame(
+                [rawurlencode((string)$opened->Owner)],
+                PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+            );
+            self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+            // With the new version, posting the form once more would undo the change.
+            self::assertSame($hiddenFields, PageBody::hiddenFields($form));
+        } finally {
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
+    /**
+     * PHP drops all the fields of a form that is larger than post_max_size.
+     */
+    public function testAFormThatArrivesWithoutItsFieldsAltersNothingAndSaysSo(): void
+    {
+        $connection = RunningServer::connection();
+        $stored = $connection->getTablespace(self::TABLESPACE);
+        $hiddenFields = PageBody::hiddenFields(self::form());
+
+        self::assertNull(PageRedirect::afterPost(AlterTablespace::class));
+        $body = PageBody::afterPost(AlterTablespace::class);
+
+        self::assertSame(
+            [
+                'Tablespace alteration failed. - The fields of the form did not arrive.'
+                    . ' The form may be larger than PHP accepts (post_max_size).',
+            ],
+            PageBody::messages($body),
+        );
+        self::assertEquals($stored, $connection->getTablespace(self::TABLESPACE));
+        // The form shows the tablespace as it is, so it can be posted again.
+        self::assertSame($hiddenFields, PageBody::hiddenFields($body));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function changesOfOthers(): array
+    {
+        return [
+            'another comment' => ['COMMENT ON TABLESPACE "%1$s" IS \'Comment of somebody else\''],
+            'another owner' => ['ALTER TABLESPACE "%1$s" OWNER TO "%2$s"'],
+            'no comment' => ['COMMENT ON TABLESPACE "%1$s" IS NULL'],
+        ];
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -304,8 +397,8 @@ final class AlterTablespaceTest extends TestCase
     }
 
     /**
-     * The form as it comes back after a failed alter. PageBody::of() leaves out the constructor, so pg_default is not
-     * altered. A value that is not given is the one the form showed.
+     * The form of the tablespace that the URL names, as a browser posts it after it was opened now. PageBody::of()
+     * leaves out the constructor, so pg_default is not altered. A value that is not given is the one of pg_default.
      */
     private static function postTheForm(
         string $name = self::TABLESPACE,
@@ -314,6 +407,7 @@ final class AlterTablespaceTest extends TestCase
         string $comment = '',
     ): void {
         $_POST = [
+            ...PageBody::postedHiddenFields(self::form()),
             Tablespace::FORM_ID_COMMENT => $comment,
             Tablespace::FORM_ID_LOCATION => $location,
             Tablespace::FORM_ID_NAME => $name,

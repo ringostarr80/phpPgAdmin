@@ -10,6 +10,7 @@ use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
+use PhpPgAdmin\WebsiteComponents\FormVersion;
 
 final class AlterTablespace extends CreateTablespace
 {
@@ -73,6 +74,11 @@ final class AlterTablespace extends CreateTablespace
                 isLocationReadonly: true,
             ),
         );
+
+        if (!is_null($tablespace)) {
+            $form->appendChild(FormVersion::buildField($dom, FormVersion::of($tablespace)));
+        }
+
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, isAlter: true));
 
         $body->append($form);
@@ -103,8 +109,20 @@ final class AlterTablespace extends CreateTablespace
             return null;
         }
 
+        $tablespaceName = RequestParameter::getString('tablespace') ?? '';
+        $tablespace = $db->getTablespace($tablespaceName);
+        // Without the tablespace there is nothing to compare, and the alter fails with the error of PostgreSQL.
+        $refusal = is_null($tablespace)
+            ? null
+            : FormVersion::refusal(FormVersion::of($tablespace));
+
+        if (!is_null($refusal)) {
+            $this->message = _('Tablespace alteration failed.') . ' - ' . $refusal;
+
+            return null;
+        }
+
         try {
-            $tablespaceName = RequestParameter::getString('tablespace') ?? '';
             $tablespaceFromForm = DTOTablespace::createFromFormRequest(shownName: $tablespaceName);
             $db->updateTablespace($tablespaceFromForm, $tablespaceName);
 

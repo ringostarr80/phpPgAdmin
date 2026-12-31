@@ -33,6 +33,8 @@ final class ForeignOperatorsTest extends TestCase
 
     private const DATABASE = 'postgres';
 
+    private const TABLESPACE = 'pg_default';
+
     private PhpPgAdminConnection $connection;
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
@@ -145,6 +147,54 @@ final class ForeignOperatorsTest extends TestCase
         $this->search(self::quotedSchema() . ", {$searchPath}");
 
         self::assertSame([self::schema(), ...$schemas], $this->connection->getSearchPath());
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetTablespaceCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->createNamesakes();
+        $this->connection->beginTransaction();
+
+        try {
+            // The query compares the catalog of a comment only when the tablespace has one.
+            $this->connection->exec('COMMENT ON TABLESPACE ' . self::TABLESPACE . " IS 'Fast disks'");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            self::assertSame('Fast disks', (string)$this->connection->getTablespace(self::TABLESPACE)?->Comment);
+        } finally {
+            // Brings back the comment of the server.
+            $this->connection->rollBack();
+        }
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetTablespacesCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->createNamesakes();
+        $this->connection->beginTransaction();
+
+        try {
+            $this->connection->exec('COMMENT ON TABLESPACE ' . self::TABLESPACE . " IS 'Fast disks'");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            self::assertSame('Fast disks', $this->tablespaceComments(all: true)[self::TABLESPACE] ?? null);
+        } finally {
+            // Brings back the comment of the server.
+            $this->connection->rollBack();
+        }
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetTablespacesCallsNoOperatorOfAnotherSchemaToLeaveOutThoseOfTheSystem(
+        string $searchPath,
+    ): void {
+        $this->configure('show_system', false);
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertArrayNotHasKey(self::TABLESPACE, $this->tablespaceComments(all: false));
     }
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
@@ -290,9 +340,12 @@ final class ForeignOperatorsTest extends TestCase
             \$do\$",
         );
         $this->createTrap('trap(oid, regclass)', returns: 'boolean');
-        // LIKE calls the first one.
+        // LIKE calls the first one, NOT LIKE the second one.
         $this->connection->exec(
             'CREATE OPERATOR ' . self::quotedSchema() . '.~~ (
+                FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = name, RIGHTARG = name
+            );
+            CREATE OPERATOR ' . self::quotedSchema() . '.!~~ (
                 FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = name, RIGHTARG = name
             );
             CREATE OPERATOR ' . self::quotedSchema() . '.= (
@@ -332,13 +385,14 @@ final class ForeignOperatorsTest extends TestCase
     }
 
     /**
-     * Creates a view and a type that come before those of PostgreSQL when pg_catalog is behind the schema in the search
+     * Creates views and a type that come before those of PostgreSQL when pg_catalog is behind the schema in the search
      * path.
      */
     private function createNamesakes(): void
     {
         $this->connection->exec(
             'CREATE VIEW ' . self::quotedSchema() . '.pg_database AS SELECT 1;
+            CREATE VIEW ' . self::quotedSchema() . '.pg_tablespace AS SELECT 1;
             CREATE DOMAIN ' . self::quotedSchema() . '.regclass AS integer',
         );
     }
@@ -360,6 +414,20 @@ final class ForeignOperatorsTest extends TestCase
     private function search(string $searchPath): void
     {
         $this->connection->exec("SET search_path = {$searchPath}");
+    }
+
+    /**
+     * @return array<string, string> The comments by the names of the tablespaces.
+     */
+    private function tablespaceComments(bool $all): array
+    {
+        $comments = [];
+
+        foreach ($this->connection->getTablespaces($all) as $tablespace) {
+            $comments[(string)$tablespace->Name] = (string)$tablespace->Comment;
+        }
+
+        return $comments;
     }
 
     private function total(): Routine

@@ -914,9 +914,10 @@ final class PhpPgAdminConnection extends \PDO
                 (
                     SELECT description
                     FROM pg_catalog.pg_shdescription pd
-                    WHERE pg_tablespace.oid=pd.objoid AND pd.classoid='pg_tablespace'::regclass
+                    WHERE pg_tablespace.oid OPERATOR(pg_catalog.=) pd.objoid
+                        AND pd.classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_tablespace'::pg_catalog.regclass
                 ) AS spccomment
-                FROM pg_catalog.pg_tablespace WHERE spcname=:tablespace";
+                FROM pg_catalog.pg_tablespace WHERE spcname OPERATOR(pg_catalog.=) :tablespace";
         $sqlParams = [
             'tablespace' => $tablespace,
         ];
@@ -944,12 +945,13 @@ final class PhpPgAdminConnection extends \PDO
             (
                 SELECT description
                 FROM pg_catalog.pg_shdescription pd
-                WHERE pg_tablespace.oid=pd.objoid AND pd.classoid='pg_tablespace'::regclass
+                WHERE pg_tablespace.oid OPERATOR(pg_catalog.=) pd.objoid
+                    AND pd.classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_tablespace'::pg_catalog.regclass
             ) AS spccomment
             FROM pg_catalog.pg_tablespace";
 
         if (!Config::showSystem() && !$all) {
-            $sql .= ' WHERE spcname NOT LIKE $$pg\_%$$';
+            $sql .= ' WHERE spcname OPERATOR(pg_catalog.!~~) $$pg\_%$$';
         }
 
         $sql .= " ORDER BY spcname";

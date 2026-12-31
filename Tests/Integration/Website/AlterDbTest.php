@@ -88,6 +88,21 @@ final class AlterDbTest extends TestCase
         ));
     }
 
+    public function testTheFormShowsNoValuesOfTheUrl(): void
+    {
+        $_GET += [
+            'dbcomment' => 'Comment of the URL',
+            'newname' => self::renamedDatabase(),
+            'owner' => rawurlencode(self::roleWithoutLogin()),
+        ];
+
+        $form = self::form();
+
+        self::assertSame(self::database(), PageBody::fieldValue($form, 'newname'));
+        self::assertSame([rawurlencode(self::owner())], PageBody::selectedValues($form, 'owner'));
+        self::assertSame(self::COMMENT, PageBody::fieldValue($form, 'dbcomment'));
+    }
+
     public function testAnAlterStoresTheEnteredValuesAndLeadsToTheDatabases(): void
     {
         $connection = RunningServer::connection();
@@ -128,6 +143,45 @@ final class AlterDbTest extends TestCase
         self::assertStringStartsWith('Database alter failed. - ', $messages[0]);
         // The error names the role in every language.
         self::assertStringContainsString('ppa_test_missing_role', $messages[0]);
+    }
+
+    public function testAfterAFailedAlterTheFormShowsTheEnteredValues(): void
+    {
+        $_POST = [
+            'dbcomment' => "Line 1\r\nLine 2",
+            // The server has this one already.
+            'newname' => 'template1',
+            'owner' => rawurlencode(self::roleWithoutLogin()),
+        ];
+
+        $body = PageBody::afterPost(AlterDb::class);
+        $form = PageBody::onlyElement($body, 'form');
+
+        self::assertCount(1, PageBody::messages($body));
+        self::assertSame('template1', PageBody::fieldValue($form, 'newname'));
+        self::assertSame([rawurlencode(self::roleWithoutLogin())], PageBody::selectedValues($form, 'owner'));
+        self::assertSame("Line 1\nLine 2", PageBody::fieldValue($form, 'dbcomment'));
+    }
+
+    /**
+     * Another user can drop a role while the form offers it.
+     */
+    public function testAfterAFailedAlterTheFormStillSelectsAnOwnerThatIsGone(): void
+    {
+        $_POST = [
+            'dbcomment' => self::COMMENT,
+            'newname' => self::database(),
+            'owner' => rawurlencode('ppa_test_R&D_missing_role'),
+        ];
+
+        $form = PageBody::onlyElement(PageBody::afterPost(AlterDb::class), 'form');
+
+        self::assertSame([rawurlencode('ppa_test_R&D_missing_role')], PageBody::selectedValues($form, 'owner'));
+        // The owner of the database stays among the choices.
+        self::assertCount(1, PageBody::query(
+            $form,
+            './/select[@id="owner"]/option[@value="' . rawurlencode(self::owner()) . '"]',
+        ));
     }
 
     public function testAnAlterWithoutTheFieldsOfTheFormFailsAndKeepsTheDatabaseAsItIs(): void

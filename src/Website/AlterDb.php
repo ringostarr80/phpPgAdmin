@@ -49,7 +49,8 @@ final class AlterDb extends Website
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
-        // Posts to the URL of the page, which tells the database. A field can lose characters of the name.
+        // Posts to the URL of the page, which tells the database. A field can lose characters of the name. After a
+        // failed alter, the fields keep what was entered.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -70,7 +71,7 @@ final class AlterDb extends Website
         $inputName->setAttribute('id', 'newname');
         $inputName->setAttribute('size', '32');
         $inputName->setAttribute('maxlength', '63');
-        $inputName->setAttribute('value', $database);
+        $inputName->setAttribute('value', RequestParameter::getPostedString('newname') ?? $database);
         $tdName->appendChild($inputName);
         $trName->appendChild($thName);
         $trName->appendChild($tdName);
@@ -87,16 +88,23 @@ final class AlterDb extends Website
         $selectOwner->setAttribute('name', 'owner');
         $selectOwner->setAttribute('id', 'owner');
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-        $dbOwner = $db?->getDatabaseOwner($database);
-
+        $selectedOwner = RequestParameter::getDecodedString('owner') ?? $db?->getDatabaseOwner($database);
         // Any role can own a database, also one that cannot log in.
-        foreach ($db?->getRoleNames() ?? [] as $roleName) {
+        $roleNames = $db?->getRoleNames() ?? [];
+
+        // The entered owner can be gone by now. A select without it selects the first role, and the next post would
+        // take that.
+        if (!is_null($selectedOwner) && !in_array($selectedOwner, $roleNames, true)) {
+            array_unshift($roleNames, $selectedOwner);
+        }
+
+        foreach ($roleNames as $roleName) {
             $optionOwner = $dom->createElement('option');
             $optionOwner->appendChild($dom->createTextNode($roleName));
             // Encoded, as an attribute can lose characters of the name.
             $optionOwner->setAttribute('value', rawurlencode($roleName));
 
-            if ($dbOwner === $roleName) {
+            if ($selectedOwner === $roleName) {
                 $optionOwner->setAttribute('selected', 'selected');
             }
 
@@ -115,7 +123,10 @@ final class AlterDb extends Website
         $thComment->appendChild($commentLabel);
         $tdComment = $dom->createElement('td');
         $tdComment->setAttribute('class', 'data1');
-        $textareaComment = WebsiteComponents::buildTextarea($dom, $db?->getDatabaseComment($database) ?? '');
+        $textareaComment = WebsiteComponents::buildTextarea(
+            $dom,
+            RequestParameter::getText('dbcomment') ?? $db?->getDatabaseComment($database) ?? '',
+        );
         $textareaComment->setAttribute('name', 'dbcomment');
         $textareaComment->setAttribute('id', 'dbcomment');
         $textareaComment->setAttribute('rows', '3');

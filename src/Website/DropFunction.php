@@ -204,7 +204,7 @@ final class DropFunction extends Website
         }
 
         try {
-            $connection->dropRoutines($routines, cascade: !is_null(RequestParameter::getString('cascade')));
+            $connection->dropRoutines($routines, cascade: !is_null(RequestParameter::getPostedString('cascade')));
         } catch (\PDOException $e) {
             return self::leadToListWith(_('Function drop failed.') . ' - ' . $e->getMessage());
         }

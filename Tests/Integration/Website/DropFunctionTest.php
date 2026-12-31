@@ -247,6 +247,22 @@ final class DropFunctionTest extends TestCase
         self::assertSame('Function dropped.', Session::consumeMessage());
     }
 
+    public function testCascadeInTheUrlDoesNotMakeUpForTheUncheckedCheckbox(): void
+    {
+        self::createTwoFunctions();
+        self::createAViewThatNeedsTheFunctionOne();
+        $_GET['cascade'] = 'on';
+        $_GET['function_oid'] = (string)self::routine('one')->Oid;
+        $_POST = PageBody::postedHiddenFields(self::form());
+
+        $redirect = PageRedirect::afterPost(DropFunction::class);
+
+        self::assertSame(['one ()', 'two ()'], self::signatures());
+        self::assertSame(self::theList(), $redirect);
+        // 2BP01: dependent_objects_still_exist.
+        self::assertStringStartsWith('Function drop failed. - SQLSTATE[2BP01]: ', Session::consumeMessage());
+    }
+
     public function testADropRemovesNoneIfOneOfTheFunctionsIsGone(): void
     {
         $droppedOid = self::oidOfADroppedFunction();

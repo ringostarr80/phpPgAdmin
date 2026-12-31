@@ -46,6 +46,33 @@ final class ForeignOperatorsTest extends TestCase
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
     #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testChangePasswordCallsNoOperatorOrFunctionOfAnotherSchema(string $searchPath): void
+    {
+        $this->createTrap('current_setting(text)', returns: 'text');
+        $role = TestEnvironment::perThread('ppa_test_foreign_operators');
+        $this->connection->beginTransaction();
+
+        try {
+            $this->connection->exec("CREATE ROLE \"{$role}\"; SET LOCAL password_encryption = 'scram-sha-256'");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            $this->connection->changePassword($role, 'secret');
+
+            $statement = $this->connection->query(
+                "SELECT rolpassword FROM pg_catalog.pg_authid WHERE rolname OPERATOR(pg_catalog.=) '{$role}'",
+            );
+            self::assertNotFalse($statement);
+            $secret = $statement->fetchColumn();
+            self::assertIsString($secret);
+            self::assertStringStartsWith('SCRAM-SHA-256$', $secret);
+        } finally {
+            // Removes the role as well.
+            $this->connection->rollBack();
+        }
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
     public function testGetAvailableCollationsCallsNoOperatorOfAnotherSchema(string $searchPath): void
     {
         $collations = $this->connection->getAvailableCollations();

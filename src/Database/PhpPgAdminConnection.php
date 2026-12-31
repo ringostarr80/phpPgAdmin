@@ -1378,9 +1378,11 @@ final class PhpPgAdminConnection extends \PDO
     private function encryptPassword(string $username, string $password): string
     {
         $statement = $this->query(
-            "SELECT current_setting('password_encryption'), "
+            "SELECT pg_catalog.current_setting('password_encryption'), COALESCE((
+                SELECT setting FROM pg_catalog.pg_settings WHERE name OPERATOR(pg_catalog.=) 'scram_iterations'
+            ), "
             // Before PostgreSQL 16, the server had no scram_iterations, and libpq took 4096.
-            . "COALESCE((SELECT setting FROM pg_catalog.pg_settings WHERE name = 'scram_iterations'), '4096')::integer",
+            . "'4096')::integer",
         );
         $settings = $statement !== false
             ? $statement->fetch(\PDO::FETCH_NUM)

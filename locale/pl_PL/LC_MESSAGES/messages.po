@@ -1362,7 +1362,7 @@ msgid "Procedure update failed."
 msgstr "Próba aktualizacji procedury się nie powiodła."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
-msgstr "Została zmieniona po otwarciu tego formularza. Otwórz formularz ponownie, aby zobaczyć aktualne wartości."
+msgstr "Obiekt został zmieniony po otwarciu tego formularza. Otwórz formularz ponownie, aby zobaczyć aktualne wartości."
 
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Pola formularza nie dotarły. Formularz może być większy, niż akceptuje PHP (post_max_size)."

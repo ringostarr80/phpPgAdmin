@@ -1200,7 +1200,7 @@ msgid "Procedure update failed."
 msgstr "Оновлення процедури перервано."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
-msgstr "Її було змінено після відкриття цієї форми. Відкрийте форму знову, щоб побачити поточні значення."
+msgstr "Об'єкт було змінено після відкриття цієї форми. Відкрийте форму знову, щоб побачити поточні значення."
 
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Поля форми не надійшли. Можливо, форма більша, ніж приймає PHP (post_max_size)."

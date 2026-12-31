@@ -1595,7 +1595,7 @@ msgid "Procedure update failed."
 msgstr "Échec lors de la mise à jour de la procédure."
 
 msgid "It was changed after this form was opened. Open the form again to see its current values."
-msgstr "Elle a été modifiée après l'ouverture de ce formulaire. Rouvrez le formulaire pour voir les valeurs actuelles."
+msgstr "L'objet a été modifié après l'ouverture de ce formulaire. Rouvrez le formulaire pour voir les valeurs actuelles."
 
 msgid "The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size)."
 msgstr "Les champs du formulaire ne sont pas arrivés. Le formulaire est peut-être plus grand que ce que PHP accepte (post_max_size)."

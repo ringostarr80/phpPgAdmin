@@ -143,7 +143,8 @@ abstract class WebsiteComponents
                 $inputCheckbox->setAttribute('name', 'ma[]');
 
                 $dbName = $db['datname'];
-                $inputCheckbox->setAttribute('value', $dbName);
+                // Encoded, as an attribute can lose characters of the name.
+                $inputCheckbox->setAttribute('value', rawurlencode($dbName));
                 $tdCheckbox->appendChild($inputCheckbox);
 
                 $tdDatabase = $dom->createElement('td');
@@ -767,6 +768,9 @@ abstract class WebsiteComponents
     }
 
     /**
+     * The options have their values encoded with rawurlencode(), as an attribute can lose characters of a name. The
+     * page that gets the form has to decode them.
+     *
      * @param array{
      *  'id': string,
      *  'label-text': string,
@@ -817,7 +821,7 @@ abstract class WebsiteComponents
 
             foreach ($specs['value']['values'] as $selectionValue) {
                 $option = $dom->createElement('option');
-                $option->setAttribute('value', $selectionValue);
+                $option->setAttribute('value', rawurlencode($selectionValue));
 
                 if (in_array($selectionValue, $selectedValues, true)) {
                     $option->setAttribute('selected', 'selected');

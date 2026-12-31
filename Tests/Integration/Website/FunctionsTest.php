@@ -58,8 +58,12 @@ final class FunctionsTest extends TestCase
             ),
         );
         self::assertSame(
-            [['database', self::DATABASE], ['schema', self::schema()], ['server', RunningServer::id()]],
-            PageBody::hiddenFields($form),
+            'drop_function.php?' . http_build_query([
+                'database' => self::DATABASE,
+                'schema' => self::schema(),
+                'server' => RunningServer::id(),
+            ]),
+            $form->getAttribute('action'),
         );
     }
 

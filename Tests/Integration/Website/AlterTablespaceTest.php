@@ -7,11 +7,12 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Website\{AlterTablespace, CreateTablespace};
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{OtherOwner, PageBody, RunningServer, TestEnvironment};
+use Tests\Support\{OtherOwner, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(AlterTablespace::class, 'buildHtmlBody')]
+#[CoversMethod(AlterTablespace::class, 'handlePostRequest')]
 #[CoversMethod(AlterTablespace::class, 'withEnteredValues')]
 #[CoversMethod(CreateTablespace::class, 'buildCreateOrEditTablespaceTable')]
 final class AlterTablespaceTest extends TestCase
@@ -22,6 +23,8 @@ final class AlterTablespaceTest extends TestCase
      */
     private const TABLESPACE = 'pg_default';
 
+    private const MISSING_TABLESPACE = 'ppa_test_missing_tablespace';
+
     private ?OtherOwner $otherOwner = null;
 
     public function testTheFormShowsTheNameAndTheOwnerOfTheTablespace(): void
@@ -29,7 +32,10 @@ final class AlterTablespaceTest extends TestCase
         $form = self::form();
 
         self::assertSame(self::TABLESPACE, PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
-        self::assertSame([self::bootstrapSuperuser()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(self::bootstrapSuperuser())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
     }
 
     public function testTheFormShowsAnOwnerThatCannotLogIn(): void
@@ -47,7 +53,10 @@ final class AlterTablespaceTest extends TestCase
         $_GET['tablespace'] = self::tablespaceOfAGroup();
 
         try {
-            self::assertSame([self::group()], PageBody::selectedValues(self::form(), Tablespace::FORM_ID_OWNER));
+            self::assertSame(
+                [rawurlencode(self::group())],
+                PageBody::selectedValues(self::form(), Tablespace::FORM_ID_OWNER),
+            );
         } finally {
             self::dropTheTablespaceOfAGroup($connection);
         }
@@ -71,7 +80,10 @@ final class AlterTablespaceTest extends TestCase
         $form = self::form();
 
         self::assertSame('ppa_test_renamed', PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
-        self::assertSame([OtherOwner::name()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(OtherOwner::name())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
         self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
     }
 
@@ -110,6 +122,107 @@ final class AlterTablespaceTest extends TestCase
         );
     }
 
+    public function testAfterAFailedAlterThePageStillShowsTheErrorOfPostgreSql(): void
+    {
+        // PostgreSQL cannot alter a tablespace that does not exist.
+        $_GET['tablespace'] = self::MISSING_TABLESPACE;
+        self::postTheForm(name: self::MISSING_TABLESPACE);
+
+        $errors = PageBody::query(PageBody::afterPost(AlterTablespace::class), './/pre[@class="error"]');
+
+        self::assertCount(1, $errors);
+        self::assertStringContainsString(self::MISSING_TABLESPACE, $errors[0]->textContent);
+    }
+
+    public function testAnAlterChangesTheTablespaceThatThePageShowedAndKeepsItsControlCharacters(): void
+    {
+        // Without its control characters, it has the name of the other tablespace.
+        $tablespace = "\x1B" . self::alteredTablespace() . "\n";
+        self::createTablespace($tablespace);
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            $_GET['tablespace'] = $tablespace;
+            // Nobody edited the name, but the field can lose the control characters, and browsers remove line breaks.
+            self::postTheForm(name: self::alteredTablespace(), comment: 'Entered comment');
+
+            PageRedirect::afterPost(AlterTablespace::class);
+
+            self::assertSame('Entered comment', self::commentOf($tablespace));
+            self::assertSame('', self::commentOf(self::alteredTablespace()));
+        } finally {
+            self::dropTablespace($tablespace);
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
+    #[TestWith(["Line 1\nLine 3", "Line 1\nLine 2"])]
+    #[TestWith(["Line 1\r\nLine 2", "Line 1\r\nLine 2"])]
+    public function testAnAlterStoresLineFeedsAndKeepsTheLineBreaksOfAnUnchangedComment(
+        string $stored,
+        string $expected,
+    ): void {
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            RunningServer::connection()->setCommentForTablespace(self::alteredTablespace(), $stored);
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: self::alteredTablespace(), comment: "Line 1\r\nLine 2");
+
+            PageRedirect::afterPost(AlterTablespace::class);
+
+            self::assertSame($expected, self::commentOf(self::alteredTablespace()));
+        } finally {
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
+    public function testAnAlterGivesTheTablespaceToTheChosenOwner(): void
+    {
+        $this->otherOwner = OtherOwner::create();
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: self::alteredTablespace(), owner: OtherOwner::name());
+
+            PageRedirect::afterPost(AlterTablespace::class);
+
+            self::assertSame(
+                OtherOwner::name(),
+                (string)RunningServer::connection()->getTablespace(self::alteredTablespace())?->Owner,
+            );
+        } finally {
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
+    public function testAnAlterWithAnEditedNameRenamesTheTablespaceAndLeadsToTheListWithAMessage(): void
+    {
+        $newName = self::alteredTablespace() . '_renamed';
+        self::createTablespace(self::alteredTablespace());
+        // Removes what an aborted run of this thread left behind.
+        self::dropTablespace($newName);
+
+        try {
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: $newName, comment: 'Entered comment');
+
+            self::assertSame(
+                [
+                    'tablespaces.php',
+                    ['message' => 'Tablespace altered.', 'server' => RunningServer::id(), 'subject' => 'server'],
+                ],
+                PageRedirect::afterPost(AlterTablespace::class),
+            );
+            self::assertSame('Entered comment', self::commentOf($newName));
+            self::assertNull(self::commentOf(self::alteredTablespace()));
+        } finally {
+            self::dropTablespace($newName);
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -145,7 +258,7 @@ final class AlterTablespaceTest extends TestCase
             Tablespace::FORM_ID_COMMENT => $comment,
             Tablespace::FORM_ID_LOCATION => $location,
             Tablespace::FORM_ID_NAME => $name,
-            Tablespace::FORM_ID_OWNER => $owner ?? self::bootstrapSuperuser(),
+            Tablespace::FORM_ID_OWNER => rawurlencode($owner ?? self::bootstrapSuperuser()),
         ];
     }
 
@@ -176,6 +289,38 @@ final class AlterTablespaceTest extends TestCase
     private static function tablespaceOfAGroup(): string
     {
         return TestEnvironment::perThread('ppa_test_tablespace_of_a_group');
+    }
+
+    private static function alteredTablespace(): string
+    {
+        return TestEnvironment::perThread('ppa_test_altered_tablespace');
+    }
+
+    private static function createTablespace(string $tablespace): void
+    {
+        // Removes what an aborted run of this thread left behind.
+        self::dropTablespace($tablespace);
+        $connection = RunningServer::connection();
+        // PostgreSQL puts an in-place tablespace into its data directory, so it needs no empty directory.
+        $connection->exec('SET allow_in_place_tablespaces = true');
+        $connection->exec('CREATE TABLESPACE "' . $tablespace . '" LOCATION \'\'');
+    }
+
+    private static function dropTablespace(string $tablespace): void
+    {
+        RunningServer::connection()->exec('DROP TABLESPACE IF EXISTS "' . $tablespace . '"');
+    }
+
+    /**
+     * @return ?string Null when no tablespace has the name.
+     */
+    private static function commentOf(string $tablespace): ?string
+    {
+        $found = RunningServer::connection()->getTablespace($tablespace);
+
+        return is_null($found)
+            ? null
+            : (string)$found->Comment;
     }
 
     private static function dropTheTablespaceOfAGroup(PhpPgAdminConnection $connection): void

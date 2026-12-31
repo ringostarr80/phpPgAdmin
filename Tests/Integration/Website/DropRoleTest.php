@@ -7,7 +7,7 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Website\DropRole;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{NameZero, PageRedirect, RunningServer, TestEnvironment};
+use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(DropRole::class, 'handlePostRequest')]
 final class DropRoleTest extends TestCase
@@ -19,7 +19,7 @@ final class DropRoleTest extends TestCase
     public function testADropRemovesTheRoleAndLeadsToTheListWithAMessage(): void
     {
         self::createTheRole();
-        $_POST['rolename'] = self::role();
+        $_GET['rolename'] = self::role();
 
         $redirect = PageRedirect::afterPost(DropRole::class);
 
@@ -27,11 +27,25 @@ final class DropRoleTest extends TestCase
         self::assertSame(self::theList('Role dropped.'), $redirect);
     }
 
+    public function testADropRemovesTheRoleThatThePageAskedAboutAndNotOneWithoutItsControlCharacters(): void
+    {
+        self::createTheRole();
+        self::createTheRole(self::roleWithControlCharacters());
+        $_GET['rolename'] = self::roleWithControlCharacters();
+        $_POST = PageBody::postedHiddenFields(PageBody::onlyElement(PageBody::of(DropRole::class), 'form'));
+
+        $redirect = PageRedirect::afterPost(DropRole::class);
+
+        self::assertFalse(self::exists(self::roleWithControlCharacters()));
+        self::assertTrue(self::exists(self::role()));
+        self::assertSame(self::theList('Role dropped.'), $redirect);
+    }
+
     public function testADropRemovesTheRoleZero(): void
     {
         $this->nameZero = NameZero::take();
         $this->nameZero->createRole();
-        $_POST['rolename'] = NameZero::NAME;
+        $_GET['rolename'] = NameZero::NAME;
 
         PageRedirect::afterPost(DropRole::class);
 
@@ -40,7 +54,7 @@ final class DropRoleTest extends TestCase
 
     public function testAFailedDropLeadsToTheListWithTheErrorOfPostgreSql(): void
     {
-        $_POST['rolename'] = self::MISSING_ROLE;
+        $_GET['rolename'] = self::MISSING_ROLE;
 
         self::assertSame(
             self::theList('Role drop failed. - ' . self::errorOfDropping(self::MISSING_ROLE)),
@@ -50,7 +64,7 @@ final class DropRoleTest extends TestCase
 
     public function testWithoutARoleThePageShowsItselfAgain(): void
     {
-        $_POST['rolename'] = '';
+        $_GET['rolename'] = '';
 
         self::assertNull(PageRedirect::afterPost(DropRole::class));
     }
@@ -58,16 +72,19 @@ final class DropRoleTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
-        $_GET = [];
-        $_POST = ['server' => RunningServer::id()];
+        $_GET = ['server' => RunningServer::id()];
+        $_POST = [];
         RunningServer::logIn();
     }
 
     #[\Override]
     protected function tearDown(): void
     {
-        // The role is left behind when the page did not drop it.
-        RunningServer::connection()->exec('DROP ROLE IF EXISTS "' . self::role() . '"');
+        // The roles are left behind when the page did not drop them.
+        foreach ([self::role(), self::roleWithControlCharacters()] as $role) {
+            RunningServer::connection()->exec('DROP ROLE IF EXISTS "' . $role . '"');
+        }
+
         $this->nameZero?->release();
 
         $_GET = [];
@@ -80,13 +97,22 @@ final class DropRoleTest extends TestCase
         return TestEnvironment::perThread('ppa_test_dropped_role');
     }
 
-    private static function createTheRole(): void
+    /**
+     * Without them, it has the name of the other role.
+     */
+    private static function roleWithControlCharacters(): string
+    {
+        return "\x1B" . self::role() . "\x01";
+    }
+
+    private static function createTheRole(?string $role = null): void
     {
         $connection = RunningServer::connection();
+        $role ??= self::role();
 
         // Removes what an aborted run of this thread left behind.
-        $connection->exec('DROP ROLE IF EXISTS "' . self::role() . '"');
-        $connection->exec('CREATE ROLE "' . self::role() . '"');
+        $connection->exec('DROP ROLE IF EXISTS "' . $role . '"');
+        $connection->exec('CREATE ROLE "' . $role . '"');
     }
 
     private static function exists(string $role): bool

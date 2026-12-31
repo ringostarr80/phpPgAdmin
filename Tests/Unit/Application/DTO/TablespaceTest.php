@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\DTO;
 
 use PhpPgAdmin\Application\DTO\Tablespace as DTOTablespace;
+use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversMethod(DTOTablespace::class, 'createFromDbArray')]
+#[CoversMethod(DTOTablespace::class, 'createFromFormRequest')]
 final class TablespaceTest extends TestCase
 {
     private const VALID_DB_ARRAY = [
@@ -48,6 +50,24 @@ final class TablespaceTest extends TestCase
         self::assertSame('', (string)$tablespace->Location);
     }
 
+    public function testCreateFromFormRequestTakesTheLineBreaksOfTheCommentAsLineFeeds(): void
+    {
+        $_POST = [
+            // Browsers post every line break of a textarea as CRLF.
+            Tablespace::FORM_ID_COMMENT => "Line 1\r\nLine 2",
+            Tablespace::FORM_ID_LOCATION => '/srv/archive',
+            Tablespace::FORM_ID_NAME => 'archive',
+            Tablespace::FORM_ID_OWNER => 'R%26D',
+        ];
+
+        $tablespace = DTOTablespace::createFromFormRequest();
+
+        self::assertSame('archive', (string)$tablespace->Name);
+        self::assertSame('R&D', (string)$tablespace->Owner);
+        self::assertSame('/srv/archive', (string)$tablespace->Location);
+        self::assertSame("Line 1\nLine 2", (string)$tablespace->Comment);
+    }
+
     /**
      * @param array<string, mixed> $data
      */
@@ -78,5 +98,11 @@ final class TablespaceTest extends TestCase
                 "Type of field '{$field}' is not string.",
             ];
         }
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $_POST = [];
     }
 }

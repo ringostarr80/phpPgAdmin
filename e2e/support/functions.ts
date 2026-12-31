@@ -4,8 +4,11 @@ import { login, openInDetailFrame, runningServerId } from './environment';
 export const DATABASE = 'postgres';
 /** A schema of their own, so the tests find nothing but the functions they create. */
 export const SCHEMA = 'ppa_e2e_functions';
-/** The schema that a function moves to. */
-export const OTHER_SCHEMA = 'ppa_e2e_functions_other';
+/**
+ * The schema that a function moves to, with an escape character, which a field loses, and a line break, which a browser
+ * posts as CRLF from a select.
+ */
+export const OTHER_SCHEMA = 'ppa_e2e_functions_\x1Bother\nschema';
 
 /** The name of a function with the types of its arguments, as the list shows it, and the SQL that creates it. */
 export const ADD_NUMBERS = {
@@ -44,13 +47,13 @@ export async function executeSql(page: Page, query: string): Promise<void> {
 async function createSchema(page: Page, sql: string): Promise<void> {
   await executeSql(
     page,
-    `DROP SCHEMA IF EXISTS ${SCHEMA}, ${OTHER_SCHEMA} CASCADE; CREATE SCHEMA ${SCHEMA}; SET search_path TO ${SCHEMA};
+    `DROP SCHEMA IF EXISTS ${SCHEMA}, "${OTHER_SCHEMA}" CASCADE; CREATE SCHEMA ${SCHEMA}; SET search_path TO ${SCHEMA};
       ${sql}`,
   );
 }
 
 export async function dropSchema(page: Page): Promise<void> {
-  await executeSql(page, `DROP SCHEMA IF EXISTS ${SCHEMA}, ${OTHER_SCHEMA} CASCADE`);
+  await executeSql(page, `DROP SCHEMA IF EXISTS ${SCHEMA}, "${OTHER_SCHEMA}" CASCADE`);
 }
 
 /** Logs in and opens the list of the functions in the schema, which holds what the SQL creates. */
@@ -99,7 +102,8 @@ export async function fillFunctionForm(frame: Frame, fields: FunctionFields): Pr
     [fields.comment, 'textarea[name="formComment"]'],
   ];
   const options: [string | undefined, string][] = [
-    [fields.schema, 'select[name="formSchema"]'],
+    // The values of the options are encoded, so they have all characters of the names.
+    [fields.schema && encodeURIComponent(fields.schema), 'select[name="formSchema"]'],
     [fields.volatility, 'select[name="formVolatility"]'],
     [fields.nullInput, 'select[name="formNullInput"]'],
     [fields.security, 'select[name="formSecurity"]'],

@@ -61,7 +61,7 @@ class CreateTablespace extends Website
                 $dom,
                 $serverId,
                 name: $entered(Tablespace::FORM_ID_NAME),
-                owner: $entered(Tablespace::FORM_ID_OWNER),
+                owner: RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? '',
                 location: $entered(Tablespace::FORM_ID_LOCATION),
                 comment: $entered(Tablespace::FORM_ID_COMMENT),
                 isLocationReadonly: false,
@@ -190,16 +190,6 @@ class CreateTablespace extends Website
         $p->appendChild($inputSubmitCreate);
         $p->appendChild($dom->createEntityReference('nbsp'));
         $p->appendChild($inputSubmitCancel);
-
-        $tablespaceName = RequestParameter::getString('tablespace');
-
-        if (!is_null($tablespaceName)) {
-            $inputTablespace = $dom->createElement('input');
-            $inputTablespace->setAttribute('type', 'hidden');
-            $inputTablespace->setAttribute('name', 'tablespace');
-            $inputTablespace->setAttribute('value', $tablespaceName);
-            $p->appendChild($inputTablespace);
-        }
 
         return $p;
     }

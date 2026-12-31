@@ -80,9 +80,13 @@ abstract readonly class Role
         );
     }
 
-    public static function createFromFormRequest(): ValueObjectRole
-    {
-        $rolename = RequestParameter::getString(ValueObjectRole::FORM_ID_NAME) ?? '';
+    /**
+     * @param string $nameParameter The request parameter with the name of the role.
+     */
+    public static function createFromFormRequest(
+        string $nameParameter = ValueObjectRole::FORM_ID_NAME,
+    ): ValueObjectRole {
+        $rolename = RequestParameter::getString($nameParameter) ?? '';
         $super = RequestParameter::getString('formSuper') ?? '';
         $createDb = RequestParameter::getString('formCreateDB') ?? '';
         $createRole = RequestParameter::getString('formCreateRole') ?? '';

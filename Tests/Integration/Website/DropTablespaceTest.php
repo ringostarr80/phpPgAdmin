@@ -7,7 +7,7 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Website\DropTablespace;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{NameZero, PageRedirect, RunningServer, TestEnvironment};
+use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(DropTablespace::class, 'handlePostRequest')]
 final class DropTablespaceTest extends TestCase
@@ -19,7 +19,7 @@ final class DropTablespaceTest extends TestCase
     public function testADropRemovesTheTablespaceAndLeadsToTheListWithAMessage(): void
     {
         self::createTheTablespace();
-        $_POST['tablespace'] = self::tablespace();
+        $_GET['tablespace'] = self::tablespace();
 
         $redirect = PageRedirect::afterPost(DropTablespace::class);
 
@@ -27,11 +27,25 @@ final class DropTablespaceTest extends TestCase
         self::assertSame(self::theList('Tablespace dropped.'), $redirect);
     }
 
+    public function testADropRemovesTheTablespaceThatThePageAskedAboutAndNotOneWithoutItsControlCharacters(): void
+    {
+        self::createTheTablespace();
+        self::createTheTablespace(self::tablespaceWithControlCharacters());
+        $_GET['tablespace'] = self::tablespaceWithControlCharacters();
+        $_POST = PageBody::postedHiddenFields(PageBody::onlyElement(PageBody::of(DropTablespace::class), 'form'));
+
+        $redirect = PageRedirect::afterPost(DropTablespace::class);
+
+        self::assertFalse(self::exists(self::tablespaceWithControlCharacters()));
+        self::assertTrue(self::exists(self::tablespace()));
+        self::assertSame(self::theList('Tablespace dropped.'), $redirect);
+    }
+
     public function testADropRemovesTheTablespaceZero(): void
     {
         $this->nameZero = NameZero::take();
         $this->nameZero->createTablespace();
-        $_POST['tablespace'] = NameZero::NAME;
+        $_GET['tablespace'] = NameZero::NAME;
 
         PageRedirect::afterPost(DropTablespace::class);
 
@@ -40,7 +54,7 @@ final class DropTablespaceTest extends TestCase
 
     public function testAFailedDropLeadsToTheListWithTheErrorOfPostgreSql(): void
     {
-        $_POST['tablespace'] = self::MISSING_TABLESPACE;
+        $_GET['tablespace'] = self::MISSING_TABLESPACE;
 
         self::assertSame(
             self::theList('Tablespace drop failed. - ' . self::errorOfDropping(self::MISSING_TABLESPACE)),
@@ -50,7 +64,7 @@ final class DropTablespaceTest extends TestCase
 
     public function testWithoutATablespaceThePageShowsItselfAgain(): void
     {
-        $_POST['tablespace'] = '';
+        $_GET['tablespace'] = '';
 
         self::assertNull(PageRedirect::afterPost(DropTablespace::class));
     }
@@ -58,16 +72,19 @@ final class DropTablespaceTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
-        $_GET = [];
-        $_POST = ['server' => RunningServer::id()];
+        $_GET = ['server' => RunningServer::id()];
+        $_POST = [];
         RunningServer::logIn();
     }
 
     #[\Override]
     protected function tearDown(): void
     {
-        // The tablespace is left behind when the page did not drop it.
-        RunningServer::connection()->exec('DROP TABLESPACE IF EXISTS "' . self::tablespace() . '"');
+        // The tablespaces are left behind when the page did not drop them.
+        foreach ([self::tablespace(), self::tablespaceWithControlCharacters()] as $tablespace) {
+            RunningServer::connection()->exec('DROP TABLESPACE IF EXISTS "' . $tablespace . '"');
+        }
+
         $this->nameZero?->release();
 
         $_GET = [];
@@ -81,17 +98,26 @@ final class DropTablespaceTest extends TestCase
     }
 
     /**
+     * Without them, it has the name of the other tablespace.
+     */
+    private static function tablespaceWithControlCharacters(): string
+    {
+        return "\x1B" . self::tablespace() . "\x01";
+    }
+
+    /**
      * A tablespace needs an empty directory on the database server, unless it is an in-place tablespace, which
      * PostgreSQL keeps in its data directory. The tests use one, which takes PostgreSQL 15 or later.
      */
-    private static function createTheTablespace(): void
+    private static function createTheTablespace(?string $tablespace = null): void
     {
         $connection = RunningServer::connection();
+        $tablespace ??= self::tablespace();
 
         // Removes what an aborted run of this thread left behind.
-        $connection->exec('DROP TABLESPACE IF EXISTS "' . self::tablespace() . '"');
+        $connection->exec('DROP TABLESPACE IF EXISTS "' . $tablespace . '"');
         $connection->exec('SET allow_in_place_tablespaces = true');
-        $connection->exec('CREATE TABLESPACE "' . self::tablespace() . '" LOCATION \'\'');
+        $connection->exec('CREATE TABLESPACE "' . $tablespace . '" LOCATION \'\'');
     }
 
     private static function exists(string $tablespace): bool

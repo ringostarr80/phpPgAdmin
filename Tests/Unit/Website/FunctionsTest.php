@@ -172,17 +172,21 @@ final class FunctionsTest extends TestCase
 
         self::assertSame('form', $form->tagName);
         self::assertSame('multi_form', $form->getAttribute('id'));
-        self::assertSame('drop_function.php', $form->getAttribute('action'));
+        self::assertSame(
+            'drop_function.php?' . http_build_query([
+                'database' => self::DATABASE,
+                'schema' => self::SCHEMA,
+                'server' => self::SERVER_ID,
+            ]),
+            $form->getAttribute('action'),
+        );
         self::assertSame('post', $form->getAttribute('method'));
         self::assertSame('multipart/form-data', $form->getAttribute('enctype'));
         self::assertSame(['table', 'br', 'table'], array_map(
             static fn (\DOMElement $child): string => $child->tagName,
             PageBody::query($form, './*'),
         ));
-        self::assertSame(
-            [['database', self::DATABASE], ['schema', self::SCHEMA], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields($form),
-        );
+        self::assertSame([], PageBody::hiddenFields($form));
     }
 
     public function testTheActionsOnMultipleLinesOfferToDropTheCheckedFunctions(): void

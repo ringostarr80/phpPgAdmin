@@ -14,9 +14,13 @@ use Tests\Support\{PageBody, PageRedirect, RunningServer, TestEnvironment};
 final class CreateRoleTest extends TestCase
 {
     private const CREATED_ROLE = 'ppa_test_created_role';
-    private const GROUP_ROLE = 'ppa_test_group_of_the_created_role';
-    private const MEMBER_ROLE = 'ppa_test_member_of_the_created_role';
-    private const ADMIN_MEMBER_ROLE = 'ppa_test_admin_member_of_the_created_role';
+
+    /**
+     * With characters that the value of an option can lose, and with an encoded character, which stays as it is.
+     */
+    private const GROUP_ROLE = "ppa_test_\x1B100%25\ngroup_of_the_created_role";
+    private const MEMBER_ROLE = "ppa_test_\x1B100%25\nmember_of_the_created_role";
+    private const ADMIN_MEMBER_ROLE = "ppa_test_\x1B100%25\nadmin_member_of_the_created_role";
 
     public function testACreateLeadsToTheRolesWithAMessage(): void
     {
@@ -37,9 +41,9 @@ final class CreateRoleTest extends TestCase
         $member = self::createRole(self::MEMBER_ROLE);
         $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
         $_POST = [
-            'adminmembers' => [$adminMember],
-            'memberof' => [$group],
-            'members' => [$member],
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
             Role::FORM_ID_NAME => $role,
         ];
 

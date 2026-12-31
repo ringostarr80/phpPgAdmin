@@ -138,7 +138,7 @@ final class AlterFunction extends CreateFunction
         }
 
         $signature = new Signature(
-            self::enteredInAttribute('formSchema', $routine->Signature->Schema),
+            self::enteredInSelect('formSchema', $routine->Signature->Schema),
             $name,
             $routine->Signature->ArgumentTypes,
         );
@@ -147,7 +147,7 @@ final class AlterFunction extends CreateFunction
             $db->alterRoutine(
                 routine: $routine,
                 signature: $signature,
-                owner: self::enteredInAttribute('formOwner', $routine->Owner),
+                owner: self::enteredInSelect('formOwner', $routine->Owner),
                 implementation: $implementation,
                 attributes: self::enteredAttributes($routine),
                 comment: RequestParameter::getText('formComment') ?? $routine->Comment,
@@ -200,7 +200,7 @@ final class AlterFunction extends CreateFunction
                 'formSchema',
                 _('Schema'),
                 self::withValue($db->getSchemaNames(), $routine->Signature->Schema),
-                self::enteredInAttribute('formSchema', $routine->Signature->Schema),
+                self::enteredInSelect('formSchema', $routine->Signature->Schema),
             ),
             self::buildInputRow(
                 $dom,
@@ -265,7 +265,7 @@ final class AlterFunction extends CreateFunction
             'formOwner',
             _('Owner'),
             self::withValue($db->getRoleNames(), $routine->Owner),
-            self::enteredInAttribute('formOwner', $routine->Owner),
+            self::enteredInSelect('formOwner', $routine->Owner),
         );
 
         return $rows;
@@ -360,18 +360,24 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * Like entered(), for an input or a select, which have their values in attributes. Depending on the version of
-     * libxml2, DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A
-     * value that differs from the one of the routine only in these was not edited, and taking it would rename the
-     * routine or move it.
+     * Like entered(), for an input, which can lose characters of the value. Taking what is left of a name that was not
+     * edited would rename the routine.
      */
     private static function enteredInAttribute(string $name, string $value): string
     {
-        $entered = self::entered($name, $value);
+        return RequestParameter::getEditedString($name, $value) ?? $value;
+    }
 
-        return self::withoutControlCharacters($entered) === self::withoutControlCharacters($value)
+    /**
+     * Like entered(), for a select of names, which has its values encoded.
+     */
+    private static function enteredInSelect(string $name, string $value): string
+    {
+        $entered = RequestParameter::getPostedString($name);
+
+        return is_null($entered)
             ? $value
-            : $entered;
+            : rawurldecode($entered);
     }
 
     /**
@@ -451,13 +457,5 @@ final class AlterFunction extends CreateFunction
         return in_array($value, $values, true)
             ? $values
             : [$value, ...$values];
-    }
-
-    /**
-     * The text without its control characters but the tabs, which an attribute keeps.
-     */
-    private static function withoutControlCharacters(string $text): string
-    {
-        return preg_replace('/[\x01-\x08\x0A-\x1F]/', '', $text) ?? $text;
     }
 }

@@ -2,18 +2,23 @@ import { test, expect, type Page } from '@playwright/test';
 import { login, openInDetailFrame, pathOf, runningServerId } from './support/environment';
 
 const ROLE = 'ppa_e2e_altered_role';
+/** With an escape character, which a field loses, and a line break, which a browser posts as CRLF from a select. */
+const MEMBER = 'ppa_e2e_\x1Bmember\nrole';
+
+const MEMBERS_FIELD = 'select[name="members[]"]';
 
 function serverParams(params: Record<string, string> = {}): string {
   return new URLSearchParams({ server: runningServerId(), ...params }).toString();
 }
 
 /** Drops the role through the app, which leads to the roles with a message when there is none. */
-async function dropRole(page: Page): Promise<void> {
-  await page.request.post(`/drop_role.php?${serverParams()}`, { form: { rolename: ROLE } });
+async function dropRole(page: Page, rolename: string = ROLE): Promise<void> {
+  await page.request.post(`/drop_role.php?${serverParams({ rolename })}`);
 }
 
 test.afterEach(async ({ page }) => {
   await dropRole(page);
+  await dropRole(page, MEMBER);
 });
 
 test('Alter Role > posting the form runs no create first', async ({ page }) => {
@@ -55,4 +60,30 @@ test('Alter Role > Cancel leads back to the roles without altering the role', as
   await expect(detail.locator('p.message')).toHaveCount(0);
   await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
   await expect(detail.locator('#formConnLimit')).toHaveValue('3');
+});
+
+test('Alter Role > a new connection limit keeps the members', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  await dropRole(page, MEMBER);
+  // The values of the options are encoded, so they have all characters of the names.
+  const member = encodeURIComponent(MEMBER);
+
+  for (const role of [{ name: MEMBER }, { 'members[]': member, name: ROLE }]) {
+    const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+      form: { formConnLimit: '3', ...role },
+    });
+    expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+  }
+
+  const detail = await openInDetailFrame(page, `alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([member]);
+  await detail.locator('#formConnLimit').fill('7');
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
+
+  await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+  await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([member]);
 });

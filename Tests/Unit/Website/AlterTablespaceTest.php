@@ -44,11 +44,12 @@ final class AlterTablespaceTest extends TestCase
         );
     }
 
-    public function testTheFormIsPostedAndItsLocationCannotBeChanged(): void
+    public function testTheFormIsPostedToTheUrlOfThePageAndItsLocationCannotBeChanged(): void
     {
         $form = self::form();
 
         self::assertSame('post', $form->getAttribute('method'));
+        self::assertFalse($form->hasAttribute('action'));
         // PostgreSQL cannot move a tablespace.
         self::assertTrue(PageBody::field($form, Tablespace::FORM_ID_LOCATION)->hasAttribute('readonly'));
     }
@@ -58,7 +59,6 @@ final class AlterTablespaceTest extends TestCase
         $_POST = [
             'cancel' => 'Cancel',
             'server' => self::SERVER_ID,
-            'tablespace' => 'archive',
             Tablespace::FORM_ID_COMMENT => 'Entered comment',
             Tablespace::FORM_ID_NAME => 'archive',
         ];
@@ -69,10 +69,10 @@ final class AlterTablespaceTest extends TestCase
         );
     }
 
-    public function testTheHiddenFieldsOfTheFormAreTheActionTheServerAndTheTablespace(): void
+    public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void
     {
         self::assertSame(
-            [['action', 'save_create'], ['server', self::SERVER_ID], ['tablespace', 'archive']],
+            [['action', 'save_create'], ['server', self::SERVER_ID]],
             PageBody::hiddenFields(self::form()),
         );
     }

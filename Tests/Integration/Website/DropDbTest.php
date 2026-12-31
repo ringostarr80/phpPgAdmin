@@ -7,7 +7,7 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Website\DropDb;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{NameZero, PageRedirect, RunningServer, TestEnvironment};
+use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(DropDb::class, 'handlePostRequest')]
 final class DropDbTest extends TestCase
@@ -19,7 +19,8 @@ final class DropDbTest extends TestCase
     public function testADropRemovesTheDatabaseAndLeadsToTheListWithAMessage(): void
     {
         self::createTheDatabase();
-        $_POST['database'] = self::database();
+        $_GET['database'] = self::database();
+        $_POST = PageBody::postedHiddenFields(PageBody::onlyElement(PageBody::of(DropDb::class), 'form'));
 
         $redirect = PageRedirect::afterPost(DropDb::class);
 
@@ -31,7 +32,7 @@ final class DropDbTest extends TestCase
     {
         $this->nameZero = NameZero::take();
         $this->nameZero->createDatabase();
-        $_POST['database'] = NameZero::NAME;
+        $_GET['database'] = NameZero::NAME;
 
         PageRedirect::afterPost(DropDb::class);
 
@@ -40,7 +41,7 @@ final class DropDbTest extends TestCase
 
     public function testAFailedDropLeadsToTheListWithTheErrorOfPostgreSql(): void
     {
-        $_POST['database'] = self::MISSING_DATABASE;
+        $_GET['database'] = self::MISSING_DATABASE;
 
         self::assertSame(
             self::theList('Database drop failed. - ' . self::errorOfDropping(self::MISSING_DATABASE)),
@@ -51,7 +52,7 @@ final class DropDbTest extends TestCase
     public function testADropOfSeveralDatabasesNamesEachInTheMessage(): void
     {
         self::createTheDatabase();
-        $_POST['database'] = [self::database(), self::MISSING_DATABASE];
+        $_GET['database'] = [self::database(), self::MISSING_DATABASE];
 
         $redirect = PageRedirect::afterPost(DropDb::class);
 
@@ -68,7 +69,7 @@ final class DropDbTest extends TestCase
     public function testADropOfSeveralDatabasesStopsAtTheFirstThatFails(): void
     {
         self::createTheDatabase();
-        $_POST['database'] = [self::MISSING_DATABASE, self::database()];
+        $_GET['database'] = [self::MISSING_DATABASE, self::database()];
 
         $redirect = PageRedirect::afterPost(DropDb::class);
 
@@ -83,7 +84,7 @@ final class DropDbTest extends TestCase
 
     public function testWithoutADatabaseThePageShowsItselfAgain(): void
     {
-        $_POST['database'] = '';
+        $_GET['database'] = '';
 
         self::assertNull(PageRedirect::afterPost(DropDb::class));
     }
@@ -91,8 +92,8 @@ final class DropDbTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
-        $_GET = [];
-        $_POST = ['server' => RunningServer::id()];
+        $_GET = ['server' => RunningServer::id()];
+        $_POST = [];
         RunningServer::logIn();
     }
 
@@ -109,12 +110,13 @@ final class DropDbTest extends TestCase
     }
 
     /**
-     * Every dropped database forces a checkpoint, which the parallel threads of Infection wait for in turn, so the
-     * tests drop as few databases as they can.
+     * With a control character and a line break, which a field of the form would lose or change. Every dropped database
+     * forces a checkpoint, which the parallel threads of Infection wait for in turn, so the tests drop as few databases
+     * as they can.
      */
     private static function database(): string
     {
-        return TestEnvironment::perThread('ppa_test_dropped_database');
+        return TestEnvironment::perThread("ppa_test_\x1Bdropped\ndatabase");
     }
 
     private static function createTheDatabase(): void

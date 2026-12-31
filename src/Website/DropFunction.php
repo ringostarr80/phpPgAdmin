@@ -106,6 +106,8 @@ final class DropFunction extends Website
      */
     private static function buildForm(\DOMDocument $dom, array $routines): \DOMElement
     {
+        // Posts to the URL of the page, which tells the database and the schema. A field can lose characters of their
+        // names.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -120,10 +122,6 @@ final class DropFunction extends Website
             $form->appendChild($p);
 
             $hiddenFields[] = ['function_oid[]', (string)$routine->Oid];
-        }
-
-        foreach (['database', 'schema', 'server'] as $name) {
-            $hiddenFields[] = [$name, RequestParameter::getString($name) ?? ''];
         }
 
         foreach ($hiddenFields as [$name, $value]) {

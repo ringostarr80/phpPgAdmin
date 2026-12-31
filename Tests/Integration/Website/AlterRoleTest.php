@@ -16,9 +16,19 @@ use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironm
 final class AlterRoleTest extends TestCase
 {
     private const ALTERED_ROLE = 'ppa_test_altered_role';
-    private const GROUP_ROLE = 'ppa_test_group_role';
-    private const MEMBER_ROLE = 'ppa_test_member_role';
-    private const ADMIN_MEMBER_ROLE = 'ppa_test_admin_member_role';
+
+    /**
+     * Without them, it has the name of the altered role.
+     */
+    private const ROLE_WITH_CONTROL_CHARACTERS = "\x1B" . self::ALTERED_ROLE;
+
+    /**
+     * With characters that the value of an option can lose, and with an encoded character, which stays as it is.
+     */
+    private const GROUP_ROLE = "ppa_test_\x1B100%25\ngroup_role";
+    private const MEMBER_ROLE = "ppa_test_\x1B100%25\nmember_role";
+    private const ADMIN_MEMBER_ROLE = "ppa_test_\x1B100%25\nadmin_member_role";
+
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
     /**
@@ -90,9 +100,9 @@ final class AlterRoleTest extends TestCase
 
         $form = self::form();
 
-        self::assertSame([$group], PageBody::selectedValues($form, 'memberof[]'));
-        self::assertSame([$member], PageBody::selectedValues($form, 'members[]'));
-        self::assertSame([$adminMember], PageBody::selectedValues($form, 'adminmembers[]'));
+        self::assertSame([rawurlencode($group)], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([rawurlencode($member)], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([rawurlencode($adminMember)], PageBody::selectedValues($form, 'adminmembers[]'));
     }
 
     public function testForARoleThatDoesNotExistTheFormShowsNoAttributesAndNoMemberships(): void
@@ -158,6 +168,7 @@ final class AlterRoleTest extends TestCase
     public function testAfterAFailedAlterThePageSaysItFailed(): void
     {
         // PostgreSQL cannot alter a role that does not exist.
+        $_GET['rolename'] = self::MISSING_ROLE;
         $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
 
         self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
@@ -165,6 +176,7 @@ final class AlterRoleTest extends TestCase
 
     public function testAfterAFailedAlterThePageStillShowsTheErrorOfPostgreSql(): void
     {
+        $_GET['rolename'] = self::MISSING_ROLE;
         $_POST = [Role::FORM_ID_NAME => self::MISSING_ROLE];
 
         $errors = PageBody::query(PageBody::afterPost(AlterRole::class), './/pre[@class="error"]');
@@ -189,6 +201,57 @@ final class AlterRoleTest extends TestCase
         );
     }
 
+    public function testAnAlterChangesTheRoleThatThePageShowedAndNotOneWithoutItsControlCharacters(): void
+    {
+        $otherRole = self::createRole(self::ALTERED_ROLE, 'CONNECTION LIMIT 3');
+        $role = self::createRole(self::ROLE_WITH_CONTROL_CHARACTERS, 'CONNECTION LIMIT 3');
+        $_GET['rolename'] = $role;
+        $_POST = [
+            ...PageBody::postedHiddenFields(self::form()),
+            'formConnLimit' => '7',
+            // The browser posts the field with the name as well, in which the control characters can be missing.
+            Role::FORM_ID_NAME => $otherRole,
+        ];
+
+        PageRedirect::afterPost(AlterRole::class);
+
+        self::assertSame(7, RunningServer::connection()->getRole($role)?->ConnectionLimit);
+        self::assertSame(3, RunningServer::connection()->getRole($otherRole)?->ConnectionLimit);
+    }
+
+    /**
+     * PHP drops all the fields of a form that is larger than post_max_size, but keeps the parameters of the URL.
+     */
+    public function testAFormThatArrivesWithoutItsFieldsAltersNothingAndSaysSo(): void
+    {
+        $role = self::createRole(
+            self::ALTERED_ROLE,
+            implode(' ', self::ATTRIBUTES) . " CONNECTION LIMIT 7 VALID UNTIL '2031-02-03 04:05'",
+        );
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$member}\"");
+        $unaltered = $connection->getRole($role);
+        // The name of the field in the URL does not make up for the missing fields.
+        $_GET[Role::FORM_ID_NAME] = $role;
+
+        self::assertNull(PageRedirect::afterPost(AlterRole::class));
+        self::assertSame(
+            [
+                'Role alter failed. - The fields of the form did not arrive.'
+                    . ' The form may be larger than PHP accepts (post_max_size).',
+            ],
+            PageBody::messages(PageBody::afterPost(AlterRole::class)),
+        );
+
+        self::assertNotNull($unaltered);
+        self::assertEquals($unaltered, $connection->getRole($role));
+        self::assertSame([$group], $connection->getMemberOf($role));
+        self::assertSame([$member], $connection->getMembers($role));
+    }
+
     public function testAnAlterGivesTheRoleTheSelectedMemberships(): void
     {
         $role = self::createRole(self::ALTERED_ROLE);
@@ -196,9 +259,9 @@ final class AlterRoleTest extends TestCase
         $member = self::createRole(self::MEMBER_ROLE);
         $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
         $_POST = [
-            'adminmembers' => [$adminMember],
-            'memberof' => [$group],
-            'members' => [$member],
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
             Role::FORM_ID_NAME => $role,
         ];
 
@@ -225,7 +288,15 @@ final class AlterRoleTest extends TestCase
     protected function tearDown(): void
     {
         // Dropping a role revokes its memberships as well.
-        foreach ([self::ALTERED_ROLE, self::GROUP_ROLE, self::MEMBER_ROLE, self::ADMIN_MEMBER_ROLE] as $role) {
+        $roles = [
+            self::ALTERED_ROLE,
+            self::ROLE_WITH_CONTROL_CHARACTERS,
+            self::GROUP_ROLE,
+            self::MEMBER_ROLE,
+            self::ADMIN_MEMBER_ROLE,
+        ];
+
+        foreach ($roles as $role) {
             RunningServer::connection()->exec('DROP ROLE IF EXISTS "' . TestEnvironment::perThread($role) . '"');
         }
 

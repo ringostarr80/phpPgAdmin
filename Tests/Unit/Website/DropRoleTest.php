@@ -50,12 +50,12 @@ final class DropRoleTest extends TestCase
         );
     }
 
-    public function testTheFormPostsTheRoleAndTheServer(): void
+    public function testTheFormPostsToTheUrlOfThePageWhichTellsTheRole(): void
     {
-        self::assertSame(
-            [['rolename', self::ROLE], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields(self::form()),
-        );
+        $form = self::form();
+
+        self::assertFalse($form->hasAttribute('action'));
+        self::assertSame([['server', self::SERVER_ID]], PageBody::hiddenFields($form));
     }
 
     public function testTheFormIsSentByTheDropButton(): void

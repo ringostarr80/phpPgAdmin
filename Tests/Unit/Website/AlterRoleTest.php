@@ -40,9 +40,12 @@ final class AlterRoleTest extends TestCase
         );
     }
 
-    public function testTheFormIsPosted(): void
+    public function testTheFormIsPostedToTheUrlOfThePage(): void
     {
-        self::assertSame('post', self::form()->getAttribute('method'));
+        $form = self::form();
+
+        self::assertSame('post', $form->getAttribute('method'));
+        self::assertFalse($form->hasAttribute('action'));
     }
 
     public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void

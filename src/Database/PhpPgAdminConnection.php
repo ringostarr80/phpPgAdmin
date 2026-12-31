@@ -14,6 +14,7 @@ use PhpPgAdmin\Application\Exceptions\SuperuserRequiredException;
 use PhpPgAdmin\Config;
 use PhpPgAdmin\DDD\Entities\ServerSession;
 use PhpPgAdmin\DDD\ValueObjects\{Language, Role, Routine, Tablespace};
+use PhpPgAdmin\DDD\ValueObjects\Role\Memberships;
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Options, Signature};
 use PhpPgAdmin\DDD\ValueObjects\Server\SslMode;
 use PhpPgAdmin\Enums\RevokeType;
@@ -749,6 +750,18 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         return $rolenames;
+    }
+
+    /**
+     * @return Memberships Without any roles for a role that does not exist.
+     */
+    public function getMemberships(string $rolename): Memberships
+    {
+        return new Memberships(
+            memberOf: $this->getMemberOf($rolename),
+            members: $this->getMembers($rolename),
+            adminMembers: $this->getMembers($rolename, onlyAdminMembers: true),
+        );
     }
 
     public function getRole(string $rolename): ?Role

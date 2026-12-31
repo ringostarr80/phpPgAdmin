@@ -10,7 +10,7 @@ use PhpPgAdmin\DDD\Entities\{Server, ServerSession};
 use PhpPgAdmin\DDD\ValueObjects\Server\{DatabaseName, Host, Name, Port};
 use PhpPgAdmin\DDD\ValueObjects\ServerSession\{Password, Username};
 use PhpPgAdmin\DDD\ValueObjects\{Role, Tablespace};
-use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
+use PhpPgAdmin\DDD\ValueObjects\Role\{Expiry, Memberships};
 use PhpPgAdmin\DDD\ValueObjects\Tablespace\{Comment, Location, Name as TablespaceName, Owner};
 use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
 use PHPUnit\Framework\TestCase;
@@ -881,6 +881,26 @@ final class PhpPgAdminConnectionTest extends TestCase
         // An admin member that is removed loses only the admin option and stays a member.
         self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
         self::assertSame([], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testGetMembershipsReadsTheRolesInBothDirections(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithItsRoles($connection);
+
+        self::assertEquals(
+            new Memberships(
+                memberOf: [self::groupName()],
+                members: [self::memberName()],
+                adminMembers: [self::adminMemberName()],
+            ),
+            $connection->getMemberships(self::roleName()),
+        );
+    }
+
+    public function testGetMembershipsIsEmptyForARoleThatDoesNotExist(): void
+    {
+        self::assertEquals(new Memberships(), self::connection()->getMemberships(self::MISSING_ROLE));
     }
 
     public function testUpdateRoleCommitsWhatItChanged(): void

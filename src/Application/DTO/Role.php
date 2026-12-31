@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Application\DTO;
 
 use PhpPgAdmin\DDD\ValueObjects\Role as ValueObjectRole;
-use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
+use PhpPgAdmin\DDD\ValueObjects\Role\{Expiry, Memberships};
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 
 abstract readonly class Role
@@ -120,6 +120,18 @@ abstract readonly class Role
             canLogin: $canLogin === 'on',
             connectionLimit: is_numeric($connLimit) ? intval($connLimit) : -1,
             expires: $expiry,
+        );
+    }
+
+    /**
+     * The roles that were selected in the form. Browsers post nothing for a select in which nothing is selected.
+     */
+    public static function createMembershipsFromFormRequest(): Memberships
+    {
+        return new Memberships(
+            memberOf: RequestParameter::getDecodedStrings('memberof'),
+            members: RequestParameter::getDecodedStrings('members'),
+            adminMembers: RequestParameter::getDecodedStrings('adminmembers'),
         );
     }
 }

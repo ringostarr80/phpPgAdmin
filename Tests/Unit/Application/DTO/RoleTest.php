@@ -6,12 +6,13 @@ namespace Tests\Unit\Application\DTO;
 
 use PhpPgAdmin\Application\DTO\Role as DTORole;
 use PhpPgAdmin\DDD\ValueObjects\Role as ValueObjectRole;
-use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
+use PhpPgAdmin\DDD\ValueObjects\Role\{Expiry, Memberships};
 use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
 
 #[CoversMethod(DTORole::class, 'createFromDbArray')]
 #[CoversMethod(DTORole::class, 'createFromFormRequest')]
+#[CoversMethod(DTORole::class, 'createMembershipsFromFormRequest')]
 final class RoleTest extends TestCase
 {
     private const VALID_DB_ARRAY = [
@@ -172,6 +173,28 @@ final class RoleTest extends TestCase
         $_POST = [ValueObjectRole::FORM_ID_NAME => 'another role'];
 
         self::assertSame($name, DTORole::createFromFormRequest(name: $name)->Name);
+    }
+
+    public function testCreateMembershipsFromFormRequestTakesTheSelectedRoles(): void
+    {
+        // The options have encoded values, as a value can lose characters.
+        $_POST = [
+            'adminmembers' => ['carol'],
+            'memberof' => ['100%25%0Aauditors'],
+            'members' => ['alice', 'bob'],
+        ];
+
+        self::assertEquals(
+            new Memberships(memberOf: ["100%\nauditors"], members: ['alice', 'bob'], adminMembers: ['carol']),
+            DTORole::createMembershipsFromFormRequest(),
+        );
+    }
+
+    public function testCreateMembershipsFromFormRequestTakesNothingFromTheQuery(): void
+    {
+        $_GET = ['adminmembers' => ['carol'], 'memberof' => ['auditors'], 'members' => ['alice']];
+
+        self::assertEquals(new Memberships(), DTORole::createMembershipsFromFormRequest());
     }
 
     #[\Override]

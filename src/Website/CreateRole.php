@@ -8,7 +8,7 @@ use PhpPgAdmin\{Config, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Application\DTO\Role as DTORole;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Role;
-use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
+use PhpPgAdmin\DDD\ValueObjects\Role\{Expiry, Memberships};
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
 
@@ -54,9 +54,13 @@ class CreateRole extends Website
         $form->setAttribute('method', 'post');
 
         // After a failed create, the form shows what was entered.
-        $form->appendChild(
-            self::buildCreateOrEditRoleTable($dom, $serverId, DTORole::createFromFormRequest(), isNameReadonly: false),
-        );
+        $form->appendChild(self::buildCreateOrEditRoleTable(
+            $dom,
+            $serverId,
+            DTORole::createFromFormRequest(),
+            DTORole::createMembershipsFromFormRequest(),
+            isNameReadonly: false,
+        ));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId));
 
         $body->append($form);
@@ -191,6 +195,7 @@ class CreateRole extends Website
         \DOMDocument $dom,
         string $serverId,
         ?Role $role,
+        Memberships $memberships,
         bool $isNameReadonly,
         ?Expiry $storedExpiry = null,
     ): \DOMElement {
@@ -320,27 +325,12 @@ class CreateRole extends Website
         $serverSession = Logins::serverSession($serverId, Config::getServers());
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
         $membersSelectionValues = $db?->getRoleNames() ?? [];
-        $currentMembersOf = [];
-        $currentMembers = [];
-        $currentAdminMembers = [];
-
-        // Browsers post nothing for a select in which nothing is selected, but always the field with the name. A page
-        // after a posted form means that the attempt failed, so the form keeps what was selected.
-        if (!is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
-            $currentMembersOf = RequestParameter::getDecodedStrings('memberof');
-            $currentMembers = RequestParameter::getDecodedStrings('members');
-            $currentAdminMembers = RequestParameter::getDecodedStrings('adminmembers');
-        } elseif (!is_null($role) && !is_null($db)) {
-            $currentMembersOf = $db->getMemberOf($role->Name);
-            $currentMembers = $db->getMembers($role->Name);
-            $currentAdminMembers = $db->getMembers($role->Name, true);
-        }
 
         $memberOfSpecs = [
             'id' => 'memberof[]',
             'label-text' => _('Member of'),
             'value' => [
-                'selected-values' => $currentMembersOf,
+                'selected-values' => $memberships->MemberOf,
                 'values' => $membersSelectionValues,
             ],
         ];
@@ -350,7 +340,7 @@ class CreateRole extends Website
             'id' => 'members[]',
             'label-text' => _('Members'),
             'value' => [
-                'selected-values' => $currentMembers,
+                'selected-values' => $memberships->Members,
                 'values' => $membersSelectionValues,
             ],
         ];
@@ -360,7 +350,7 @@ class CreateRole extends Website
             'id' => 'adminmembers[]',
             'label-text' => _('Admin members'),
             'value' => [
-                'selected-values' => $currentAdminMembers,
+                'selected-values' => $memberships->AdminMembers,
                 'values' => $membersSelectionValues,
             ],
         ];

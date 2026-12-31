@@ -315,7 +315,13 @@ class CreateRole extends Website
         $currentMembers = [];
         $currentAdminMembers = [];
 
-        if (!is_null($role) && !is_null($db)) {
+        // Browsers post nothing for a select in which nothing is selected, but always the field with the name. A page
+        // after a posted form means that the attempt failed, so the form keeps what was selected.
+        if (!is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
+            $currentMembersOf = RequestParameter::getDecodedStrings('memberof');
+            $currentMembers = RequestParameter::getDecodedStrings('members');
+            $currentAdminMembers = RequestParameter::getDecodedStrings('adminmembers');
+        } elseif (!is_null($role) && !is_null($db)) {
             $currentMembersOf = $db->getMemberOf($role->Name);
             $currentMembers = $db->getMembers($role->Name);
             $currentAdminMembers = $db->getMembers($role->Name, true);

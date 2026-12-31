@@ -156,6 +156,46 @@ final class AlterRoleTest extends TestCase
         self::assertSame('Entered confirmation', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
     }
 
+    public function testAfterAFailedAlterTheFormKeepsTheSelectedMemberships(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $_POST = [
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
+            Role::FORM_ID_NAME => $role,
+        ];
+
+        $form = self::form();
+
+        self::assertSame([rawurlencode($group)], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([rawurlencode($member)], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([rawurlencode($adminMember)], PageBody::selectedValues($form, 'adminmembers[]'));
+    }
+
+    public function testAfterAFailedAlterTheFormLeavesDeselectedMembershipsDeselected(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$member}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$adminMember}\" WITH ADMIN OPTION");
+        // A browser posts nothing for a select in which nothing is selected.
+        $_POST = [Role::FORM_ID_NAME => $role];
+
+        $form = self::form();
+
+        self::assertSame([], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([], PageBody::selectedValues($form, 'adminmembers[]'));
+    }
+
     public function testAfterAnAlterWithAPasswordThatDoesNotMatchItsConfirmationThePageSaysSo(): void
     {
         $role = self::createRole(self::ALTERED_ROLE);

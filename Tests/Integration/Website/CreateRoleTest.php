@@ -119,6 +119,44 @@ final class CreateRoleTest extends TestCase
         self::assertStringContainsString($role, $errors[0]->textContent);
     }
 
+    public function testAfterAFailedCreateTheFormKeepsTheSelectedMemberships(): void
+    {
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $_POST = [
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
+            Role::FORM_ID_NAME => TestEnvironment::perThread(self::CREATED_ROLE),
+        ];
+
+        $form = self::form();
+
+        self::assertSame([rawurlencode($group)], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([rawurlencode($member)], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([rawurlencode($adminMember)], PageBody::selectedValues($form, 'adminmembers[]'));
+    }
+
+    public function testAfterAFailedCreateTheFormSelectsNoMembershipsOfTheRoleThatHasTheEnteredName(): void
+    {
+        $existingRole = self::createRole(self::CREATED_ROLE);
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$existingRole}\"");
+        $connection->exec("GRANT \"{$existingRole}\" TO \"{$member}\"");
+        $connection->exec("GRANT \"{$existingRole}\" TO \"{$adminMember}\" WITH ADMIN OPTION");
+        $_POST = [Role::FORM_ID_NAME => $existingRole];
+
+        $form = self::form();
+
+        self::assertSame([], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([], PageBody::selectedValues($form, 'members[]'));
+        self::assertSame([], PageBody::selectedValues($form, 'adminmembers[]'));
+    }
+
     #[TestWith(['memberof[]'])]
     #[TestWith(['members[]'])]
     #[TestWith(['adminmembers[]'])]
@@ -188,6 +226,14 @@ final class CreateRoleTest extends TestCase
             Role::FORM_ID_PASSWORD => 'From the URL',
             Role::FORM_ID_PASSWORD_CONFIRMATION => 'From the URL',
         ];
+    }
+
+    /**
+     * PageBody::of() leaves out the constructor, so a posted form does not create a role.
+     */
+    private static function form(): \DOMElement
+    {
+        return PageBody::onlyElement(PageBody::of(CreateRole::class), 'form');
     }
 
     /**

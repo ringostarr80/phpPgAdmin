@@ -129,9 +129,9 @@ final class AlterTablespace extends CreateTablespace
      */
     private static function withEnteredValues(Tablespace $loaded): Tablespace
     {
-        $enteredName = RequestParameter::getString(Tablespace::FORM_ID_NAME) ?? '';
+        $enteredName = RequestParameter::getPostedString(Tablespace::FORM_ID_NAME) ?? '';
         $enteredOwner = RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? (string)$loaded->Owner;
-        $enteredComment = RequestParameter::getString(Tablespace::FORM_ID_COMMENT) ?? (string)$loaded->Comment;
+        $enteredComment = RequestParameter::getPostedString(Tablespace::FORM_ID_COMMENT) ?? (string)$loaded->Comment;
 
         return new Tablespace(
             // A tablespace needs a name.

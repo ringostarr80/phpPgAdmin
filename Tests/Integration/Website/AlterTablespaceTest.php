@@ -38,6 +38,26 @@ final class AlterTablespaceTest extends TestCase
         );
     }
 
+    public function testTheFormShowsTheStoredValuesInPlaceOfThoseOfTheUrl(): void
+    {
+        // The form offers this owner, so it could select it.
+        $this->otherOwner = OtherOwner::create();
+        $_GET += [
+            Tablespace::FORM_ID_COMMENT => 'From the URL',
+            Tablespace::FORM_ID_NAME => 'from_the_url',
+            Tablespace::FORM_ID_OWNER => rawurlencode(OtherOwner::name()),
+        ];
+
+        $form = self::form();
+
+        self::assertSame(self::TABLESPACE, PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
+        self::assertSame(
+            [rawurlencode(self::bootstrapSuperuser())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
+        self::assertSame(self::commentOf(self::TABLESPACE), PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+    }
+
     public function testTheFormShowsAnOwnerThatCannotLogIn(): void
     {
         $connection = RunningServer::connection();

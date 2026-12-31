@@ -53,6 +53,17 @@ final class CreateTablespaceTest extends TestCase
         self::assertSame('', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
     }
 
+    public function testTheFormShowsNoValuesOfTheUrl(): void
+    {
+        $_GET += self::fieldsInTheUrl();
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
+        self::assertSame('', PageBody::fieldValue($form, Tablespace::FORM_ID_LOCATION));
+        self::assertSame('', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+    }
+
     public function testEachRowOfTheFormLabelsItsFieldAndMarksTheRequiredOnes(): void
     {
         $rows = array_map(
@@ -142,6 +153,16 @@ final class CreateTablespaceTest extends TestCase
         );
     }
 
+    public function testANameInTheUrlDoesNotMakeUpForAMissingOne(): void
+    {
+        $_GET += self::fieldsInTheUrl();
+
+        self::assertSame(
+            ['You must give a name for your tablespace.'],
+            PageBody::messages(PageBody::afterPost(CreateTablespace::class)),
+        );
+    }
+
     public function testAfterACreateWithoutANameTheFormKeepsTheEnteredValues(): void
     {
         self::postTheForm(name: ' ');
@@ -213,6 +234,20 @@ final class CreateTablespaceTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(self::body(), 'form');
+    }
+
+    /**
+     * The fields of the form, as a link can have them in its URL.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            Tablespace::FORM_ID_COMMENT => 'From the URL',
+            Tablespace::FORM_ID_LOCATION => '/srv/from_the_url',
+            Tablespace::FORM_ID_NAME => 'from_the_url',
+        ];
     }
 
     /**

@@ -54,7 +54,7 @@ class CreateTablespace extends Website
         $form->setAttribute('method', 'post');
 
         // After a failed create, the form shows what was entered, even a blank name, like the legacy page did.
-        $entered = static fn (string $formId): string => RequestParameter::getString($formId) ?? '';
+        $entered = static fn (string $formId): string => RequestParameter::getPostedString($formId) ?? '';
 
         $form->appendChild(
             self::buildCreateOrEditTablespaceTable(
@@ -97,7 +97,7 @@ class CreateTablespace extends Website
 
         // Blanks around a typed name are mostly slips, although PostgreSQL would keep them. The name of an existing
         // tablespace, which the alter page shows, keeps them.
-        $name = trim(RequestParameter::getString(Tablespace::FORM_ID_NAME) ?? '');
+        $name = trim(RequestParameter::getPostedString(Tablespace::FORM_ID_NAME) ?? '');
 
         // A blank name counts as none, so nothing is sent to PostgreSQL.
         if ($name === '') {

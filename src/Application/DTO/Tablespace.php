@@ -55,16 +55,18 @@ abstract readonly class Tablespace
     }
 
     /**
+     * Reads the fields only from the post, so a link cannot fill them in.
+     *
      * @param ?string $shownName The name that the form showed, which stays when it was not edited, or null for a form
      *                           that creates a tablespace.
      */
     public static function createFromFormRequest(?string $shownName = null): ValueObjectTablespace
     {
         $spacename = is_null($shownName)
-            ? RequestParameter::getString(ValueObjectTablespace::FORM_ID_NAME)
+            ? RequestParameter::getPostedString(ValueObjectTablespace::FORM_ID_NAME)
             : RequestParameter::getEditedString(ValueObjectTablespace::FORM_ID_NAME, $shownName);
         $owner = RequestParameter::getDecodedString(ValueObjectTablespace::FORM_ID_OWNER) ?? '';
-        $location = RequestParameter::getString(ValueObjectTablespace::FORM_ID_LOCATION) ?? '';
+        $location = RequestParameter::getPostedString(ValueObjectTablespace::FORM_ID_LOCATION) ?? '';
         $comment = RequestParameter::getText(ValueObjectTablespace::FORM_ID_COMMENT) ?? '';
 
         return new ValueObjectTablespace(

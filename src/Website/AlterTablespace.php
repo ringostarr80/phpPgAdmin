@@ -42,6 +42,7 @@ final class AlterTablespace extends CreateTablespace
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
+        // Posts to the URL of the page, which tells the tablespace. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -101,7 +102,7 @@ final class AlterTablespace extends CreateTablespace
 
         try {
             $tablespaceName = RequestParameter::getString('tablespace') ?? '';
-            $tablespaceFromForm = DTOTablespace::createFromFormRequest();
+            $tablespaceFromForm = DTOTablespace::createFromFormRequest(shownName: $tablespaceName);
             $db->updateTablespace($tablespaceFromForm, $tablespaceName);
 
             $redirectUrl = 'tablespaces.php';
@@ -129,7 +130,7 @@ final class AlterTablespace extends CreateTablespace
     private static function withEnteredValues(Tablespace $loaded): Tablespace
     {
         $enteredName = RequestParameter::getString(Tablespace::FORM_ID_NAME) ?? '';
-        $enteredOwner = RequestParameter::getString(Tablespace::FORM_ID_OWNER) ?? (string)$loaded->Owner;
+        $enteredOwner = RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? (string)$loaded->Owner;
         $enteredComment = RequestParameter::getString(Tablespace::FORM_ID_COMMENT) ?? (string)$loaded->Comment;
 
         return new Tablespace(

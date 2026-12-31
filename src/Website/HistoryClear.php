@@ -51,7 +51,6 @@ final class HistoryClear extends Website
         $body = parent::buildHtmlBody($dom);
 
         $serverId = RequestParameter::getString('server') ?? '';
-        $selectedDatabase = RequestParameter::getString('database') ?? '';
 
         $h3 = $dom->createElement('h3');
         $h3->appendChild($dom->createTextNode(_('Clear history')));
@@ -61,16 +60,13 @@ final class HistoryClear extends Website
         $p->appendChild($dom->createTextNode(_('Really clear history?')));
         $body->appendChild($p);
 
+        // Posts to the URL of the page, which tells the database. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
         $inputServer = $dom->createElement('input');
         $inputServer->setAttribute('type', 'hidden');
         $inputServer->setAttribute('name', 'server');
         $inputServer->setAttribute('value', $serverId);
-        $inputDatabase = $dom->createElement('input');
-        $inputDatabase->setAttribute('type', 'hidden');
-        $inputDatabase->setAttribute('name', 'database');
-        $inputDatabase->setAttribute('value', $selectedDatabase);
         $inputYes = $dom->createElement('input');
         $inputYes->setAttribute('type', 'submit');
         $inputYes->setAttribute('name', 'yes');
@@ -80,7 +76,6 @@ final class HistoryClear extends Website
         $inputNo->setAttribute('name', 'no');
         $inputNo->setAttribute('value', _('No'));
         $form->appendChild($inputServer);
-        $form->appendChild($inputDatabase);
         $form->appendChild($inputYes);
         $form->appendChild($dom->createTextNode(' '));
         $form->appendChild($inputNo);

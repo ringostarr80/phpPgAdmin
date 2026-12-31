@@ -41,6 +41,7 @@ final class AlterRole extends CreateRole
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
+        // Posts to the URL of the page, which tells the role. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -52,7 +53,7 @@ final class AlterRole extends CreateRole
             $role = $db?->getRole($rolename);
         }
 
-        // The form alters the role with this name, it cannot rename the role.
+        // The field only shows the name, the form cannot rename the role.
         $form->appendChild(self::buildCreateOrEditRoleTable($dom, $serverId, $role, isNameReadonly: true));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, $role));
 
@@ -75,7 +76,17 @@ final class AlterRole extends CreateRole
             return $urlAfterCancel;
         }
 
-        $roleFromForm = DTORole::createFromFormRequest();
+        // PHP drops all the fields of a form beyond post_max_size, which would look like a form with nothing checked or
+        // selected, and take all attributes and memberships from the role. A browser always posts the readonly name.
+        if (is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
+            $this->message = _('Role alter failed.') . ' - ' . _(
+                'The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size).',
+            );
+
+            return null;
+        }
+
+        $roleFromForm = DTORole::createFromFormRequest(nameParameter: 'rolename');
 
         $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
         $passwordConfirmation = RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
@@ -88,33 +99,6 @@ final class AlterRole extends CreateRole
 
         $serverId = RequestParameter::getString('server') ?? '';
         $serverSession = Logins::serverSession($serverId, Config::getServers());
-
-        $formMemberOf = RequestParameter::getArray('memberof') ?? [];
-        $formMembers = RequestParameter::getArray('members') ?? [];
-        $formAdminMembers = RequestParameter::getArray('adminmembers') ?? [];
-
-        $newMemberOf = [];
-        $newMembers = [];
-        $newAdminMembers = [];
-
-        foreach ($formMemberOf as $member) {
-            if (is_string($member)) {
-                $newMemberOf[] = $member;
-            }
-        }
-
-        foreach ($formMembers as $member) {
-            if (is_string($member)) {
-                $newMembers[] = $member;
-            }
-        }
-
-        foreach ($formAdminMembers as $member) {
-            if (is_string($member)) {
-                $newAdminMembers[] = $member;
-            }
-        }
-
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (is_null($db)) {
@@ -125,9 +109,9 @@ final class AlterRole extends CreateRole
             $db->updateRole(
                 role: $roleFromForm,
                 password: $password,
-                newMemberOf: $newMemberOf,
-                newMembers: $newMembers,
-                newAdminMembers: $newAdminMembers,
+                newMemberOf: RequestParameter::getDecodedStrings('memberof'),
+                newMembers: RequestParameter::getDecodedStrings('members'),
+                newAdminMembers: RequestParameter::getDecodedStrings('adminmembers'),
             );
 
             $redirectUrl = 'roles.php';

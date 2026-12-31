@@ -36,11 +36,12 @@ final class AlterDbTest extends TestCase
         );
     }
 
-    public function testTheFormIsPostedAndShowsTheNameOfTheDatabase(): void
+    public function testTheFormIsPostedToTheUrlOfThePageAndShowsTheNameOfTheDatabase(): void
     {
         $form = self::form();
 
         self::assertSame('post', $form->getAttribute('method'));
+        self::assertFalse($form->hasAttribute('action'));
         self::assertSame(self::DATABASE, PageBody::fieldValue($form, 'newname'));
     }
 
@@ -90,12 +91,9 @@ final class AlterDbTest extends TestCase
         self::assertSame([], PageBody::messages(self::body()));
     }
 
-    public function testTheHiddenFieldsOfTheFormAreTheServerAndTheOldNameOfTheDatabase(): void
+    public function testTheOnlyHiddenFieldOfTheFormIsTheServer(): void
     {
-        self::assertSame(
-            [['server', self::SERVER_ID], ['oldname', self::DATABASE]],
-            PageBody::hiddenFields(self::form()),
-        );
+        self::assertSame([['server', self::SERVER_ID]], PageBody::hiddenFields(self::form()));
     }
 
     public function testTheFormIsSentWithAlterAndLeftWithCancelForTheListOfDatabases(): void

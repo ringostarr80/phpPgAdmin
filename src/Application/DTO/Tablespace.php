@@ -54,15 +54,21 @@ abstract readonly class Tablespace
         );
     }
 
-    public static function createFromFormRequest(): ValueObjectTablespace
+    /**
+     * @param ?string $shownName The name that the form showed, which stays when it was not edited, or null for a form
+     *                           that creates a tablespace.
+     */
+    public static function createFromFormRequest(?string $shownName = null): ValueObjectTablespace
     {
-        $spacename = RequestParameter::getString(ValueObjectTablespace::FORM_ID_NAME) ?? '';
-        $owner = RequestParameter::getString(ValueObjectTablespace::FORM_ID_OWNER) ?? '';
+        $spacename = is_null($shownName)
+            ? RequestParameter::getString(ValueObjectTablespace::FORM_ID_NAME)
+            : RequestParameter::getEditedString(ValueObjectTablespace::FORM_ID_NAME, $shownName);
+        $owner = RequestParameter::getDecodedString(ValueObjectTablespace::FORM_ID_OWNER) ?? '';
         $location = RequestParameter::getString(ValueObjectTablespace::FORM_ID_LOCATION) ?? '';
-        $comment = RequestParameter::getString(ValueObjectTablespace::FORM_ID_COMMENT) ?? '';
+        $comment = RequestParameter::getText(ValueObjectTablespace::FORM_ID_COMMENT) ?? '';
 
         return new ValueObjectTablespace(
-            name: new Name($spacename),
+            name: new Name($spacename ?? ''),
             owner: new Owner($owner),
             location: new Location($location),
             comment: new Comment($comment),

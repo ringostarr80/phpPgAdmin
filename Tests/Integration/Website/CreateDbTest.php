@@ -12,7 +12,7 @@ use PhpPgAdmin\Infrastructure\Session\Logins;
 use PhpPgAdmin\Website\CreateDb;
 use PHPUnit\Framework\Attributes\{CoversMethod, DataProvider, TestWith};
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{PageBody, RunningServer, TestEnvironment};
+use Tests\Support\{PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(CreateDb::class, 'buildHtmlBody')]
 #[CoversMethod(CreateDb::class, 'handlePostRequest')]
@@ -54,6 +54,30 @@ final class CreateDbTest extends TestCase
         self::assertSame('Old data', PageBody::fieldValue($form, 'db-comment'));
     }
 
+    public function testACreateStoresTheLineBreaksOfTheCommentAsLineFeedsAndLeadsToTheDatabases(): void
+    {
+        $connection = RunningServer::connection();
+        $database = TestEnvironment::perThread('ppa_test_created_database');
+        $dropTheDatabase = static fn () => $connection->exec('DROP DATABASE IF EXISTS "' . $database . '"');
+        // Removes what an aborted run of this thread left behind.
+        $dropTheDatabase();
+        $_POST['formName'] = $database;
+        // It takes no connections, so the tests running at the same time do not keep it from being copied.
+        $_POST['formTemplate'] = 'template0';
+        // Browsers post every line break of a textarea as CRLF.
+        $_POST['formComment'] = "Line 1\r\nLine 2";
+
+        try {
+            self::assertSame(
+                ['all_db.php', ['server' => RunningServer::id(), 'subject' => 'server']],
+                PageRedirect::afterPost(CreateDb::class),
+            );
+            self::assertSame("Line 1\nLine 2", $connection->getDatabaseComment($database));
+        } finally {
+            $dropTheDatabase();
+        }
+    }
+
     #[DataProvider('choicesPostgreSqlRejects')]
     public function testACreateHandsTheChoiceOnToPostgreSql(string $field, string $value): void
     {
@@ -67,8 +91,7 @@ final class CreateDbTest extends TestCase
         // PHP's empty() takes "0" for an empty string, PostgreSQL takes it as a name. A page that takes "0" for no
         // name says so instead of handing the create on to PostgreSQL.
         $_POST['formName'] = '0';
-        // The page would end the tests with die after a create, so PostgreSQL has to reject this one. Each of them
-        // keeps it from creating the database.
+        // Each of them keeps PostgreSQL from creating the database, which the test would have to drop.
         $_POST['formTemplate'] = 'ppa_test_missing_template';
         $_POST['formTablespace'] = 'ppa_test_missing_tablespace';
 

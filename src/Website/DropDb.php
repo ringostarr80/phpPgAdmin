@@ -42,6 +42,7 @@ final class DropDb extends Website
         $h2->appendChild($aHelp);
         $body->appendChild($h2);
 
+        // Posts to the URL of the page, which tells the databases. A field can lose characters of a name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -50,11 +51,6 @@ final class DropDb extends Website
                 'p',
                 sprintf(_('Are you sure you want to drop the database "%s"?'), $database),
             ));
-            $inputHiddenDatabase = $dom->createElement('input');
-            $inputHiddenDatabase->setAttribute('type', 'hidden');
-            $inputHiddenDatabase->setAttribute('name', 'database[]');
-            $inputHiddenDatabase->setAttribute('value', $database);
-            $form->appendChild($inputHiddenDatabase);
         }
 
         $inputHiddenServer = $dom->createElement('input');

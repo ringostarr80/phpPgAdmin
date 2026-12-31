@@ -617,7 +617,7 @@ class CreateFunction extends Website
      */
     private static function chosenLanguage(): string
     {
-        return RequestParameter::getPostedString('formLanguage') ?? 'sql';
+        return rawurldecode(RequestParameter::getPostedString('formLanguage') ?? 'sql');
     }
 
     /**

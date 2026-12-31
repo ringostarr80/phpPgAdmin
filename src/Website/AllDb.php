@@ -83,13 +83,12 @@ final class AllDb extends Website
         }
 
         $serverId = RequestParameter::getString('server') ?? '';
-        // The checked databases.
-        $databases = array_values(
-            array_filter(
-                RequestParameter::getArray('ma') ?? [],
-                static fn (mixed $database): bool => is_string($database) && $database !== '',
-            ),
+        // The checked databases, with their names encoded in the values of the checkboxes.
+        $encodedDatabases = array_filter(
+            RequestParameter::getArray('ma') ?? [],
+            static fn (mixed $database): bool => is_string($database) && $database !== '',
         );
+        $databases = array_map(rawurldecode(...), array_values($encodedDatabases));
 
         if ($databases === []) {
             return 'all_db.php?' . http_build_query([

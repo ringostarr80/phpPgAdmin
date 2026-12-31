@@ -553,14 +553,15 @@ test('Functions > an altered function has the new name, attributes, cost and com
 });
 
 test('Functions > a function moved to another schema is listed there', async ({ page }) => {
-  const detail = await openFunctions(page, `${ADD_NUMBERS.sql} CREATE SCHEMA ${OTHER_SCHEMA};`);
+  const detail = await openFunctions(page, `${ADD_NUMBERS.sql} CREATE SCHEMA "${OTHER_SCHEMA}";`);
 
   await functionRow(detail, ADD_NUMBERS.name).getByRole('link', { name: 'Alter', exact: true }).click();
   await fillFunctionForm(detail, { schema: OTHER_SCHEMA });
   await detail.getByRole('button', { name: 'Alter', exact: true }).click();
 
   await expect(detail.locator('p.message')).toHaveText('Function updated.');
-  await expect(crumbLabels(detail).nth(3)).toHaveText(OTHER_SCHEMA);
+  // Whether the page has the escape character of the name depends on the version of libxml2 that PHP uses.
+  await expect(crumbLabels(detail).nth(3)).toHaveText(new RegExp(`^\\s*${SCHEMA}_.?other\\sschema\\s*$`));
   await detail.getByRole('link', { name: 'Show all functions', exact: true }).click();
   await expect(functionRow(detail, ADD_NUMBERS.name)).toHaveCount(1);
   expect(searchParams(detail.url())).toMatchObject({ schema: OTHER_SCHEMA });

@@ -65,7 +65,8 @@ final class WebsiteComponentsTest extends TestCase
         self::assertSame('checkbox', $checkbox->getAttribute('type'));
         // The actions on multiple lines take the checked databases from it, like in the legacy list.
         self::assertSame('ma[]', $checkbox->getAttribute('name'));
-        self::assertSame(self::database(), $checkbox->getAttribute('value'));
+        // Encoded, as an attribute can lose characters of the name.
+        self::assertSame(rawurlencode(self::database()), $checkbox->getAttribute('value'));
     }
 
     public function testDatabasesTableLinksTheNameOfADatabaseToTheDatabase(): void

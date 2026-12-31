@@ -27,7 +27,7 @@ final class Functions extends Website
      * The table of the functions in the form of the actions on multiple lines, or a note that the schema has none.
      *
      * @param list<Routine> $routines
-     * @param string $schema The schema of the page, which the form passes on.
+     * @param string $schema The schema of the page, which the URL of the form passes on.
      */
     public static function buildFunctionList(
         \DOMDocument $dom,
@@ -46,17 +46,18 @@ final class Functions extends Website
         $form = $dom->createElement('form');
         $form->setAttribute('id', 'multi_form');
         // Posts the checked functions right to the page that asks whether to drop them. A redirect would hold them in
-        // its URL, which web servers refuse if it gets too long.
-        $form->setAttribute('action', 'drop_function.php');
-        $form->setAttribute('method', 'post');
-        $form->setAttribute('enctype', 'multipart/form-data');
-        $form->appendChild(self::buildFunctionsTable($dom, $routines, $serverId, $database));
-        $form->appendChild($dom->createElement('br'));
-        $form->appendChild(self::buildMultipleActionsTable($dom, [
+        // its URL, which web servers refuse if it gets too long. The names are in the URL, as a field can lose
+        // characters of them.
+        $form->setAttribute('action', 'drop_function.php?' . http_build_query([
             'database' => $database,
             'schema' => $schema,
             'server' => $serverId,
         ]));
+        $form->setAttribute('method', 'post');
+        $form->setAttribute('enctype', 'multipart/form-data');
+        $form->appendChild(self::buildFunctionsTable($dom, $routines, $serverId, $database));
+        $form->appendChild($dom->createElement('br'));
+        $form->appendChild(self::buildMultipleActionsTable($dom));
 
         return $form;
     }
@@ -283,10 +284,8 @@ final class Functions extends Website
 
     /**
      * Like the legacy Misc::printTable(), with Drop as the only action.
-     *
-     * @param array<string, string> $hiddenFields The parameters of the page, which the form passes on.
      */
-    private static function buildMultipleActionsTable(\DOMDocument $dom, array $hiddenFields): \DOMElement
+    private static function buildMultipleActionsTable(\DOMDocument $dom): \DOMElement
     {
         $table = $dom->createElement('table');
 
@@ -335,14 +334,6 @@ final class Functions extends Website
         $tdAction = $dom->createElement('td');
         $tdAction->appendChild($select);
         $tdAction->appendChild($inputSubmit);
-
-        foreach ($hiddenFields as $name => $value) {
-            $inputHidden = $dom->createElement('input');
-            $inputHidden->setAttribute('type', 'hidden');
-            $inputHidden->setAttribute('name', $name);
-            $inputHidden->setAttribute('value', $value);
-            $tdAction->appendChild($inputHidden);
-        }
 
         $tr = $dom->createElement('tr');
         $tr->setAttribute('class', 'row1');

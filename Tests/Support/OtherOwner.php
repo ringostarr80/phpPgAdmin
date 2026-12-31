@@ -40,8 +40,11 @@ final readonly class OtherOwner
         $this->administrator->exec('DROP ROLE IF EXISTS "' . self::name() . '"');
     }
 
+    /**
+     * With characters that the value of an option can lose, and with an encoded character, which stays as it is.
+     */
     public static function name(): string
     {
-        return TestEnvironment::perThread('ppa_test_tablespace_owner');
+        return TestEnvironment::perThread("ppa_test_\x1B100%25\ntablespace_owner");
     }
 }

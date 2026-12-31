@@ -59,11 +59,14 @@ final class CreateTablespaceTest extends TestCase
         // Without an entered owner, the form selects the user of the tests.
         $this->otherOwner = OtherOwner::create();
         $_POST[Tablespace::FORM_ID_NAME] = ' ';
-        $_POST[Tablespace::FORM_ID_OWNER] = OtherOwner::name();
+        $_POST[Tablespace::FORM_ID_OWNER] = rawurlencode(OtherOwner::name());
 
         $form = PageBody::onlyElement(self::bodyAfterTheCreate(), 'form');
 
-        self::assertSame([OtherOwner::name()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(OtherOwner::name())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
     }
 
     public function testWithoutAnEnteredOwnerTheFormSelectsTheUserWhoIsLoggedIn(): void
@@ -73,7 +76,10 @@ final class CreateTablespaceTest extends TestCase
 
         $form = PageBody::onlyElement(PageBody::of(CreateTablespace::class), 'form');
 
-        self::assertSame([self::userOfTheTests()], PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER));
+        self::assertSame(
+            [rawurlencode(self::userOfTheTests())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
     }
 
     public function testTheFormOffersTheRolesOfTheServerAsOwnersInTheOrderOfTheirNames(): void
@@ -84,7 +90,7 @@ final class CreateTablespaceTest extends TestCase
 
         $form = PageBody::onlyElement(PageBody::of(CreateTablespace::class), 'form');
         $values = array_map(
-            static fn (\DOMElement $option): string => $option->getAttribute('value'),
+            static fn (\DOMElement $option): string => rawurldecode($option->getAttribute('value')),
             PageBody::query($form, './/select[@id="' . Tablespace::FORM_ID_OWNER . '"]/option'),
         );
         $sortedValues = $values;

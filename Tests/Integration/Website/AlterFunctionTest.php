@@ -143,8 +143,8 @@ final class AlterFunctionTest extends TestCase
         foreach (
             [
                 'formNullInput' => 'RETURNS NULL ON NULL INPUT',
-                'formOwner' => $routine->Owner,
-                'formSchema' => self::schema(),
+                'formOwner' => rawurlencode($routine->Owner),
+                'formSchema' => rawurlencode(self::schema()),
                 'formSecurity' => 'SECURITY DEFINER',
                 'formVolatility' => 'IMMUTABLE',
             ] as $id => $value
@@ -182,9 +182,12 @@ final class AlterFunctionTest extends TestCase
 
         $form = self::form();
 
-        self::assertSame($db->getSchemaNames(), self::values($form, './/select[@id="formSchema"]/option'));
         self::assertSame(
-            array_map(static fn (Role $role): string => $role->Name, $db->getRoles()),
+            array_map(rawurlencode(...), $db->getSchemaNames()),
+            self::values($form, './/select[@id="formSchema"]/option'),
+        );
+        self::assertSame(
+            array_map(static fn (Role $role): string => rawurlencode($role->Name), $db->getRoles()),
             self::values($form, './/select[@id="formOwner"]/option'),
         );
 
@@ -218,7 +221,7 @@ final class AlterFunctionTest extends TestCase
         $form = self::form();
 
         self::assertSame(
-            ['pg_catalog', ...$this->connection->getSchemaNames()],
+            ['pg_catalog', ...array_map(rawurlencode(...), $this->connection->getSchemaNames())],
             self::values($form, './/select[@id="formSchema"]/option'),
         );
         self::assertSame(['pg_catalog'], PageBody::selectedValues($form, 'formSchema'));
@@ -243,10 +246,10 @@ final class AlterFunctionTest extends TestCase
         $form = self::form();
 
         self::assertMatchesRegularExpression('/^unknown \(OID=\d+\)$/', $routine->Owner);
-        self::assertSame([$routine->Owner], PageBody::selectedValues($form, 'formOwner'));
+        self::assertSame([rawurlencode($routine->Owner)], PageBody::selectedValues($form, 'formOwner'));
         self::assertContains('pg_monitor', self::values($form, './/select[@id="formOwner"]/option'));
 
-        $_POST = self::posted(['formComment' => 'Altered', 'formOwner' => $routine->Owner]);
+        $_POST = self::posted(['formComment' => 'Altered', 'formOwner' => rawurlencode($routine->Owner)]);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
         $altered = $this->reread($routine);
@@ -360,8 +363,8 @@ final class AlterFunctionTest extends TestCase
             'formDefinition' => 'SELECT b + a',
             'formFunction' => 'sum_numbers',
             'formNullInput' => 'CALLED ON NULL INPUT',
-            'formOwner' => self::owner(),
-            'formSchema' => self::otherSchema(),
+            'formOwner' => rawurlencode(self::owner()),
+            'formSchema' => rawurlencode(self::otherSchema()),
             'formSecurity' => 'SECURITY INVOKER',
             'formVolatility' => 'STABLE',
         ]);
@@ -408,6 +411,30 @@ final class AlterFunctionTest extends TestCase
     }
 
     /**
+     * The selects have their values encoded, as an attribute can lose control characters, and browsers post line breaks
+     * as CRLF. The function would go to another schema or owner, if there are any with the remaining names.
+     */
+    public function testAnAlterTakesTheControlCharactersOfTheChosenSchemaAndOwner(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $schema = self::withControlCharacters(self::otherSchema());
+        $owner = self::withControlCharacters(self::owner());
+        $this->connection->exec('CREATE SCHEMA ' . self::quote($schema) . '; CREATE ROLE ' . self::quote($owner));
+
+        $form = self::form();
+
+        self::assertContains(rawurlencode($schema), self::values($form, './/select[@id="formSchema"]/option'));
+        self::assertContains(rawurlencode($owner), self::values($form, './/select[@id="formOwner"]/option'));
+
+        $_POST = self::posted(['formOwner' => rawurlencode($owner), 'formSchema' => rawurlencode($schema)]);
+        $redirect = PageRedirect::afterPost(AlterFunction::class);
+        $altered = $this->reread($routine);
+
+        self::assertSame($schema, $redirect[1]['schema'] ?? null);
+        self::assertSame([$schema, $owner], [$altered->Signature->Schema, $altered->Owner]);
+    }
+
+    /**
      * The name of a schema, a role or a function can have control characters, which the fields of the form do not keep.
      */
     public function testAnAlterKeepsTheControlCharactersThatTheFieldsLose(): void
@@ -433,14 +460,14 @@ final class AlterFunctionTest extends TestCase
                 'symbol' => self::withControlCharacters('plpgsql_call_handler'),
             ]);
         $routine = $this->reread($handler);
-        // What browsers post for the unedited fields. Only a select keeps the line breaks, as CRLF.
+        // What browsers post for the unedited fields. Only the selects have their values encoded.
         $_POST = self::posted([
             'formCost' => '5',
             'formFunction' => 'handler.',
             'formLinkSymbol' => 'plpgsql_call_handler.',
             'formObjectFile' => '$libdir/plpgsql.',
-            'formOwner' => self::owner() . "\r\n.",
-            'formSchema' => self::otherSchema() . "\r\n.",
+            'formOwner' => rawurlencode($owner),
+            'formSchema' => rawurlencode($schema),
         ]);
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
@@ -681,7 +708,7 @@ final class AlterFunctionTest extends TestCase
     {
         $this->create(self::ADD_NUMBERS);
         // The name of the other schema differs for each thread of the tests.
-        $_POST = self::posted(str_replace('other', self::otherSchema(), $fields));
+        $_POST = self::posted(str_replace('other', rawurlencode(self::otherSchema()), $fields));
 
         self::assertNotNull(PageRedirect::afterPost(AlterFunction::class));
 
@@ -808,7 +835,7 @@ final class AlterFunctionTest extends TestCase
             'formFunction' => 'count_up',
             'formNullInput' => 'RETURNS NULL ON NULL INPUT',
             'formRows' => '5',
-            'formSchema' => self::otherSchema(),
+            'formSchema' => rawurlencode(self::otherSchema()),
             'formSecurity' => 'SECURITY DEFINER',
             'formVolatility' => 'IMMUTABLE',
         ]);
@@ -842,15 +869,15 @@ final class AlterFunctionTest extends TestCase
         ));
         $_POST = self::posted([
             'formDefinition' => 'SELECT missing_column',
-            'formOwner' => self::owner() . "\r\n.",
-            'formSchema' => self::otherSchema() . "\r\n.",
+            'formOwner' => rawurlencode($owner),
+            'formSchema' => rawurlencode($schema),
         ]);
 
         $form = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
 
         self::assertSame($schema, $this->reread($routine)->Signature->Schema);
-        self::assertSame([$schema], PageBody::selectedValues($form, 'formSchema'));
-        self::assertSame([$owner], PageBody::selectedValues($form, 'formOwner'));
+        self::assertSame([rawurlencode($schema)], PageBody::selectedValues($form, 'formSchema'));
+        self::assertSame([rawurlencode($owner)], PageBody::selectedValues($form, 'formOwner'));
     }
 
     /**
@@ -868,7 +895,7 @@ final class AlterFunctionTest extends TestCase
         self::assertSame(['gone'], PageBody::selectedValues($form, $field));
         // The one of the function stays among the choices.
         self::assertContains(
-            $field === 'formOwner' ? $routine->Owner : $routine->Signature->Schema,
+            rawurlencode($field === 'formOwner' ? $routine->Owner : $routine->Signature->Schema),
             self::values($form, ".//select[@id=\"{$field}\"]/option"),
         );
     }
@@ -1150,7 +1177,7 @@ final class AlterFunctionTest extends TestCase
             'formObjectFile' => 'plpgsql',
             'formOwner' => 'pg_monitor',
             'formRows' => '7',
-            'formSchema' => self::otherSchema(),
+            'formSchema' => rawurlencode(self::otherSchema()),
             'formSecurity' => 'SECURITY DEFINER',
             'formVolatility' => 'STABLE',
         ];
@@ -1161,9 +1188,12 @@ final class AlterFunctionTest extends TestCase
         return PageBody::onlyElement(PageBody::of(AlterFunction::class), 'form');
     }
 
+    /**
+     * The percent sign shows that the page decodes the name only once.
+     */
     private static function otherSchema(): string
     {
-        return TestEnvironment::perThread('ppa_test_alter_function_moved');
+        return TestEnvironment::perThread('ppa_test_alter_function_100%25_moved');
     }
 
     private static function owner(): string

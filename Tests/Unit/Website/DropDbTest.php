@@ -64,32 +64,22 @@ final class DropDbTest extends TestCase
         );
     }
 
-    public function testTheFormPostsTheDatabaseAndTheServer(): void
-    {
-        self::assertSame(
-            [['database[]', self::DATABASE], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields(self::form()),
-        );
-    }
-
-    public function testTheFormPostsEachOfSeveralDatabases(): void
-    {
-        $_GET['database'] = [self::DATABASE, self::OTHER_DATABASE];
-
-        self::assertSame(
-            [['database[]', self::DATABASE], ['database[]', self::OTHER_DATABASE], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields(self::form()),
-        );
-    }
-
-    public function testTheFormLeavesOutAnEmptyDatabase(): void
+    public function testTheFormDoesNotAskAboutAnEmptyDatabase(): void
     {
         $_GET['database'] = ['', self::DATABASE];
 
         self::assertSame(
-            [['database[]', self::DATABASE], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields(self::form()),
+            'Are you sure you want to drop the database "' . self::DATABASE . '"?',
+            PageBody::onlyElement(self::form(), 'p')->textContent,
         );
+    }
+
+    public function testTheFormPostsToTheUrlOfThePageWhichTellsTheDatabases(): void
+    {
+        $form = self::form();
+
+        self::assertFalse($form->hasAttribute('action'));
+        self::assertSame([['server', self::SERVER_ID]], PageBody::hiddenFields($form));
     }
 
     public function testTheFormIsSentByTheDropButton(): void

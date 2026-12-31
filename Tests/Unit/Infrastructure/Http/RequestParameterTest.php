@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Infrastructure\Http;
 
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RequestParameter::class)]
@@ -47,6 +47,30 @@ final class RequestParameterTest extends TestCase
         self::assertSame('default', RequestParameter::getString('server', 'default'));
     }
 
+    public function testGetDecodedStringDecodesTheValueOnce(): void
+    {
+        $_POST['owner'] = '%1Bdata+owner%0A100%2525';
+
+        self::assertSame("\x1Bdata+owner\n100%25", RequestParameter::getDecodedString('owner'));
+    }
+
+    public function testGetDecodedStringWithoutTheParameterReturnsNull(): void
+    {
+        self::assertNull(RequestParameter::getDecodedString('owner'));
+    }
+
+    public function testGetDecodedStringsDecodesEachValueOnceAndSkipsAnArray(): void
+    {
+        $_POST['members'] = ['%1Bfirst+member%0A100%2525', ['skipped'], 'second'];
+
+        self::assertSame(["\x1Bfirst+member\n100%25", 'second'], RequestParameter::getDecodedStrings('members'));
+    }
+
+    public function testGetDecodedStringsWithoutTheParameterReturnsNone(): void
+    {
+        self::assertSame([], RequestParameter::getDecodedStrings('members'));
+    }
+
     public function testGetPostedStringReturnsTheValueOfThePostedForm(): void
     {
         $_POST['name'] = 'form';
@@ -67,6 +91,41 @@ final class RequestParameterTest extends TestCase
         $_POST['name'] = ['form'];
 
         self::assertNull(RequestParameter::getPostedString('name'));
+    }
+
+    /**
+     * Depending on the version of libxml2, the page has the value without its control characters. Browsers leave line
+     * breaks out of a text field and post them as CRLF from a hidden one.
+     */
+    #[TestWith(["\x01\x08na\nme\x1F", 'name'])]
+    #[TestWith(["\x01\x08na\nme\x1F", "na\r\nme"])]
+    #[TestWith(["\x01\x08na\nme\x1F", "\x01\x08na\r\nme\x1F"])]
+    #[TestWith(["na\tme", "na\tme"])]
+    public function testGetEditedStringReturnsTheShownValueWhenTheFieldWasNotEdited(string $shown, string $posted): void
+    {
+        $_POST['name'] = $posted;
+
+        self::assertSame($shown, RequestParameter::getEditedString('name', $shown));
+    }
+
+    /**
+     * An attribute keeps a tab, so a value without it was edited.
+     */
+    #[TestWith(["\x1Bname", 'other name'])]
+    #[TestWith(["\x1Bname", ''])]
+    #[TestWith(["na\tme", 'name'])]
+    public function testGetEditedStringReturnsWhatWasEntered(string $shown, string $posted): void
+    {
+        $_POST['name'] = $posted;
+
+        self::assertSame($posted, RequestParameter::getEditedString('name', $shown));
+    }
+
+    public function testGetEditedStringWithoutTheParameterInThePostedFormReturnsNull(): void
+    {
+        $_GET['name'] = 'query';
+
+        self::assertNull(RequestParameter::getEditedString('name', 'shown'));
     }
 
     public function testGetTextReturnsTheLineBreaksOfATextareaAsLineFeeds(): void

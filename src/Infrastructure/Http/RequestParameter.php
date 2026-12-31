@@ -32,6 +32,51 @@ final class RequestParameter
     }
 
     /**
+     * Like getString(), for a select whose values are encoded with rawurlencode(), so that an attribute cannot lose
+     * characters of them.
+     */
+    public static function getDecodedString(string $name): ?string
+    {
+        $value = self::getString($name);
+
+        return is_null($value)
+            ? null
+            : rawurldecode($value);
+    }
+
+    /**
+     * Like getDecodedString(), for a select in which several values can be chosen.
+     *
+     * @return list<string> Empty when none is chosen, as browsers then leave out the parameter.
+     */
+    public static function getDecodedStrings(string $name): array
+    {
+        $values = array_filter(self::getArray($name) ?? [], is_string(...));
+
+        return array_map(rawurldecode(...), array_values($values));
+    }
+
+    /**
+     * Like getPostedString(), for an input, which has its value in an attribute. Depending on the version of libxml2,
+     * DOMDocument leaves the control characters out of an attribute, and browsers change its line breaks. A value that
+     * differs from the shown one only in these was not edited, so it is the shown one.
+     *
+     * @param string $shownValue The value that the page gave the field.
+     */
+    public static function getEditedString(string $name, string $shownValue): ?string
+    {
+        $value = self::getPostedString($name);
+
+        if (is_null($value)) {
+            return null;
+        }
+
+        return self::withoutControlCharacters($value) === self::withoutControlCharacters($shownValue)
+            ? $shownValue
+            : $value;
+    }
+
+    /**
      * What was entered in a field of the posted form. Unlike getString(), it does not look in the query, so a link
      * cannot fill in the field.
      */
@@ -70,5 +115,13 @@ final class RequestParameter
         return is_null($value)
             ? null
             : str_replace("\r\n", "\n", $value);
+    }
+
+    /**
+     * The text without its control characters but the tabs, which an attribute keeps.
+     */
+    private static function withoutControlCharacters(string $text): string
+    {
+        return preg_replace('/[\x01-\x08\x0A-\x1F]/', '', $text) ?? $text;
     }
 }

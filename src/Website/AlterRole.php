@@ -86,8 +86,8 @@ final class AlterRole extends CreateRole
             return null;
         }
 
-        $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
-        $passwordConfirmation = RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
+        $password = RequestParameter::getPostedString(Role::FORM_ID_PASSWORD) ?? '';
+        $passwordConfirmation = RequestParameter::getPostedString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
 
         if ($password !== '' && $password !== $passwordConfirmation) {
             $this->message = _('Password does not match confirmation.');
@@ -104,13 +104,11 @@ final class AlterRole extends CreateRole
         }
 
         try {
-            $storedRole = $db->getRole(RequestParameter::getString('rolename') ?? '');
+            $rolename = RequestParameter::getString('rolename') ?? '';
+            $storedRole = $db->getRole($rolename);
 
             $db->updateRole(
-                role: DTORole::createFromFormRequest(
-                    nameParameter: 'rolename',
-                    storedExpiry: $storedRole?->Expires,
-                ),
+                role: DTORole::createFromFormRequest(name: $rolename, storedExpiry: $storedRole?->Expires),
                 password: $password,
                 newMemberOf: RequestParameter::getDecodedStrings('memberof'),
                 newMembers: RequestParameter::getDecodedStrings('members'),

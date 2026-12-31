@@ -12,6 +12,7 @@ use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(AlterRole::class, 'buildHtmlBody')]
 #[CoversMethod(AlterRole::class, 'handlePostRequest')]
+#[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
 #[CoversMethod(CreateRole::class, 'buildUrlAfterCancel')]
 final class AlterRoleTest extends TestCase
 {
@@ -54,6 +55,21 @@ final class AlterRoleTest extends TestCase
             [['action', 'save_create'], ['server', self::SERVER_ID]],
             PageBody::hiddenFields(self::form()),
         );
+    }
+
+    public function testTheFormShowsNoNameAndNoPasswordsOfTheUrl(): void
+    {
+        $_GET += [
+            Role::FORM_ID_NAME => 'from_the_url',
+            Role::FORM_ID_PASSWORD => 'From the URL',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'From the URL',
+        ];
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_NAME));
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD));
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
     }
 
     public function testCancelLeadsBackToTheRolesWithoutAMessage(): void

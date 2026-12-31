@@ -369,6 +369,21 @@ final class AlterRoleTest extends TestCase
         self::assertSame([$adminMember], $connection->getMembers($role, onlyAdminMembers: true));
     }
 
+    public function testAnAlterTakesNoAttributesAndNoPasswordFromTheUrl(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, 'NOINHERIT');
+        $unaltered = RunningServer::connection()->getRole($role);
+        $_GET += self::fieldsInTheUrl();
+        // A browser posts nothing for an unchecked checkbox.
+        $_POST = [Role::FORM_ID_NAME => $role];
+
+        self::assertNotNull(PageRedirect::afterPost(AlterRole::class));
+
+        self::assertNotNull($unaltered);
+        self::assertEquals($unaltered, RunningServer::connection()->getRole($role));
+        self::assertNull(self::secretOf($role));
+    }
+
     public function testAnAlterWithoutSelectedMembershipsTakesNoneFromTheUrl(): void
     {
         $role = self::createRole(self::ALTERED_ROLE);
@@ -450,6 +465,42 @@ final class AlterRoleTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(PageBody::of(AlterRole::class), 'form');
+    }
+
+    /**
+     * The fields of the form besides the memberships, as a link can have them in its URL.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            'formCanLogin' => 'on',
+            'formConnLimit' => '7',
+            'formCreateDB' => 'on',
+            'formCreateRole' => 'on',
+            'formExpires' => '2031-02-03T04:05',
+            'formInherits' => 'on',
+            'formKeptExpiry' => '-infinity',
+            'formSuper' => 'on',
+            Role::FORM_ID_NAME => 'ppa_test_role_from_the_url',
+            Role::FORM_ID_PASSWORD => 'From the URL',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'From the URL',
+        ];
+    }
+
+    /**
+     * Read as the user of the tests, as only a superuser may read pg_authid.
+     */
+    private static function secretOf(string $role): mixed
+    {
+        $connection = RunningServer::connection();
+        $statement = $connection->query(
+            'SELECT rolpassword FROM pg_catalog.pg_authid WHERE rolname = ' . $connection->quote($role),
+        );
+        self::assertNotFalse($statement);
+
+        return $statement->fetchColumn();
     }
 
     /**

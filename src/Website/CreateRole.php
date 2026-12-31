@@ -93,8 +93,8 @@ class CreateRole extends Website
             return null;
         }
 
-        $formPassword = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
-        $formConfirm = RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
+        $formPassword = RequestParameter::getPostedString(Role::FORM_ID_PASSWORD) ?? '';
+        $formConfirm = RequestParameter::getPostedString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '';
 
         if ($formPassword !== $formConfirm) {
             $this->message = _('Password does not match confirmation.');
@@ -198,7 +198,7 @@ class CreateRole extends Website
         $tBody = $dom->createElement('tbody');
 
         $rolename = is_null($role)
-            ? RequestParameter::getString(Role::FORM_ID_NAME)
+            ? RequestParameter::getPostedString(Role::FORM_ID_NAME)
             : $role->Name;
 
         $nameSpecs = [
@@ -216,7 +216,7 @@ class CreateRole extends Website
             'id' => Role::FORM_ID_PASSWORD,
             'label-text' => _('Password'),
             'value' => [
-                'content' => RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '',
+                'content' => RequestParameter::getPostedString(Role::FORM_ID_PASSWORD) ?? '',
                 'type' => 'password',
             ],
         ];
@@ -226,7 +226,7 @@ class CreateRole extends Website
             'id' => Role::FORM_ID_PASSWORD_CONFIRMATION,
             'label-text' => _('Confirm'),
             'value' => [
-                'content' => RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '',
+                'content' => RequestParameter::getPostedString(Role::FORM_ID_PASSWORD_CONFIRMATION) ?? '',
                 'type' => 'password',
             ],
         ];

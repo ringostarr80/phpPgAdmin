@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Application\DTO;
 
 use PhpPgAdmin\Application\DTO\Role as DTORole;
+use PhpPgAdmin\DDD\ValueObjects\Role as ValueObjectRole;
 use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
 use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
@@ -118,12 +119,59 @@ final class RoleTest extends TestCase
         self::assertNull($role->Expires);
     }
 
-    public function testCreateFromFormRequestTakesNoKeptExpiryFromTheQuery(): void
+    public function testCreateFromFormRequestTakesThePostedFields(): void
     {
-        $_GET = ['formKeptExpiry' => '-infinity'];
-        $_POST = ['formExpires' => ''];
+        $_POST = [
+            'formCanLogin' => 'on',
+            'formConnLimit' => '7',
+            'formCreateDB' => 'on',
+            'formCreateRole' => 'on',
+            'formInherits' => 'on',
+            'formSuper' => 'on',
+            ValueObjectRole::FORM_ID_NAME => 'auditor',
+        ];
 
-        self::assertNull(DTORole::createFromFormRequest()->Expires);
+        self::assertEquals(
+            new ValueObjectRole(
+                name: 'auditor',
+                isSuperuser: true,
+                canCreateDb: true,
+                canCreateRole: true,
+                canInheritRights: true,
+                canLogin: true,
+                connectionLimit: 7,
+            ),
+            DTORole::createFromFormRequest(),
+        );
+    }
+
+    public function testCreateFromFormRequestTakesNothingFromTheQuery(): void
+    {
+        $_GET = [
+            'formCanLogin' => 'on',
+            'formConnLimit' => '7',
+            'formCreateDB' => 'on',
+            'formCreateRole' => 'on',
+            'formExpires' => '2031-02-03T04:05',
+            'formInherits' => 'on',
+            'formKeptExpiry' => '-infinity',
+            'formSuper' => 'on',
+            ValueObjectRole::FORM_ID_NAME => 'auditor',
+        ];
+
+        self::assertEquals(new ValueObjectRole(name: '', canInheritRights: false), DTORole::createFromFormRequest());
+    }
+
+    /**
+     * An empty name does not fall back to the posted one either, which may belong to another role.
+     */
+    #[TestWith(['auditor'])]
+    #[TestWith([''])]
+    public function testCreateFromFormRequestTakesTheGivenNameInPlaceOfThePostedOne(string $name): void
+    {
+        $_POST = [ValueObjectRole::FORM_ID_NAME => 'another role'];
+
+        self::assertSame($name, DTORole::createFromFormRequest(name: $name)->Name);
     }
 
     #[\Override]

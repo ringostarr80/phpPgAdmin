@@ -49,6 +49,21 @@ final class CreateRoleTest extends TestCase
         self::assertSame([], self::checkedCheckboxes($form));
     }
 
+    public function testTheFormShowsNoValuesOfTheUrl(): void
+    {
+        $_GET += self::fieldsInTheUrl();
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_NAME));
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD));
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
+        self::assertSame([], self::checkedCheckboxes($form));
+        self::assertSame('-1', PageBody::fieldValue($form, 'formConnLimit'));
+        self::assertSame('', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame([], PageBody::query($form, './/input[@name="formKeptExpiry"]'));
+    }
+
     public function testTheNameOfTheRoleCanBeEntered(): void
     {
         self::assertFalse(PageBody::field(self::form(), Role::FORM_ID_NAME)->hasAttribute('readonly'));
@@ -123,6 +138,16 @@ final class CreateRoleTest extends TestCase
     public function testAfterACreateWithoutANameThePageAsksForOne(): void
     {
         self::postTheForm([Role::FORM_ID_NAME => '']);
+
+        self::assertSame(
+            ['You must give a name for the role.'],
+            PageBody::messages(PageBody::afterPost(CreateRole::class)),
+        );
+    }
+
+    public function testANameInTheUrlDoesNotMakeUpForAMissingOne(): void
+    {
+        $_GET += self::fieldsInTheUrl();
 
         self::assertSame(
             ['You must give a name for the role.'],
@@ -207,6 +232,28 @@ final class CreateRoleTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(self::body(), 'form');
+    }
+
+    /**
+     * The fields of the form, as a link can have them in its URL.
+     *
+     * @return array<string, string>
+     */
+    private static function fieldsInTheUrl(): array
+    {
+        return [
+            'formCanLogin' => 'on',
+            'formConnLimit' => '7',
+            'formCreateDB' => 'on',
+            'formCreateRole' => 'on',
+            'formExpires' => '2031-02-03T04:05',
+            'formInherits' => 'on',
+            'formKeptExpiry' => '-infinity',
+            'formSuper' => 'on',
+            Role::FORM_ID_NAME => 'from_the_url',
+            Role::FORM_ID_PASSWORD => 'From the URL',
+            Role::FORM_ID_PASSWORD_CONFIRMATION => 'From the URL',
+        ];
     }
 
     /**

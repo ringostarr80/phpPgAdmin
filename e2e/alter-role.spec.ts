@@ -110,6 +110,31 @@ test('Alter Role > an expiry that the field cannot show stays until it is unchec
   await expect(detail.getByLabel('-infinity')).toHaveCount(0);
 });
 
+test('Alter Role > the role gets none of the attributes in the URL', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+    form: { formConnLimit: '3', name: ROLE },
+  });
+  expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+  const checkboxes = ['formSuper', 'formCreateDB', 'formCreateRole', 'formInherits', 'formCanLogin'];
+  const checked = Object.fromEntries(checkboxes.map((checkbox) => [checkbox, 'on']));
+
+  // The form posts to the URL of the page, and the browser posts nothing for the unchecked checkboxes.
+  const detail = await openInDetailFrame(page, `alter_role.php?${serverParams({ ...checked, rolename: ROLE })}`);
+  await detail.locator('#formConnLimit').fill('7');
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
+
+  await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+
+  for (const checkbox of checkboxes) {
+    await expect(detail.locator(`#${checkbox}`)).not.toBeChecked();
+  }
+});
+
 test('Alter Role > a new connection limit keeps the members', async ({ page }) => {
   await login(page);
   // Removes what an aborted run left behind.

@@ -82,25 +82,25 @@ abstract readonly class Role
     }
 
     /**
-     * @param string $nameParameter The request parameter with the name of the role.
+     * Reads the fields only from the post. A browser posts nothing for an unchecked checkbox, so a value in the query
+     * would count as a checked one.
+     *
+     * @param ?string $name The name of a role that the form cannot rename. Null takes the entered one.
      * @param ?Expiry $storedExpiry The expiry that the form showed. The field shows it only to the minute, so it stays
      *                              as it is when the field was not edited.
      */
-    public static function createFromFormRequest(
-        string $nameParameter = ValueObjectRole::FORM_ID_NAME,
-        ?Expiry $storedExpiry = null,
-    ): ValueObjectRole {
-        $rolename = RequestParameter::getString($nameParameter) ?? '';
-        $super = RequestParameter::getString('formSuper') ?? '';
-        $createDb = RequestParameter::getString('formCreateDB') ?? '';
-        $createRole = RequestParameter::getString('formCreateRole') ?? '';
-        $inherits = RequestParameter::getString('formInherits') ?? '';
-        $canLogin = RequestParameter::getString('formCanLogin') ?? '';
-        $connLimit = RequestParameter::getString('formConnLimit') ?? '';
-        $expires = RequestParameter::getString('formExpires') ?? '';
+    public static function createFromFormRequest(?string $name = null, ?Expiry $storedExpiry = null): ValueObjectRole
+    {
+        $rolename = $name ?? RequestParameter::getPostedString(ValueObjectRole::FORM_ID_NAME) ?? '';
+        $super = RequestParameter::getPostedString('formSuper') ?? '';
+        $createDb = RequestParameter::getPostedString('formCreateDB') ?? '';
+        $createRole = RequestParameter::getPostedString('formCreateRole') ?? '';
+        $inherits = RequestParameter::getPostedString('formInherits') ?? '';
+        $canLogin = RequestParameter::getPostedString('formCanLogin') ?? '';
+        $connLimit = RequestParameter::getPostedString('formConnLimit') ?? '';
+        $expires = RequestParameter::getPostedString('formExpires') ?? '';
 
-        // The checkbox next to the field keeps an expiry that the field cannot show. An entered date replaces it. A
-        // browser posts nothing for an unchecked checkbox, so a value in the query would count as a checked one.
+        // The checkbox next to the field keeps an expiry that the field cannot show. An entered date replaces it.
         if ($expires === '') {
             $expires = RequestParameter::getPostedString('formKeptExpiry') ?? '';
         }

@@ -92,9 +92,12 @@ final class AlterDbTest extends TestCase
         self::assertSame([], PageBody::messages(self::body()));
     }
 
-    public function testTheOnlyHiddenFieldOfTheFormIsTheServer(): void
+    public function testTheHiddenFieldsOfTheFormAreTheServerAndTheVersion(): void
     {
-        self::assertSame([['server', self::SERVER_ID]], PageBody::hiddenFields(self::form()));
+        $hiddenFields = PageBody::hiddenFields(self::form());
+
+        self::assertSame(['server', 'formVersion'], array_column($hiddenFields, 0));
+        self::assertSame(self::SERVER_ID, $hiddenFields[0][1]);
     }
 
     public function testTheFormIsSentWithAlterAndLeftWithCancelForTheListOfDatabases(): void

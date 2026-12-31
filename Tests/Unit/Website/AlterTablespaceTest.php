@@ -69,12 +69,12 @@ final class AlterTablespaceTest extends TestCase
         );
     }
 
-    public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void
+    public function testTheHiddenFieldsOfTheFormAreTheVersionTheActionAndTheServer(): void
     {
-        self::assertSame(
-            [['action', 'save_create'], ['server', self::SERVER_ID]],
-            PageBody::hiddenFields(self::form()),
-        );
+        $hiddenFields = PageBody::hiddenFields(self::form());
+
+        self::assertSame('formVersion', array_shift($hiddenFields)[0] ?? null);
+        self::assertSame([['action', 'save_create'], ['server', self::SERVER_ID]], $hiddenFields);
     }
 
     #[\Override]

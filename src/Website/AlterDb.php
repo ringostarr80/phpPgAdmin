@@ -152,9 +152,9 @@ final class AlterDb extends Website
         $inputServer->setAttribute('value', $serverId);
         $form->appendChild($inputServer);
 
-        if (!is_null($stored)) {
-            $form->appendChild(FormVersion::buildField($dom, FormVersion::of($stored)));
-        }
+        // Also while the database is missing. Somebody can bring it back, and the next post then needs the version from
+        // when the form was opened.
+        $form->appendChild(FormVersion::buildField($dom, FormVersion::of($stored)));
 
         $inputSubmit = $dom->createElement('input');
         $inputSubmit->setAttribute('type', 'submit');

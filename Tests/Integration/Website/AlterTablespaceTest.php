@@ -107,8 +107,6 @@ final class AlterTablespaceTest extends TestCase
 
     public function testAfterAFailedAlterTheFormKeepsWhatItHadWhenTheTablespaceIsGone(): void
     {
-        // Like a tablespace that was renamed or dropped after the form was opened.
-        $_GET['tablespace'] = self::MISSING_TABLESPACE;
         $this->otherOwner = OtherOwner::create();
         self::postTheForm(
             name: 'ppa_test_renamed',
@@ -116,6 +114,9 @@ final class AlterTablespaceTest extends TestCase
             location: '/srv/archive',
             comment: 'Entered comment',
         );
+        $hiddenFields = PageBody::hiddenFields(self::form());
+        // Like a tablespace that was renamed or dropped after the form was opened.
+        $_GET['tablespace'] = self::MISSING_TABLESPACE;
 
         $form = self::form();
 
@@ -128,11 +129,8 @@ final class AlterTablespaceTest extends TestCase
         self::assertSame('Entered comment', PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
         // The next post alters too, so its button must not offer to create.
         self::assertSame([['alter', 'Alter'], ['cancel', 'Cancel']], self::buttons($form));
-        // Without the tablespace, there is no version to compare.
-        self::assertSame(
-            [['action', 'save_create'], ['server', RunningServer::id()]],
-            PageBody::hiddenFields($form),
-        );
+        // Without the version, the form could undo what somebody else changed before they brought the tablespace back.
+        self::assertSame($hiddenFields, PageBody::hiddenFields($form));
     }
 
     public function testAfterAFailedAlterTheFormStillSelectsAnOwnerThatIsGone(): void

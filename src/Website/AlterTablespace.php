@@ -75,10 +75,9 @@ final class AlterTablespace extends CreateTablespace
             ),
         );
 
-        if (!is_null($tablespace)) {
-            $form->appendChild(FormVersion::buildField($dom, FormVersion::of($tablespace)));
-        }
-
+        // Also while the tablespace is missing. Somebody can bring it back, and the next post then needs the version
+        // from when the form was opened.
+        $form->appendChild(FormVersion::buildField($dom, FormVersion::of($tablespace)));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, isAlter: true));
 
         $body->append($form);

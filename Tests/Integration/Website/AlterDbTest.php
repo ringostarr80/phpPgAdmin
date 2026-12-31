@@ -54,7 +54,7 @@ final class AlterDbTest extends TestCase
 
         self::assertSame(self::MISSING_DATABASE, PageBody::fieldValue($form, 'newname'));
         self::assertSame([], PageBody::selectedValues($form, 'owner'));
-        self::assertSame([['server', RunningServer::id()]], PageBody::hiddenFields($form));
+        self::assertSame(['server', 'formVersion'], array_column(PageBody::hiddenFields($form), 0));
     }
 
     public function testTheFormOffersTheRolesOfTheServerAsOwnersInTheOrderOfTheirNames(): void
@@ -222,14 +222,18 @@ final class AlterDbTest extends TestCase
     public function testAnAlterOfADatabaseThatIsGoneFailsWithTheErrorOfPostgreSql(): void
     {
         $_POST = self::posted(['newname' => self::MISSING_DATABASE]);
+        $hiddenFields = PageBody::hiddenFields(self::form());
         $_GET['database'] = self::MISSING_DATABASE;
 
-        $messages = PageBody::messages(PageBody::afterPost(AlterDb::class));
+        $body = PageBody::afterPost(AlterDb::class);
+        $messages = PageBody::messages($body);
 
         self::assertCount(1, $messages);
         self::assertStringStartsWith('Database alter failed. - ', $messages[0]);
         // The error names the database in every language.
         self::assertStringContainsString(self::MISSING_DATABASE, $messages[0]);
+        // Without the version, the form could undo what somebody else changed before they brought the database back.
+        self::assertSame($hiddenFields, PageBody::hiddenFields($body));
     }
 
     /**

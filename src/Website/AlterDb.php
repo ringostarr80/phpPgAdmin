@@ -8,6 +8,7 @@ use PhpPgAdmin\{Config, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
+use PhpPgAdmin\WebsiteComponents\FormVersion;
 
 final class AlterDb extends Website
 {
@@ -88,7 +89,10 @@ final class AlterDb extends Website
         $selectOwner->setAttribute('name', 'owner');
         $selectOwner->setAttribute('id', 'owner');
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-        $selectedOwner = RequestParameter::getDecodedString('owner') ?? $db?->getDatabaseOwner($database);
+        $stored = is_null($db)
+            ? null
+            : self::readStoredValues($db, $database);
+        $selectedOwner = RequestParameter::getDecodedString('owner') ?? $stored['owner'] ?? null;
         // Any role can own a database, also one that cannot log in.
         $roleNames = $db?->getRoleNames() ?? [];
 
@@ -125,7 +129,7 @@ final class AlterDb extends Website
         $tdComment->setAttribute('class', 'data1');
         $textareaComment = WebsiteComponents::buildTextarea(
             $dom,
-            RequestParameter::getText('dbcomment') ?? $db?->getDatabaseComment($database) ?? '',
+            RequestParameter::getText('dbcomment') ?? $stored['comment'] ?? '',
         );
         $textareaComment->setAttribute('name', 'dbcomment');
         $textareaComment->setAttribute('id', 'dbcomment');
@@ -147,6 +151,11 @@ final class AlterDb extends Website
         $inputServer->setAttribute('name', 'server');
         $inputServer->setAttribute('value', $serverId);
         $form->appendChild($inputServer);
+
+        if (!is_null($stored)) {
+            $form->appendChild(FormVersion::buildField($dom, FormVersion::of($stored)));
+        }
+
         $inputSubmit = $dom->createElement('input');
         $inputSubmit->setAttribute('type', 'submit');
         $inputSubmit->setAttribute('value', _('Alter'));
@@ -184,9 +193,8 @@ final class AlterDb extends Website
         $serverId = RequestParameter::getString('server') ?? '';
 
         $database = RequestParameter::getString('database') ?? '';
-        $newName = RequestParameter::getEditedString('newname', $database);
 
-        if ($database === '' || is_null($newName)) {
+        if ($database === '') {
             $this->message = _('Database alter failed.');
 
             return null;
@@ -196,6 +204,26 @@ final class AlterDb extends Website
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (is_null($db)) {
+            return null;
+        }
+
+        $stored = self::readStoredValues($db, $database);
+        // Without the database there is nothing to compare, and the alter fails with the error of PostgreSQL.
+        $refusal = is_null($stored)
+            ? null
+            : FormVersion::refusal(FormVersion::of($stored));
+
+        if (!is_null($refusal)) {
+            $this->message = _('Database alter failed.') . ' - ' . $refusal;
+
+            return null;
+        }
+
+        $newName = RequestParameter::getEditedString('newname', $database);
+
+        if (is_null($newName)) {
+            $this->message = _('Database alter failed.');
+
             return null;
         }
 
@@ -219,5 +247,20 @@ final class AlterDb extends Website
         }
 
         return null;
+    }
+
+    /**
+     * What the form shows of the database besides its name, which the URL tells. The form and its version take the
+     * values from the same read, so the version always belongs to the shown ones.
+     *
+     * @return ?array{comment: string, owner: string} Null for a database that does not exist.
+     */
+    private static function readStoredValues(PhpPgAdminConnection $db, string $database): ?array
+    {
+        $owner = $db->getDatabaseOwner($database);
+
+        return is_null($owner)
+            ? null
+            : ['comment' => $db->getDatabaseComment($database), 'owner' => $owner];
     }
 }

@@ -72,6 +72,21 @@ final class AlterDbTest extends TestCase
         self::assertSame($values, $texts);
     }
 
+    public function testTheFormOffersARoleWithAnExpiryDateThatPhpCannotParse(): void
+    {
+        RunningServer::connection()->exec(
+            'ALTER ROLE "' . self::roleWithoutLogin() . "\" VALID UNTIL '2031-12-31 04:05'",
+        );
+
+        // PHP takes 31/12/2031 for a day in the 31st month.
+        $form = RunningServer::withDateStyle('sql,dmy', self::form(...));
+
+        self::assertCount(1, PageBody::query(
+            $form,
+            './/select[@id="owner"]/option[@value="' . rawurlencode(self::roleWithoutLogin()) . '"]',
+        ));
+    }
+
     #[\Override]
     public static function setUpBeforeClass(): void
     {

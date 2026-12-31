@@ -130,13 +130,13 @@ final class AlterDb extends Website
         $dbOwner = $db?->getDatabaseOwner($database);
 
         // Any role can own a database, also one that cannot log in.
-        foreach ($db?->getRoles() ?? [] as $role) {
+        foreach ($db?->getRoleNames() ?? [] as $roleName) {
             $optionOwner = $dom->createElement('option');
-            $optionOwner->appendChild($dom->createTextNode($role->Name));
+            $optionOwner->appendChild($dom->createTextNode($roleName));
             // Encoded, as an attribute can lose characters of the name.
-            $optionOwner->setAttribute('value', rawurlencode($role->Name));
+            $optionOwner->setAttribute('value', rawurlencode($roleName));
 
-            if ($dbOwner === $role->Name) {
+            if ($dbOwner === $roleName) {
                 $optionOwner->setAttribute('selected', 'selected');
             }
 

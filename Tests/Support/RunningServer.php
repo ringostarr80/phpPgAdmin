@@ -66,4 +66,23 @@ final class RunningServer
 
         return $connection;
     }
+
+    /**
+     * Runs the callback, whose new connections write dates in the given DateStyle, like on a server that sets it.
+     *
+     * @template T
+     * @param \Closure(): T $callback
+     * @return T
+     */
+    public static function withDateStyle(string $dateStyle, \Closure $callback): mixed
+    {
+        // libpq sends it to the server with every new connection.
+        putenv("PGOPTIONS=-c datestyle={$dateStyle}");
+
+        try {
+            return $callback();
+        } finally {
+            putenv('PGOPTIONS');
+        }
+    }
 }

@@ -6,10 +6,11 @@ namespace Tests\Integration\Website;
 
 use PhpPgAdmin\DDD\ValueObjects\Role;
 use PhpPgAdmin\Website\CreateRole;
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{PageBody, PageRedirect, RunningServer, TestEnvironment};
 
+#[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
 #[CoversMethod(CreateRole::class, 'handlePostRequest')]
 final class CreateRoleTest extends TestCase
 {
@@ -81,6 +82,23 @@ final class CreateRoleTest extends TestCase
         self::assertCount(1, $errors);
         // The error names the role in every language.
         self::assertStringContainsString($role, $errors[0]->textContent);
+    }
+
+    #[TestWith(['memberof[]'])]
+    #[TestWith(['members[]'])]
+    #[TestWith(['adminmembers[]'])]
+    public function testTheFormOffersARoleWithAnExpiryDateThatPhpCannotParse(string $memberships): void
+    {
+        $role = self::createRole(self::MEMBER_ROLE);
+        RunningServer::connection()->exec("ALTER ROLE \"{$role}\" VALID UNTIL '2031-12-31 04:05'");
+
+        // PHP takes 31/12/2031 for a day in the 31st month.
+        $body = RunningServer::withDateStyle('sql,dmy', static fn (): \DOMElement => PageBody::of(CreateRole::class));
+
+        self::assertCount(1, PageBody::query(
+            $body,
+            './/select[@id="' . $memberships . '"]/option[@value="' . rawurlencode($role) . '"]',
+        ));
     }
 
     #[\Override]

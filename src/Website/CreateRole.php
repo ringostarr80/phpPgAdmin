@@ -303,13 +303,7 @@ class CreateRole extends Website
 
         $serverSession = Logins::serverSession($serverId, Config::getServers());
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-        $roles = $db?->getRoles() ?? [];
-        $membersSelectionValues = [];
-
-        foreach ($roles as $dbRole) {
-            $membersSelectionValues[] = $dbRole->Name;
-        }
-
+        $membersSelectionValues = $db?->getRoleNames() ?? [];
         $currentMembersOf = [];
         $currentMembers = [];
         $currentAdminMembers = [];

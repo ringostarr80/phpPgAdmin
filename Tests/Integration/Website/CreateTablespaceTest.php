@@ -102,6 +102,27 @@ final class CreateTablespaceTest extends TestCase
         self::assertSame($sortedValues, $values);
     }
 
+    public function testTheFormOffersARoleWithAnExpiryDateThatPhpCannotParse(): void
+    {
+        $this->otherOwner = OtherOwner::create();
+        RunningServer::connection()->exec(
+            'ALTER ROLE "' . OtherOwner::name() . "\" VALID UNTIL '2031-12-31 04:05'",
+        );
+        // Selects the role, which only works for one that the form offers.
+        $_POST = [Tablespace::FORM_ID_OWNER => rawurlencode(OtherOwner::name())];
+
+        // PHP takes 31/12/2031 for a day in the 31st month.
+        $body = RunningServer::withDateStyle(
+            'sql,dmy',
+            static fn (): \DOMElement => PageBody::of(CreateTablespace::class),
+        );
+
+        self::assertSame(
+            [rawurlencode(OtherOwner::name())],
+            PageBody::selectedValues(PageBody::onlyElement($body, 'form'), Tablespace::FORM_ID_OWNER),
+        );
+    }
+
     #[\Override]
     protected function setUp(): void
     {

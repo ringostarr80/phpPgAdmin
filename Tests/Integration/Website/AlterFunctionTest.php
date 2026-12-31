@@ -200,14 +200,9 @@ final class AlterFunctionTest extends TestCase
     {
         $this->create(self::ADD_NUMBERS);
         $this->connection->exec('CREATE ROLE ' . self::quote(self::owner()) . " VALID UNTIL '2031-12-31 04:05'");
-        // PHP takes 31/12/2031 for a day in the 31st month. Only the connection of the page writes dates like that.
-        putenv('PGOPTIONS=-c datestyle=sql,dmy');
 
-        try {
-            $form = self::form();
-        } finally {
-            putenv('PGOPTIONS');
-        }
+        // PHP takes 31/12/2031 for a day in the 31st month.
+        $form = RunningServer::withDateStyle('sql,dmy', self::form(...));
 
         self::assertContains(self::owner(), self::values($form, './/select[@id="formOwner"]/option'));
     }

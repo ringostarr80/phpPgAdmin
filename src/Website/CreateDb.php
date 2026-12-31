@@ -16,7 +16,7 @@ final class CreateDb extends Website
         parent::__construct();
 
         if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->handlePostRequest();
+            self::redirectTo($this->handlePostRequest());
         }
     }
 
@@ -305,45 +305,52 @@ final class CreateDb extends Website
         return _('Databases');
     }
 
-    private function handlePostRequest(): void
+    /**
+     * It leaves leading to the next page to the constructor, whose die would end the tests.
+     *
+     * @return ?string The page to lead to, or null to show this page again.
+     */
+    private function handlePostRequest(): ?string
     {
         $formName = RequestParameter::getString('formName') ?? '';
 
-        if ($formName !== '') {
-            $serverId = RequestParameter::getString('server') ?? '';
-            $serverSession = Logins::serverSession($serverId, Config::getServers());
-            $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-
-            if (!is_null($db)) {
-                try {
-                    $db->createDatabase(
-                        database: $formName,
-                        encoding: RequestParameter::getString('formEncoding') ?? '',
-                        tablespace: RequestParameter::getString('formTablespace') ?? '',
-                        comment: RequestParameter::getString('formComment') ?? '',
-                        template: RequestParameter::getString('formTemplate') ?? 'template1',
-                        lcCollate: RequestParameter::getString('formCollate') ?? '',
-                        lcCType: RequestParameter::getString('formCType') ?? '',
-                    );
-
-                    if (!headers_sent()) {
-                        $redirectUrl = 'all_db.php';
-                        $redirectUrlParams = [
-                            'server' => $serverId,
-                            'subject' => 'server',
-                        ];
-                        header('Location: ' . $redirectUrl . '?' . http_build_query($redirectUrlParams));
-                        die;
-                    }
-
-                    $this->message = _('Database creation failed.');
-                } catch (\PDOException $e) {
-                    $this->message = _('Database creation failed.');
-                    $this->pdoException = $e;
-                }
-            }
-        } else {
+        if ($formName === '') {
             $this->message = _('You must give a name for your database.');
+
+            return null;
         }
+
+        $serverId = RequestParameter::getString('server') ?? '';
+        $serverSession = Logins::serverSession($serverId, Config::getServers());
+        $db = PhpPgAdminConnection::createFromServerSession($serverSession);
+
+        if (is_null($db)) {
+            return null;
+        }
+
+        try {
+            $db->createDatabase(
+                database: $formName,
+                encoding: RequestParameter::getString('formEncoding') ?? '',
+                tablespace: RequestParameter::getString('formTablespace') ?? '',
+                comment: RequestParameter::getString('formComment') ?? '',
+                template: RequestParameter::getString('formTemplate') ?? 'template1',
+                lcCollate: RequestParameter::getString('formCollate') ?? '',
+                lcCType: RequestParameter::getString('formCType') ?? '',
+            );
+
+            $redirectUrl = 'all_db.php';
+            $redirectUrlParams = [
+                'server' => $serverId,
+                'subject' => 'server',
+            ];
+
+            return $redirectUrl . '?' . http_build_query($redirectUrlParams);
+        } catch (\PDOException $e) {
+            $this->message = _('Database creation failed.');
+            $this->pdoException = $e;
+        }
+
+        return null;
     }
 }

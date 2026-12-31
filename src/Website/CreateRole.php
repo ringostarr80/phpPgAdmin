@@ -192,6 +192,7 @@ class CreateRole extends Website
         string $serverId,
         ?Role $role,
         bool $isNameReadonly,
+        ?Expiry $storedExpiry = null,
     ): \DOMElement {
         $table = $dom->createElement('table');
         $table->setAttribute('class', 'form-table');
@@ -303,9 +304,15 @@ class CreateRole extends Website
         ];
         $trExpires = WebsiteComponents::buildTableRowForInputFormular($dom, $expiresSpecs);
 
-        // The empty field alone would look like a password that never expires.
-        if ($expiry?->toInputValue() === '') {
-            $trExpires->lastElementChild?->appendChild(self::buildKeptExpiryLabel($dom, $expiry));
+        // The empty field alone would look like a password that never expires. After a failed alter, the checkbox stays
+        // even if it was unchecked or a date was entered, as nothing else in the form brings the expiry back.
+        $keptExpiry = $expiry?->toInputValue() === ''
+            ? $expiry
+            : $storedExpiry;
+
+        if ($keptExpiry?->toInputValue() === '') {
+            $isChecked = $keptExpiry === $expiry || !is_null(RequestParameter::getPostedString('formKeptExpiry'));
+            $trExpires->lastElementChild?->appendChild(self::buildKeptExpiryLabel($dom, $keptExpiry, $isChecked));
         }
 
         $serverSession = Logins::serverSession($serverId, Config::getServers());
@@ -377,16 +384,19 @@ class CreateRole extends Website
     }
 
     /**
-     * A checked checkbox with an expiry that the field for the date cannot show, like -infinity. It posts the expiry,
-     * so the role keeps it, unless the checkbox is unchecked or a date is entered.
+     * A checkbox with an expiry that the field for the date cannot show, like -infinity. If checked, it posts the
+     * expiry, so the role keeps it, unless a date is entered.
      */
-    private static function buildKeptExpiryLabel(\DOMDocument $dom, Expiry $expiry): \DOMElement
+    private static function buildKeptExpiryLabel(\DOMDocument $dom, Expiry $expiry, bool $isChecked): \DOMElement
     {
         $checkbox = $dom->createElement('input');
         $checkbox->setAttribute('type', 'checkbox');
         $checkbox->setAttribute('name', 'formKeptExpiry');
         $checkbox->setAttribute('value', (string)$expiry);
-        $checkbox->setAttribute('checked', 'checked');
+
+        if ($isChecked) {
+            $checkbox->setAttribute('checked', 'checked');
+        }
 
         $label = $dom->createElement('label');
         $label->appendChild($checkbox);

@@ -46,11 +46,13 @@ final class AlterRole extends CreateRole
         $form->setAttribute('method', 'post');
 
         $role = null;
+        $storedExpiry = null;
 
         if (!is_null($rolename)) {
             $serverSession = Logins::serverSession($serverId, Config::getServers());
             $db = PhpPgAdminConnection::createFromServerSession($serverSession);
             $role = $db?->getRole($rolename);
+            $storedExpiry = $role?->Expires;
 
             // After a failed alter, the form shows what was entered, even if the role is gone. Without the name, which
             // a browser always posts, the fields did not arrive.
@@ -60,7 +62,13 @@ final class AlterRole extends CreateRole
         }
 
         // The field only shows the name, the form cannot rename the role.
-        $form->appendChild(self::buildCreateOrEditRoleTable($dom, $serverId, $role, isNameReadonly: true));
+        $form->appendChild(self::buildCreateOrEditRoleTable(
+            $dom,
+            $serverId,
+            $role,
+            isNameReadonly: true,
+            storedExpiry: $storedExpiry,
+        ));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, $role));
 
         $body->append($form);

@@ -190,6 +190,35 @@ final class AlterRoleTest extends TestCase
         self::assertSame($expiry, PageBody::fieldValue($form, 'formExpires'));
     }
 
+    /**
+     * @param string $entered What was entered in the field, which cannot show the stored expiry.
+     */
+    #[TestWith(['', true])]
+    #[TestWith(['', false])]
+    #[TestWith(['2031-02-03T04:05', true])]
+    #[TestWith(['2031-02-03T04:05', false])]
+    public function testAfterAFailedAlterTheCheckboxOfAnExpiryThatTheFieldCannotShowStaysAsItWas(
+        string $entered,
+        bool $isChecked,
+    ): void {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+        $_POST = [
+            'formExpires' => $entered,
+            Role::FORM_ID_NAME => $role,
+            ...($isChecked ? ['formKeptExpiry' => '-infinity'] : []),
+        ];
+
+        $form = self::form();
+
+        self::assertSame($entered, PageBody::fieldValue($form, 'formExpires'));
+        $labels = self::keptExpiryLabels($form);
+        self::assertCount(1, $labels);
+        self::assertSame('-infinity', $labels[0]->textContent);
+        $checkbox = PageBody::onlyElement($labels[0], 'input');
+        self::assertSame('-infinity', $checkbox->getAttribute('value'));
+        self::assertSame($isChecked, $checkbox->hasAttribute('checked'));
+    }
+
     public function testAfterAFailedAlterOfARoleThatIsGoneTheFormKeepsWhatWasEntered(): void
     {
         $_GET['rolename'] = self::MISSING_ROLE;

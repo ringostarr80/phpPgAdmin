@@ -295,11 +295,17 @@ final class AlterFunction extends CreateFunction
     }
 
     /**
-     * What was entered in the field, else the value of the routine, which the form shows at first.
+     * What was entered in the field, else the value of the routine, which the form shows at first. What was entered
+     * only counts with the version that it was posted with. Next to the current version, it would undo with the next
+     * post what somebody else changed.
      */
     private static function entered(string $name, string $value): string
     {
-        return RequestParameter::getPostedString($name) ?? $value;
+        $entered = FormVersion::isPosted()
+            ? RequestParameter::getPostedString($name)
+            : null;
+
+        return $entered ?? $value;
     }
 
     /**
@@ -352,11 +358,7 @@ final class AlterFunction extends CreateFunction
      */
     private static function enteredInSelect(string $name, string $value): string
     {
-        $entered = RequestParameter::getPostedString($name);
-
-        return is_null($entered)
-            ? $value
-            : rawurldecode($entered);
+        return rawurldecode(self::entered($name, rawurlencode($value)));
     }
 
     /**

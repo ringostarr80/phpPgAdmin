@@ -600,6 +600,28 @@ final class AlterFunctionTest extends TestCase
         self::assertEquals($routine, $this->reread($routine));
     }
 
+    /**
+     * Like a form that was opened before the page had a version. Next to the current version, the entered values would
+     * undo with the next post what somebody else changed.
+     */
+    #[TestWith([self::ADD_NUMBERS])]
+    #[TestWith([self::COUNT_TO])]
+    #[TestWith([self::HANDLER])]
+    #[TestWith([self::DO_NOTHING])]
+    public function testAFormThatArrivesWithoutItsVersionAltersNothingAndShowsTheRoutineAsItIs(string $statement): void
+    {
+        $routine = $this->create($statement);
+        $form = self::form();
+        // The same values as in a link, but posted.
+        $_POST = ['alter' => 'Alter', ...self::fieldsInTheUrl()];
+
+        self::assertNull(PageRedirect::afterPost(AlterFunction::class));
+        $formAfterwards = PageBody::onlyElement(PageBody::afterPost(AlterFunction::class), 'form');
+
+        self::assertEquals($routine, $this->reread($routine));
+        self::assertSame(self::shownValues($form), self::shownValues($formAfterwards));
+    }
+
     public function testAFormThatArrivesWithoutItsFieldsAltersNothingWithTheVersionInTheUrl(): void
     {
         $routine = $this->create(self::COUNT_TO);

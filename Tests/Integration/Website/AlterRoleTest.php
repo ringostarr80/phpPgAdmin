@@ -219,6 +219,26 @@ final class AlterRoleTest extends TestCase
         self::assertSame($isChecked, $checkbox->hasAttribute('checked'));
     }
 
+    /**
+     * An attempt with a year after 9999 left a checked checkbox for that expiry in the form.
+     */
+    public function testAfterAFailedAlterTheCheckboxOfAnotherExpiryDoesNotCheckTheOneOfTheStoredExpiry(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+        $_POST = [
+            'formExpires' => '2032-01-01T00:00',
+            'formKeptExpiry' => '20000-01-01T00:00',
+            Role::FORM_ID_NAME => $role,
+        ];
+
+        $labels = self::keptExpiryLabels(self::form());
+
+        self::assertCount(1, $labels);
+        $checkbox = PageBody::onlyElement($labels[0], 'input');
+        self::assertSame('-infinity', $checkbox->getAttribute('value'));
+        self::assertFalse($checkbox->hasAttribute('checked'));
+    }
+
     public function testAfterAFailedAlterOfARoleThatIsGoneTheFormKeepsWhatWasEntered(): void
     {
         $_GET['rolename'] = self::MISSING_ROLE;

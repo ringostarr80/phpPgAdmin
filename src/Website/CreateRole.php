@@ -311,7 +311,9 @@ class CreateRole extends Website
             : $storedExpiry;
 
         if ($keptExpiry?->toInputValue() === '') {
-            $isChecked = $keptExpiry === $expiry || !is_null(RequestParameter::getPostedString('formKeptExpiry'));
+            // The posted expiry can also be another one, from an earlier attempt with a year after 9999.
+            $isChecked = $keptExpiry === $expiry
+                || RequestParameter::getPostedString('formKeptExpiry') === (string)$keptExpiry;
             $trExpires->lastElementChild?->appendChild(self::buildKeptExpiryLabel($dom, $keptExpiry, $isChecked));
         }
 

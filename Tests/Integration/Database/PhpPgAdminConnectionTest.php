@@ -394,10 +394,13 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame('', $database['datcomment']);
     }
 
-    #[TestWith([self::COMMENT_WITH_LF])]
-    #[TestWith(["Line 1\rLine 2"])]
-    public function testAlterDatabaseKeepsTheLineBreaksOfAnUnchangedComment(string $storedComment): void
-    {
+    #[TestWith([self::COMMENT_WITH_LF, self::COMMENT_AS_POSTED])]
+    #[TestWith(["Line 1\rLine 2", self::COMMENT_AS_POSTED])]
+    #[TestWith([self::COMMENT_AS_POSTED, self::COMMENT_WITH_LF])]
+    public function testAlterDatabaseKeepsTheLineBreaksOfAnUnchangedComment(
+        string $storedComment,
+        string $comment,
+    ): void {
         $this->createTheUser();
         $this->createADatabaseOfTheUser($storedComment);
         $connection = self::connection();
@@ -405,7 +408,7 @@ final class PhpPgAdminConnectionTest extends TestCase
         $connection->alterDatabase(
             dbName: self::databaseOfTheUser(),
             newName: self::databaseOfTheUser(),
-            comment: self::COMMENT_AS_POSTED,
+            comment: $comment,
         );
 
         self::assertSame($storedComment, $connection->getDatabaseComment(self::databaseOfTheUser()));

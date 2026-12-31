@@ -42,7 +42,7 @@ final class AlterDb extends Website
                 dbName: $database,
                 newName: $newName,
                 newOwner: RequestParameter::getDecodedString('owner'),
-                comment: RequestParameter::getString('dbcomment'),
+                comment: RequestParameter::getText('dbcomment'),
             );
 
             if (!headers_sent()) {

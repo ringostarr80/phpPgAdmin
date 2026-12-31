@@ -333,7 +333,7 @@ final class CreateDb extends Website
                 database: $formName,
                 encoding: RequestParameter::getString('formEncoding') ?? '',
                 tablespace: RequestParameter::getString('formTablespace') ?? '',
-                comment: RequestParameter::getString('formComment') ?? '',
+                comment: RequestParameter::getText('formComment') ?? '',
                 template: RequestParameter::getString('formTemplate') ?? 'template1',
                 lcCollate: RequestParameter::getString('formCollate') ?? '',
                 lcCType: RequestParameter::getString('formCType') ?? '',

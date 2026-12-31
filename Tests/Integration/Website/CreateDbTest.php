@@ -54,7 +54,7 @@ final class CreateDbTest extends TestCase
         self::assertSame('Old data', PageBody::fieldValue($form, 'db-comment'));
     }
 
-    public function testACreateStoresTheCommentAndLeadsToTheDatabases(): void
+    public function testACreateStoresTheLineBreaksOfTheCommentAsLineFeedsAndLeadsToTheDatabases(): void
     {
         $connection = RunningServer::connection();
         $database = TestEnvironment::perThread('ppa_test_created_database');
@@ -64,13 +64,15 @@ final class CreateDbTest extends TestCase
         $_POST['formName'] = $database;
         // It takes no connections, so the tests running at the same time do not keep it from being copied.
         $_POST['formTemplate'] = 'template0';
+        // Browsers post every line break of a textarea as CRLF.
+        $_POST['formComment'] = "Line 1\r\nLine 2";
 
         try {
             self::assertSame(
                 ['all_db.php', ['server' => RunningServer::id(), 'subject' => 'server']],
                 PageRedirect::afterPost(CreateDb::class),
             );
-            self::assertSame('Old data', $connection->getDatabaseComment($database));
+            self::assertSame("Line 1\nLine 2", $connection->getDatabaseComment($database));
         } finally {
             $dropTheDatabase();
         }

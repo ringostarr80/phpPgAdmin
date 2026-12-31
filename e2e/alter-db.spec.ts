@@ -1,5 +1,6 @@
 import { test, expect, type Frame, type Page } from '@playwright/test';
 import { login, openInDetailFrame, pathOf, runningServerId } from './support/environment';
+import { executeSql } from './support/functions';
 
 /** With an escape character, which a field loses, and a line break, which a browser removes from a text field. */
 const DATABASE = 'ppa_e2e_\x1Balter\ndatabase';
@@ -53,6 +54,23 @@ test('Alter Database > a new comment does not rename the database', async ({ pag
   // Only a database that still has the name shows the comment.
   const altered = await openAlterDb(page, DATABASE);
   await expect(altered.locator(COMMENT_FIELD)).toHaveValue('Entered comment');
+});
+
+test('Alter Database > a new comment keeps line feeds as line breaks', async ({ page }) => {
+  const detail = await openAlterDb(page, DATABASE);
+  await detail.locator(COMMENT_FIELD).fill('Entered\ncomment');
+  await alter(detail);
+
+  // The browser posts the line breaks of a textarea as CRLF, which the page does not show.
+  await executeSql(
+    page,
+    `DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_catalog.pg_database WHERE datname = E'ppa_e2e_\\x1Balter\\ndatabase'
+          AND pg_catalog.shobj_description(oid, 'pg_database') = E'Entered\\ncomment') THEN
+        RAISE EXCEPTION 'The database has another comment';
+      END IF;
+    END $$`,
+  );
 });
 
 test('Alter Database > a new comment keeps the owner', async ({ page }) => {

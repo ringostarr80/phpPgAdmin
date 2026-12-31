@@ -56,6 +56,25 @@ final class CreateRoleTest extends TestCase
         self::assertSame([$adminMember], $connection->getMembers($role, onlyAdminMembers: true));
     }
 
+    public function testACreateTakesNoMembershipsFromTheUrl(): void
+    {
+        $role = TestEnvironment::perThread(self::CREATED_ROLE);
+        $_GET += [
+            'adminmembers' => [rawurlencode(self::createRole(self::ADMIN_MEMBER_ROLE))],
+            'memberof' => [rawurlencode(self::createRole(self::GROUP_ROLE))],
+            'members' => [rawurlencode(self::createRole(self::MEMBER_ROLE))],
+        ];
+        // A browser posts nothing for a select in which nothing is selected.
+        $_POST = [Role::FORM_ID_NAME => $role];
+
+        self::assertNotNull(PageRedirect::afterPost(CreateRole::class));
+
+        $connection = RunningServer::connection();
+        self::assertSame([], $connection->getMemberOf($role));
+        self::assertSame([], $connection->getMembers($role));
+        self::assertSame([], $connection->getMembers($role, onlyAdminMembers: true));
+    }
+
     public function testACreateWithAPasswordThatDoesNotMatchItsConfirmationCreatesNoRole(): void
     {
         $role = TestEnvironment::perThread(self::CREATED_ROLE);

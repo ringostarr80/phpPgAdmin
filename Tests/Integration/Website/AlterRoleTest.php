@@ -369,6 +369,32 @@ final class AlterRoleTest extends TestCase
         self::assertSame([$adminMember], $connection->getMembers($role, onlyAdminMembers: true));
     }
 
+    public function testAnAlterWithoutSelectedMembershipsTakesNoneFromTheUrl(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        $group = self::createRole(self::GROUP_ROLE);
+        $member = self::createRole(self::MEMBER_ROLE);
+        $adminMember = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$member}\"");
+        $connection->exec("GRANT \"{$role}\" TO \"{$adminMember}\" WITH ADMIN OPTION");
+        $_GET += [
+            'adminmembers' => [rawurlencode($adminMember)],
+            'memberof' => [rawurlencode($group)],
+            'members' => [rawurlencode($member)],
+        ];
+        // A browser posts nothing for a select in which nothing is selected.
+        $_POST = [Role::FORM_ID_NAME => $role];
+
+        self::assertNotNull(PageRedirect::afterPost(AlterRole::class));
+
+        self::assertSame([], $connection->getMemberOf($role));
+        // An admin member that is not selected any more loses only the admin option and stays a member.
+        self::assertSame([$adminMember], $connection->getMembers($role));
+        self::assertSame([], $connection->getMembers($role, onlyAdminMembers: true));
+    }
+
     #[\Override]
     protected function setUp(): void
     {

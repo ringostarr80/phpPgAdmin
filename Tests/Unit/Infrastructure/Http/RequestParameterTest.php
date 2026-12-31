@@ -54,8 +54,10 @@ final class RequestParameterTest extends TestCase
         self::assertSame("\x1Bdata+owner\n100%25", RequestParameter::getDecodedString('owner'));
     }
 
-    public function testGetDecodedStringWithoutTheParameterReturnsNull(): void
+    public function testGetDecodedStringWithoutTheParameterInThePostedFormReturnsNull(): void
     {
+        $_GET['owner'] = 'query';
+
         self::assertNull(RequestParameter::getDecodedString('owner'));
     }
 
@@ -66,9 +68,33 @@ final class RequestParameterTest extends TestCase
         self::assertSame(["\x1Bfirst+member\n100%25", 'second'], RequestParameter::getDecodedStrings('members'));
     }
 
-    public function testGetDecodedStringsWithoutTheParameterReturnsNone(): void
+    public function testGetDecodedStringsWithoutTheParameterInThePostedFormReturnsNone(): void
     {
+        $_GET['members'] = ['query'];
+
         self::assertSame([], RequestParameter::getDecodedStrings('members'));
+    }
+
+    public function testGetPostedArrayReturnsTheValueOfThePostedForm(): void
+    {
+        $_POST['ids'] = ['1', '2'];
+        $_GET['ids'] = ['query'];
+
+        self::assertSame(['1', '2'], RequestParameter::getPostedArray('ids'));
+    }
+
+    public function testGetPostedArrayIgnoresTheQuery(): void
+    {
+        $_GET['ids'] = ['query'];
+
+        self::assertNull(RequestParameter::getPostedArray('ids'));
+    }
+
+    public function testGetPostedArraySkipsAString(): void
+    {
+        $_POST['ids'] = 'form';
+
+        self::assertNull(RequestParameter::getPostedArray('ids'));
     }
 
     public function testGetPostedStringReturnsTheValueOfThePostedForm(): void

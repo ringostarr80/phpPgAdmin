@@ -32,12 +32,12 @@ final class RequestParameter
     }
 
     /**
-     * Like getString(), for a select whose values are encoded with rawurlencode(), so that an attribute cannot lose
-     * characters of them.
+     * Like getPostedString(), for a select whose values are encoded with rawurlencode(), so that an attribute cannot
+     * lose characters of them.
      */
     public static function getDecodedString(string $name): ?string
     {
-        $value = self::getString($name);
+        $value = self::getPostedString($name);
 
         return is_null($value)
             ? null
@@ -51,7 +51,7 @@ final class RequestParameter
      */
     public static function getDecodedStrings(string $name): array
     {
-        $values = array_filter(self::getArray($name) ?? [], is_string(...));
+        $values = array_filter(self::getPostedArray($name) ?? [], is_string(...));
 
         return array_map(rawurldecode(...), array_values($values));
     }
@@ -74,6 +74,21 @@ final class RequestParameter
         return self::withoutControlCharacters($value) === self::withoutControlCharacters($shownValue)
             ? $shownValue
             : $value;
+    }
+
+    /**
+     * Like getPostedString(), for a field that posts several values. Browsers leave it out when none is chosen, so a
+     * value in the query would count as a chosen one.
+     *
+     * @return ?array<mixed>
+     */
+    public static function getPostedArray(string $name): ?array
+    {
+        $value = $_POST[$name] ?? null;
+
+        return is_array($value)
+            ? $value
+            : null;
     }
 
     /**

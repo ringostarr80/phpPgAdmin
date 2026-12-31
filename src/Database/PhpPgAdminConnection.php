@@ -500,8 +500,11 @@ final class PhpPgAdminConnection extends \PDO
     {
         $sql = "SELECT description
             FROM pg_catalog.pg_database
-                JOIN pg_catalog.pg_shdescription ON (oid=objoid AND classoid='pg_database'::regclass)
-            WHERE pg_database.datname = :database";
+                JOIN pg_catalog.pg_shdescription ON (
+                    oid OPERATOR(pg_catalog.=) objoid
+                    AND classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_database'::pg_catalog.regclass
+                )
+            WHERE pg_database.datname OPERATOR(pg_catalog.=) :database";
         $sqlParams = ['database' => $database];
         $statement = $this->prepare($sql);
         $statement->execute($sqlParams);
@@ -531,7 +534,7 @@ final class PhpPgAdminConnection extends \PDO
         // Any role can own a database, also one that cannot log in, which pg_user leaves out.
         $sql = "SELECT pg_catalog.pg_get_userbyid(datdba)
             FROM pg_catalog.pg_database
-            WHERE datname = :database";
+            WHERE datname OPERATOR(pg_catalog.=) :database";
         $sqlParams = [
             'database' => $database,
         ];
@@ -566,28 +569,29 @@ final class PhpPgAdminConnection extends \PDO
 
         if (Config::ownedOnly() && !$this->isSuperUser()) {
             // Without a user, pg_has_role() checks the user of the connection.
-            $whereClause .= " AND pg_has_role(pr.rolname, 'USAGE')";
+            $whereClause .= " AND pg_catalog.pg_has_role(pr.rolname, 'USAGE')";
         }
 
         $orderBy = "pdb.datname";
 
         $sql = "
-            SELECT pdb.datname AS datname, pr.rolname AS datowner, pg_encoding_to_char(encoding) AS datencoding,
-                pdb.datcollate, pdb.datctype,
+            SELECT pdb.datname AS datname, pr.rolname AS datowner,
+                pg_catalog.pg_encoding_to_char(encoding) AS datencoding, pdb.datcollate, pdb.datctype,
                 (SELECT description
                     FROM pg_catalog.pg_shdescription pd
-                    WHERE pdb.oid=pd.objoid AND pd.classoid='pg_database'::regclass
+                    WHERE pdb.oid OPERATOR(pg_catalog.=) pd.objoid
+                        AND pd.classoid OPERATOR(pg_catalog.=) 'pg_catalog.pg_database'::pg_catalog.regclass
                 ) AS datcomment,
                 (SELECT spcname
                     FROM pg_catalog.pg_tablespace pt
-                    WHERE pt.oid=pdb.dattablespace
+                    WHERE pt.oid OPERATOR(pg_catalog.=) pdb.dattablespace
                 ) AS tablespace,
                 CASE WHEN pg_catalog.has_database_privilege(current_user, pdb.oid, 'CONNECT')
                     THEN pg_catalog.pg_database_size(pdb.oid)
                     ELSE -1 -- set this magic value, which we will convert to no access later
                 END AS dbsize
             FROM pg_catalog.pg_database pdb
-                LEFT JOIN pg_catalog.pg_roles pr ON (pdb.datdba = pr.oid)
+                LEFT JOIN pg_catalog.pg_roles pr ON (pdb.datdba OPERATOR(pg_catalog.=) pr.oid)
             WHERE {$whereClause}
             ORDER BY {$orderBy}";
 

@@ -31,6 +31,8 @@ final class ForeignOperatorsTest extends TestCase
      */
     private const SEARCH_PATH_WITH_PG_CATALOG = 'pg_catalog, public';
 
+    private const DATABASE = 'postgres';
+
     private PhpPgAdminConnection $connection;
 
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
@@ -48,16 +50,84 @@ final class ForeignOperatorsTest extends TestCase
         self::assertSame($collations, $this->connection->getAvailableCollations());
     }
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetDatabaseCommentCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->createNamesakes();
+        $this->connection->beginTransaction();
+
+        try {
+            $this->connection->exec('COMMENT ON DATABASE ' . self::DATABASE . " IS 'Maintenance'");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            self::assertSame('Maintenance', $this->connection->getDatabaseComment(self::DATABASE));
+        } finally {
+            // Brings back the comment of the server.
+            $this->connection->rollBack();
+        }
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetDatabaseOwnerCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $owner = $this->connection->getDatabaseOwner(self::DATABASE);
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertNotNull($owner);
+        self::assertSame($owner, $this->connection->getDatabaseOwner(self::DATABASE));
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetDatabasesCallsNoOperatorOrFunctionOfAnotherSchema(string $searchPath): void
+    {
+        $this->createTrap('pg_encoding_to_char(integer)', returns: 'name');
+        $this->createNamesakes();
+        $this->connection->beginTransaction();
+
+        try {
+            // The query compares the catalog of a comment only when the database has one.
+            $this->connection->exec('COMMENT ON DATABASE ' . self::DATABASE . " IS 'Maintenance'");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            self::assertSame('Maintenance', $this->database()['datcomment']);
+        } finally {
+            // Brings back the comment of the server.
+            $this->connection->rollBack();
+        }
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetDatabasesCallsNoFunctionOfAnotherSchemaToFindThoseOfTheUser(string $searchPath): void
+    {
+        $this->createTrap('pg_has_role(name, text)', returns: 'boolean');
+        $this->configure('owned_only', true);
+        $owner = $this->database()['datowner'];
+        $role = '"' . TestEnvironment::perThread('ppa_test_foreign_operators') . '"';
+        $this->connection->beginTransaction();
+
+        try {
+            // A superuser sees all databases. A member of the role that owns a database sees it as well, and may use
+            // the schema with the function.
+            $this->connection->exec("CREATE ROLE {$role}; GRANT \"{$owner}\" TO {$role}; SET LOCAL ROLE {$role}");
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            self::assertFalse($this->connection->isSuperUser());
+            self::assertSame($owner, $this->database()['datowner']);
+        } finally {
+            // Removes the role as well.
+            $this->connection->rollBack();
+        }
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function testGetSchemaNamesCallsNoOperatorOfAnotherSchema(bool $showSystem): void
     {
-        $conf = new \ReflectionProperty(Config::class, 'conf');
-        // Reads the configuration file.
-        Config::showSystem();
-        $configuration = $conf->getValue();
-        self::assertIsArray($configuration);
-        $conf->setValue(null, ['show_system' => $showSystem] + $configuration);
+        $this->configure('show_system', $showSystem);
         $this->search(self::quotedSchema());
 
         self::assertContains(self::schema(), $this->connection->getSchemaNames());
@@ -205,10 +275,14 @@ final class ForeignOperatorsTest extends TestCase
             END
             \$do\$",
         );
-        // LIKE calls this one.
+        $this->createTrap('trap(oid, regclass)', returns: 'boolean');
+        // LIKE calls the first one.
         $this->connection->exec(
             'CREATE OPERATOR ' . self::quotedSchema() . '.~~ (
                 FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = name, RIGHTARG = name
+            );
+            CREATE OPERATOR ' . self::quotedSchema() . '.= (
+                FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = oid, RIGHTARG = regclass
             )',
         );
     }
@@ -220,6 +294,53 @@ final class ForeignOperatorsTest extends TestCase
         // Config reads the configuration file again.
         (new \ReflectionProperty(Config::class, 'conf'))->setValue(null, null);
         $_SESSION = [];
+    }
+
+    private function configure(string $setting, bool $value): void
+    {
+        $conf = new \ReflectionProperty(Config::class, 'conf');
+        // Reads the configuration file.
+        Config::showSystem();
+        $configuration = $conf->getValue();
+        self::assertIsArray($configuration);
+        $conf->setValue(null, [$setting => $value] + $configuration);
+    }
+
+    /**
+     * Creates a function in the schema that fails when a query calls it.
+     */
+    private function createTrap(string $signature, string $returns): void
+    {
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".{$signature} RETURNS {$returns} LANGUAGE plpgsql
+                AS \$\$BEGIN RAISE EXCEPTION 'A query called a function of the schema.'; END\$\$",
+        );
+    }
+
+    /**
+     * Creates a view and a type that come before those of PostgreSQL when pg_catalog is behind the schema in the search
+     * path.
+     */
+    private function createNamesakes(): void
+    {
+        $this->connection->exec(
+            'CREATE VIEW ' . self::quotedSchema() . '.pg_database AS SELECT 1;
+            CREATE DOMAIN ' . self::quotedSchema() . '.regclass AS integer',
+        );
+    }
+
+    /**
+     * @return array{datcomment: string, datowner: string}
+     */
+    private function database(): array
+    {
+        foreach ($this->connection->getDatabases() as $database) {
+            if ($database['datname'] === self::DATABASE) {
+                return $database;
+            }
+        }
+
+        self::fail('The server has no database "' . self::DATABASE . '".');
     }
 
     private function search(string $searchPath): void

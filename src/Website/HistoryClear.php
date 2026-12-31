@@ -26,7 +26,7 @@ final class HistoryClear extends Website
 
         $serverId = RequestParameter::getString('server') ?? '';
         $selectedDatabase = RequestParameter::getString('database') ?? '';
-        $yes = RequestParameter::getString('yes');
+        $yes = RequestParameter::getPostedString('yes');
 
         if (!is_null($yes)) {
             History::clear($serverId, $selectedDatabase);

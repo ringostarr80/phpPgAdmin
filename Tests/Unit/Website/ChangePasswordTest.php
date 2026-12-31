@@ -123,6 +123,22 @@ final class ChangePasswordTest extends TestCase
         );
     }
 
+    public function testCancelLeadsBackToTheAccountEvenWithAnOkInTheUrl(): void
+    {
+        $_GET['ok'] = 'OK';
+        $_POST = [
+            'cancel' => 'Cancel',
+            'server' => self::SERVER_ID,
+            Role::FORM_ID_PASSWORD => self::PASSWORD,
+            Role::FORM_ID_PASSWORD_CONFIRMATION => self::PASSWORD,
+        ];
+
+        self::assertSame(
+            ['account.php', ['server' => self::SERVER_ID]],
+            PageRedirect::afterPost(ChangePassword::class),
+        );
+    }
+
     public function testAPasswordShorterThanTheMinimumLengthIsTooShort(): void
     {
         self::postTheForm('Entered', 'Entered');

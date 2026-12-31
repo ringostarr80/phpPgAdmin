@@ -199,6 +199,18 @@ final class CreateTablespaceTest extends TestCase
         );
     }
 
+    public function testACancelInTheUrlDoesNotCancelACreate(): void
+    {
+        $_GET['cancel'] = 'Cancel';
+        self::postTheForm(name: '');
+
+        self::assertNull(PageRedirect::afterPost(CreateTablespace::class));
+        self::assertSame(
+            ['You must give a name for your tablespace.'],
+            PageBody::messages(PageBody::afterPost(CreateTablespace::class)),
+        );
+    }
+
     public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void
     {
         self::assertSame(

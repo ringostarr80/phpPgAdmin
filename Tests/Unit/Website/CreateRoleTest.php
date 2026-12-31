@@ -199,6 +199,18 @@ final class CreateRoleTest extends TestCase
         );
     }
 
+    public function testACancelInTheUrlDoesNotCancelACreate(): void
+    {
+        $_GET['cancel'] = 'Cancel';
+        self::postTheForm([Role::FORM_ID_NAME => '']);
+
+        self::assertNull(PageRedirect::afterPost(CreateRole::class));
+        self::assertSame(
+            ['You must give a name for the role.'],
+            PageBody::messages(PageBody::afterPost(CreateRole::class)),
+        );
+    }
+
     public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void
     {
         self::assertSame(

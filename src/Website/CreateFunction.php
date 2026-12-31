@@ -84,7 +84,7 @@ class CreateFunction extends Website
             'subject' => 'schema',
         ]);
 
-        if (!is_null(RequestParameter::getString('cancel'))) {
+        if (!is_null(RequestParameter::getPostedString('cancel'))) {
             return $listUrl;
         }
 

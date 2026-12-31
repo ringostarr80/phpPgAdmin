@@ -27,7 +27,7 @@ final class HistoryDelete extends Website
         $queryId = RequestParameter::getString('queryid') ?? '';
         $serverId = RequestParameter::getString('server') ?? '';
         $selectedDatabase = RequestParameter::getString('database') ?? '';
-        $yes = RequestParameter::getString('yes');
+        $yes = RequestParameter::getPostedString('yes');
 
         if (!is_null($yes)) {
             History::deleteEntry($serverId, $selectedDatabase, $queryId);

@@ -250,6 +250,16 @@ final class CreateFunctionTest extends TestCase
         self::assertSame([], self::signatures());
     }
 
+    public function testACancelInTheUrlDoesNotCancelACreate(): void
+    {
+        $_GET['cancel'] = 'Cancel';
+        self::postAFunction();
+
+        self::assertSame(self::theList(), PageRedirect::afterPost(CreateFunction::class));
+        self::assertSame('Function created.', Session::consumeMessage());
+        self::assertCount(1, self::signatures());
+    }
+
     public function testACreateLeadsToTheListWithAMessage(): void
     {
         self::postAFunction();

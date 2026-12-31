@@ -94,4 +94,23 @@ test.describe('with queries in the history', () => {
     // The page leads back to the history of the database, not to the one of a similar name.
     expect(new URL(page.url()).searchParams.get('database')).toBe(DATABASE);
   });
+
+  // The forms post to the URL of their page, so the answer in it comes along with the one of the button.
+  test('History > a yes in the URL does not delete a query when the answer is no', async ({ page }) => {
+    await page.getByRole('row', { name: QUERIES[1] }).getByRole('link', { name: 'Delete' }).click();
+    await expect(page.locator('pre')).toHaveText(QUERIES[1]);
+    await page.goto(`${page.url()}&yes=Yes`);
+    await page.getByRole('button', { name: 'No' }).click();
+
+    await expect(queries(page)).toHaveText(QUERIES);
+  });
+
+  test('History > a yes in the URL does not clear the history when the answer is no', async ({ page }) => {
+    await page.getByRole('link', { name: 'Clear history' }).click();
+    await expect(page.getByText('Really clear history?')).toBeVisible();
+    await page.goto(`${page.url()}&yes=Yes`);
+    await page.getByRole('button', { name: 'No' }).click();
+
+    await expect(queries(page)).toHaveText(QUERIES);
+  });
 });

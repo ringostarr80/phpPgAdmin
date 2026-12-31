@@ -144,7 +144,7 @@ class CreateRole extends Website
      */
     protected static function buildUrlAfterCancel(): ?string
     {
-        if (is_null(RequestParameter::getString('cancel'))) {
+        if (is_null(RequestParameter::getPostedString('cancel'))) {
             return null;
         }
 

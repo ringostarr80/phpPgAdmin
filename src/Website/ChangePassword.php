@@ -77,7 +77,7 @@ final class ChangePassword extends Website
         $serverId = RequestParameter::getString('server') ?? '';
 
         // Like the legacy page, which changed the password only for its OK button.
-        if (is_null(RequestParameter::getString('ok'))) {
+        if (is_null(RequestParameter::getPostedString('ok'))) {
             return 'account.php?' . http_build_query(['server' => $serverId]);
         }
 

@@ -77,7 +77,7 @@ final class AlterFunction extends CreateFunction
         $serverId = RequestParameter::getString('server') ?? '';
         [$database, $schema] = self::databaseAndSchema();
 
-        if (!is_null(RequestParameter::getString('cancel'))) {
+        if (!is_null(RequestParameter::getPostedString('cancel'))) {
             return 'functions.php?' . http_build_query([
                 'database' => $database,
                 'schema' => $schema,

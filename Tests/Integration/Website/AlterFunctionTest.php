@@ -319,6 +319,18 @@ final class AlterFunctionTest extends TestCase
         self::assertSame('add_numbers', $this->reread($routine)->Signature->Name);
     }
 
+    public function testACancelInTheUrlDoesNotCancelAnAlter(): void
+    {
+        $routine = $this->create(self::ADD_NUMBERS);
+        $_GET['cancel'] = 'Cancel';
+        $_POST = self::posted(['formComment' => 'Altered']);
+
+        $redirect = PageRedirect::afterPost(AlterFunction::class);
+
+        self::assertSame('Function updated.', $redirect[1]['message'] ?? null);
+        self::assertSame('Altered', $this->reread($routine)->Comment);
+    }
+
     #[TestWith([self::ADD_NUMBERS, 'add_numbers (integer, integer)', 'Function updated.'])]
     #[TestWith([self::DO_NOTHING, 'do_nothing (integer)', 'Procedure updated.'])]
     public function testAnAlterLeadsToThePropertiesWithAMessage(

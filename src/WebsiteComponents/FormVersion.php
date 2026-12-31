@@ -32,6 +32,15 @@ final class FormVersion
     }
 
     /**
+     * Whether the posted form arrived with its version. In a form with the version as its last field, all the others
+     * arrived then too.
+     */
+    public static function isPosted(): bool
+    {
+        return !is_null(RequestParameter::getPostedString(self::FIELD_NAME));
+    }
+
+    /**
      * @param mixed $shown All that the page reads of the object. A change of something else does not matter, as long as
      *  the alter keeps it.
      * @return string Differs when any of it has changed.

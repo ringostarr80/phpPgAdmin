@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { login, openInDetailFrame, pathOf, runningServerId } from './support/environment';
+import { executeSql } from './support/functions';
 
 const ROLE = 'ppa_e2e_altered_role';
 /** With an escape character, which a field loses, and a line break, which a browser posts as CRLF from a select. */
@@ -201,4 +202,43 @@ test('Alter Role > a new connection limit keeps the members', async ({ page }) =
   await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
   await expect(detail.locator('#formConnLimit')).toHaveValue('7');
   await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([member]);
+});
+
+test('Alter Role > a form that was opened before somebody else altered the role is refused', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  await dropRole(page, MEMBER);
+  const member = encodeURIComponent(MEMBER);
+
+  for (const name of [MEMBER, ROLE]) {
+    const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+      form: { formConnLimit: '3', name },
+    });
+    expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+  }
+
+  const alterRole = `alter_role.php?${serverParams({ rolename: ROLE })}`;
+  const detail = await openInDetailFrame(page, alterRole);
+  await detail.locator('#formConnLimit').fill('7');
+  await executeSql(page, `ALTER ROLE ${ROLE} CREATEDB; GRANT ${ROLE} TO U&"ppa_e2e_\\001Bmember\\000Arole"`);
+  await detail.locator('input[name="alter"]').click();
+
+  await expect(detail.locator('p.message')).toHaveText(
+    'Role alter failed. - It was changed after this form was opened. Open the form again to see its current values.',
+  );
+  // The form keeps what was entered, and what it showed when it was opened.
+  await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+  await expect(detail.locator('#formCreateDB')).not.toBeChecked();
+  await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([]);
+
+  await detail.goto(`/${alterRole}`);
+  await expect(detail.locator('#formConnLimit')).toHaveValue('3');
+  await expect(detail.locator('#formCreateDB')).toBeChecked();
+  await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([member]);
+
+  // The form that was opened again has the new version.
+  await detail.locator('#formConnLimit').fill('7');
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
 });

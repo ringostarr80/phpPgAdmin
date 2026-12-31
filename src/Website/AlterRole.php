@@ -11,6 +11,7 @@ use PhpPgAdmin\DDD\ValueObjects\Role;
 use PhpPgAdmin\DDD\ValueObjects\Role\Memberships;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
+use PhpPgAdmin\WebsiteComponents\FormVersion;
 
 final class AlterRole extends CreateRole
 {
@@ -49,6 +50,7 @@ final class AlterRole extends CreateRole
         $role = null;
         $storedExpiry = null;
         $memberships = null;
+        $version = null;
 
         if (!is_null($rolename)) {
             $serverSession = Logins::serverSession($serverId, Config::getServers());
@@ -56,10 +58,11 @@ final class AlterRole extends CreateRole
             $role = $db?->getRole($rolename);
             $storedExpiry = $role?->Expires;
             $memberships = $db?->getMemberships($rolename);
+            $version = FormVersion::of([$role, $memberships]);
 
-            // After a failed alter, the form shows what was entered, even if the role is gone. Without the name, which
-            // a browser always posts, the fields did not arrive.
-            if (!is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
+            // After a failed alter, the form shows what was entered, even if the role is gone. Fields that did not
+            // arrive would look like unchecked attributes and deselected memberships.
+            if (FormVersion::isPosted()) {
                 $role = DTORole::createFromFormRequest(name: $rolename);
                 $memberships = DTORole::createMembershipsFromFormRequest();
             }
@@ -75,6 +78,12 @@ final class AlterRole extends CreateRole
             storedExpiry: $storedExpiry,
         ));
         $form->appendChild(self::buildCreateOrEditFormParagraphButtonsTable($dom, $serverId, $role));
+
+        // The last field, as PHP drops those beyond max_input_vars, which the members of a large group can exceed. So a
+        // form that arrives with its version arrived with all its fields.
+        if (!is_null($version)) {
+            $form->appendChild(FormVersion::buildField($dom, $version));
+        }
 
         $body->append($form);
 
@@ -95,12 +104,23 @@ final class AlterRole extends CreateRole
             return $urlAfterCancel;
         }
 
-        // PHP drops all the fields of a form beyond post_max_size, which would look like a form with nothing checked or
-        // selected, and take all attributes and memberships from the role. A browser always posts the readonly name.
-        if (is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
-            $this->message = _('Role alter failed.') . ' - ' . _(
-                'The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size).',
-            );
+        $serverId = RequestParameter::getString('server') ?? '';
+        $serverSession = Logins::serverSession($serverId, Config::getServers());
+        $db = PhpPgAdminConnection::createFromServerSession($serverSession);
+
+        if (is_null($db)) {
+            return null;
+        }
+
+        $rolename = RequestParameter::getString('rolename') ?? '';
+        $storedRole = $db->getRole($rolename);
+        // Without the role there is nothing to compare, and the alter fails with the error of PostgreSQL.
+        $refusal = is_null($storedRole)
+            ? null
+            : FormVersion::refusal(FormVersion::of([$storedRole, $db->getMemberships($rolename)]));
+
+        if (!is_null($refusal)) {
+            $this->message = _('Role alter failed.') . ' - ' . $refusal;
 
             return null;
         }
@@ -114,18 +134,7 @@ final class AlterRole extends CreateRole
             return null;
         }
 
-        $serverId = RequestParameter::getString('server') ?? '';
-        $serverSession = Logins::serverSession($serverId, Config::getServers());
-        $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-
-        if (is_null($db)) {
-            return null;
-        }
-
         try {
-            $rolename = RequestParameter::getString('rolename') ?? '';
-            $storedRole = $db->getRole($rolename);
-
             $db->updateRole(
                 role: DTORole::createFromFormRequest(name: $rolename, storedExpiry: $storedRole?->Expires),
                 password: $password,

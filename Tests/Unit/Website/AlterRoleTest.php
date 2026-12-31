@@ -49,8 +49,28 @@ final class AlterRoleTest extends TestCase
         self::assertFalse($form->hasAttribute('action'));
     }
 
-    public function testTheHiddenFieldsOfTheFormAreTheActionAndTheServer(): void
+    public function testTheHiddenFieldsOfTheFormAreTheActionTheServerAndTheVersion(): void
     {
+        $hiddenFields = PageBody::hiddenFields(self::form());
+
+        self::assertSame(['action', 'server', 'formVersion'], array_column($hiddenFields, 0));
+        self::assertSame(['save_create', self::SERVER_ID], array_slice(array_column($hiddenFields, 1), 0, 2));
+    }
+
+    /**
+     * PHP drops the last fields of a form with more than max_input_vars, which the version then tells.
+     */
+    public function testTheVersionIsTheLastFieldOfTheForm(): void
+    {
+        $fields = PageBody::query(self::form(), './/input | .//select | .//textarea | .//button');
+
+        self::assertSame('formVersion', array_pop($fields)?->getAttribute('name'));
+    }
+
+    public function testWithoutARoleInTheUrlTheFormHasNoVersion(): void
+    {
+        unset($_GET['rolename']);
+
         self::assertSame(
             [['action', 'save_create'], ['server', self::SERVER_ID]],
             PageBody::hiddenFields(self::form()),

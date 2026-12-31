@@ -60,6 +60,21 @@ final class FormVersionTest extends TestCase
         self::assertSame('posted version', $field->getAttribute('value'));
     }
 
+    public function testAFormIsPostedWithItsVersionWhicheverItIs(): void
+    {
+        $_POST = ['formVersion' => 'posted version'];
+
+        self::assertTrue(FormVersion::isPosted());
+    }
+
+    public function testAFormWithoutItsVersionIsNotPostedEvenWithTheVersionInTheUrl(): void
+    {
+        $_GET = ['formVersion' => 'version of the URL'];
+        $_POST = ['name' => 'auditor'];
+
+        self::assertFalse(FormVersion::isPosted());
+    }
+
     public function testAFormWithTheCurrentVersionIsNotRefused(): void
     {
         $_POST = ['formVersion' => 'current version'];

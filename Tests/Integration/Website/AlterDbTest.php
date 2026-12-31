@@ -8,9 +8,10 @@ use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\Website\AlterDb;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\{PageBody, RunningServer, TestEnvironment};
+use Tests\Support\{PageBody, PageRedirect, RunningServer, TestEnvironment};
 
 #[CoversMethod(AlterDb::class, 'buildHtmlBody')]
+#[CoversMethod(AlterDb::class, 'handlePostRequest')]
 #[CoversMethod(PhpPgAdminConnection::class, 'getDatabaseOwner')]
 final class AlterDbTest extends TestCase
 {
@@ -87,6 +88,55 @@ final class AlterDbTest extends TestCase
         ));
     }
 
+    public function testAnAlterStoresTheEnteredValuesAndLeadsToTheDatabases(): void
+    {
+        $connection = RunningServer::connection();
+        $_POST = [
+            // Browsers post every line break of a textarea as CRLF.
+            'dbcomment' => "Line 1\r\nLine 2",
+            'newname' => self::renamedDatabase(),
+            'owner' => rawurlencode(self::roleWithoutLogin()),
+        ];
+
+        try {
+            self::assertSame(
+                ['all_db.php', ['server' => RunningServer::id(), 'subject' => 'server']],
+                PageRedirect::afterPost(AlterDb::class),
+            );
+            self::assertSame(self::roleWithoutLogin(), $connection->getDatabaseOwner(self::renamedDatabase()));
+            self::assertSame("Line 1\nLine 2", $connection->getDatabaseComment(self::renamedDatabase()));
+        } finally {
+            // The other tests need the database as it was, also when the alter failed.
+            $name = is_null($connection->getDatabaseOwner(self::renamedDatabase()))
+                ? self::database()
+                : self::renamedDatabase();
+            $connection->alterDatabase($name, self::database(), self::owner(), self::COMMENT);
+        }
+    }
+
+    public function testAfterAFailedAlterThePageSaysSoWithTheErrorOfPostgreSql(): void
+    {
+        $_POST = [
+            'dbcomment' => self::COMMENT,
+            'newname' => self::database(),
+            'owner' => 'ppa_test_missing_role',
+        ];
+
+        $messages = PageBody::messages(PageBody::afterPost(AlterDb::class));
+
+        self::assertCount(1, $messages);
+        self::assertStringStartsWith('Database alter failed. - ', $messages[0]);
+        // The error names the role in every language.
+        self::assertStringContainsString('ppa_test_missing_role', $messages[0]);
+    }
+
+    public function testAnAlterWithoutTheFieldsOfTheFormFailsAndKeepsTheDatabaseAsItIs(): void
+    {
+        // Like a form larger than post_max_size, of which PHP drops all fields.
+        self::assertSame(['Database alter failed.'], PageBody::messages(PageBody::afterPost(AlterDb::class)));
+        self::assertSame(self::COMMENT, RunningServer::connection()->getDatabaseComment(self::database()));
+    }
+
     #[\Override]
     public static function setUpBeforeClass(): void
     {
@@ -145,6 +195,11 @@ final class AlterDbTest extends TestCase
         return TestEnvironment::perThread('ppa_test_R&D_altered_database');
     }
 
+    private static function renamedDatabase(): string
+    {
+        return TestEnvironment::perThread('ppa_test_renamed_altered_database');
+    }
+
     private static function owner(): string
     {
         return TestEnvironment::perThread('ppa_test_R&D_altered_owner');
@@ -160,6 +215,7 @@ final class AlterDbTest extends TestCase
         $connection = RunningServer::connection();
 
         $connection->exec('DROP DATABASE IF EXISTS "' . self::database() . '"');
+        $connection->exec('DROP DATABASE IF EXISTS "' . self::renamedDatabase() . '"');
         $connection->exec('DROP ROLE IF EXISTS "' . self::owner() . '"');
         $connection->exec('DROP ROLE IF EXISTS "' . self::roleWithoutLogin() . '"');
     }

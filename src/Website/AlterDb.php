@@ -15,48 +15,8 @@ final class AlterDb extends Website
     {
         parent::__construct();
 
-        if (!(isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST')) {
-            return;
-        }
-
-        $serverId = RequestParameter::getString('server') ?? '';
-
-        $database = RequestParameter::getString('database') ?? '';
-        $newName = RequestParameter::getEditedString('newname', $database);
-
-        if ($database === '' || is_null($newName)) {
-            $this->message = _('Database alter failed.');
-
-            return;
-        }
-
-        $serverSession = Logins::serverSession($serverId, Config::getServers());
-        $db = PhpPgAdminConnection::createFromServerSession($serverSession);
-
-        if (is_null($db)) {
-            return;
-        }
-
-        try {
-            $db->alterDatabase(
-                dbName: $database,
-                newName: $newName,
-                newOwner: RequestParameter::getDecodedString('owner'),
-                comment: RequestParameter::getText('dbcomment'),
-            );
-
-            if (!headers_sent()) {
-                $redirectUrl = 'all_db.php';
-                $redirectUrlParams = [
-                    'server' => $serverId,
-                    'subject' => 'server',
-                ];
-
-                header('Location: ' . $redirectUrl . '?' . http_build_query($redirectUrlParams));
-                die;
-            }
-        } catch (\PDOException $e) {
-            $this->message = _('Database alter failed.') . ' - ' . $e->getMessage();
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            self::redirectTo($this->handlePostRequest());
         }
     }
 
@@ -201,5 +161,52 @@ final class AlterDb extends Website
     protected function title(): string
     {
         return _('Databases');
+    }
+
+    /**
+     * Leaves leading to the next page to the constructor, whose die would end the tests.
+     *
+     * @return ?string The page to lead to, or null to show this page again.
+     */
+    private function handlePostRequest(): ?string
+    {
+        $serverId = RequestParameter::getString('server') ?? '';
+
+        $database = RequestParameter::getString('database') ?? '';
+        $newName = RequestParameter::getEditedString('newname', $database);
+
+        if ($database === '' || is_null($newName)) {
+            $this->message = _('Database alter failed.');
+
+            return null;
+        }
+
+        $serverSession = Logins::serverSession($serverId, Config::getServers());
+        $db = PhpPgAdminConnection::createFromServerSession($serverSession);
+
+        if (is_null($db)) {
+            return null;
+        }
+
+        try {
+            $db->alterDatabase(
+                dbName: $database,
+                newName: $newName,
+                newOwner: RequestParameter::getDecodedString('owner'),
+                comment: RequestParameter::getText('dbcomment'),
+            );
+
+            $redirectUrl = 'all_db.php';
+            $redirectUrlParams = [
+                'server' => $serverId,
+                'subject' => 'server',
+            ];
+
+            return $redirectUrl . '?' . http_build_query($redirectUrlParams);
+        } catch (\PDOException $e) {
+            $this->message = _('Database alter failed.') . ' - ' . $e->getMessage();
+        }
+
+        return null;
     }
 }

@@ -8,9 +8,10 @@ use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\Website\AlterDb;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\PageBody;
+use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(AlterDb::class, 'buildHtmlBody')]
+#[CoversMethod(AlterDb::class, 'handlePostRequest')]
 final class AlterDbTest extends TestCase
 {
     private const SERVER_ID = '127.0.0.1:5432:allow';
@@ -113,6 +114,21 @@ final class AlterDbTest extends TestCase
             'all_db.php?server=127.0.0.1%3A5432%3Aallow&subject=server',
             $cancel->getAttribute('href'),
         );
+    }
+
+    public function testWithoutADatabaseThePageSaysThatTheAlterFailed(): void
+    {
+        $_GET['database'] = '';
+        $_POST['newname'] = self::DATABASE;
+
+        self::assertSame(['Database alter failed.'], PageBody::messages(PageBody::afterPost(AlterDb::class)));
+    }
+
+    public function testWithoutALoginThePageShowsTheFormAgain(): void
+    {
+        $_POST['newname'] = self::DATABASE;
+
+        self::assertNull(PageRedirect::afterPost(AlterDb::class));
     }
 
     #[\Override]

@@ -6,7 +6,7 @@ namespace Tests\Integration\Database;
 
 use PhpPgAdmin\Config;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
-use PhpPgAdmin\DDD\ValueObjects\Routine;
+use PhpPgAdmin\DDD\ValueObjects\{Role, Routine};
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Implementation, Options, Signature};
 use PHPUnit\Framework\Attributes\{CoversClass, TestWith};
 use PHPUnit\Framework\TestCase;
@@ -34,6 +34,13 @@ final class ForeignOperatorsTest extends TestCase
     private const DATABASE = 'postgres';
 
     private const TABLESPACE = 'pg_default';
+
+    /**
+     * Every server has this role, and it is a member of the other one.
+     */
+    private const ROLE = 'pg_monitor';
+
+    private const ROLE_WITH_MEMBERS = 'pg_read_all_settings';
 
     private PhpPgAdminConnection $connection;
 
@@ -125,6 +132,50 @@ final class ForeignOperatorsTest extends TestCase
         }
     }
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetMemberOfCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->createNamesakes();
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertContains(self::ROLE_WITH_MEMBERS, $this->connection->getMemberOf(self::ROLE));
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetMembersCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->createNamesakes();
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertContains(self::ROLE, $this->connection->getMembers(self::ROLE_WITH_MEMBERS));
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetRoleCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertSame(self::ROLE, $this->connection->getRole(self::ROLE)?->Name);
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetRolesCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        $names = array_map(
+            static fn (Role $role): string => $role->Name,
+            $this->connection->getRoles(excludeRolename: self::ROLE),
+        );
+
+        self::assertContains(self::ROLE_WITH_MEMBERS, $names);
+        self::assertNotContains(self::ROLE, $names);
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function testGetSchemaNamesCallsNoOperatorOfAnotherSchema(bool $showSystem): void
@@ -204,6 +255,21 @@ final class ForeignOperatorsTest extends TestCase
         $this->search($searchPath);
 
         self::assertContains('integer', $this->connection->getTypeNames(self::schema()));
+    }
+
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testIsSuperUserCallsNoOperatorOfAnotherSchema(string $searchPath): void
+    {
+        // The tests connect as a superuser, as they create roles and databases.
+        $statement = $this->connection->query('SELECT current_user');
+        self::assertNotFalse($statement);
+        $username = $statement->fetchColumn();
+        self::assertIsString($username);
+        $this->createNamesakes();
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertTrue($this->connection->isSuperUser($username));
     }
 
     public function testGetRoutinesCallsNoOperatorOfAnotherSchemaForTheCommentBeforePostgreSql14(): void
@@ -340,6 +406,7 @@ final class ForeignOperatorsTest extends TestCase
             \$do\$",
         );
         $this->createTrap('trap(oid, regclass)', returns: 'boolean');
+        $this->createTrap('trap(boolean, boolean)', returns: 'boolean');
         // LIKE calls the first one, NOT LIKE the second one.
         $this->connection->exec(
             'CREATE OPERATOR ' . self::quotedSchema() . '.~~ (
@@ -350,6 +417,9 @@ final class ForeignOperatorsTest extends TestCase
             );
             CREATE OPERATOR ' . self::quotedSchema() . '.= (
                 FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = oid, RIGHTARG = regclass
+            );
+            CREATE OPERATOR ' . self::quotedSchema() . '.= (
+                FUNCTION = ' . self::quotedSchema() . '.trap, LEFTARG = boolean, RIGHTARG = boolean
             )',
         );
     }
@@ -391,8 +461,10 @@ final class ForeignOperatorsTest extends TestCase
     private function createNamesakes(): void
     {
         $this->connection->exec(
-            'CREATE VIEW ' . self::quotedSchema() . '.pg_database AS SELECT 1;
+            'CREATE VIEW ' . self::quotedSchema() . '.pg_auth_members AS SELECT 1;
+            CREATE VIEW ' . self::quotedSchema() . '.pg_database AS SELECT 1;
             CREATE VIEW ' . self::quotedSchema() . '.pg_tablespace AS SELECT 1;
+            CREATE VIEW ' . self::quotedSchema() . '.pg_user AS SELECT 1;
             CREATE DOMAIN ' . self::quotedSchema() . '.regclass AS integer',
         );
     }

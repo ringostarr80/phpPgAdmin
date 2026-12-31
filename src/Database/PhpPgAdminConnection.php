@@ -689,11 +689,11 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function getMemberOf(string $rolename): array
     {
-        $sql = "SELECT rolname FROM pg_catalog.pg_roles R, pg_auth_members M
-			WHERE R.oid = M.roleid
-				AND member IN (
+        $sql = "SELECT rolname FROM pg_catalog.pg_roles R, pg_catalog.pg_auth_members M
+			WHERE R.oid OPERATOR(pg_catalog.=) M.roleid
+				AND member OPERATOR(pg_catalog.=) ANY (
 					SELECT oid FROM pg_catalog.pg_roles
-					WHERE rolname = :rolename
+					WHERE rolname OPERATOR(pg_catalog.=) :rolename
                 )
 			ORDER BY rolname";
         $sqlParams = [
@@ -724,11 +724,11 @@ final class PhpPgAdminConnection extends \PDO
             ? 't'
             : 'f';
 
-        $sql = "SELECT rolname FROM pg_catalog.pg_roles R, pg_auth_members M
-			WHERE R.oid = M.member AND admin_option = :admin_option
-				AND roleid IN (
+        $sql = "SELECT rolname FROM pg_catalog.pg_roles R, pg_catalog.pg_auth_members M
+			WHERE R.oid OPERATOR(pg_catalog.=) M.member AND admin_option OPERATOR(pg_catalog.=) :admin_option
+				AND roleid OPERATOR(pg_catalog.=) ANY (
                     SELECT oid FROM pg_catalog.pg_roles
-					WHERE rolname = :rolename
+					WHERE rolname OPERATOR(pg_catalog.=) :rolename
                 )
 			ORDER BY rolname";
         $sqlParams = [
@@ -753,7 +753,7 @@ final class PhpPgAdminConnection extends \PDO
     {
         $sql = "SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolinherit,
             rolcanlogin, rolconnlimit, rolvaliduntil, rolconfig
-			FROM pg_catalog.pg_roles WHERE rolname=:rolename";
+			FROM pg_catalog.pg_roles WHERE rolname OPERATOR(pg_catalog.=) :rolename";
         $sqlParams = [
             'rolename' => $rolename,
         ];
@@ -802,7 +802,7 @@ final class PhpPgAdminConnection extends \PDO
         $sqlParams = [];
 
         if ($excludeRolename !== '') {
-            $sql .= ' WHERE rolname != :excludeRolename';
+            $sql .= ' WHERE rolname OPERATOR(pg_catalog.<>) :excludeRolename';
             $sqlParams['excludeRolename'] = $excludeRolename;
         }
 
@@ -1047,7 +1047,7 @@ final class PhpPgAdminConnection extends \PDO
             }
         }
 
-        $sql = "SELECT usesuper FROM pg_user WHERE usename = :username";
+        $sql = "SELECT usesuper FROM pg_catalog.pg_user WHERE usename OPERATOR(pg_catalog.=) :username";
         $statement = $this->prepare($sql);
         $statement->execute(['username' => $username]);
 

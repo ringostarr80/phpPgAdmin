@@ -118,6 +118,14 @@ final class RoleTest extends TestCase
         self::assertNull($role->Expires);
     }
 
+    public function testCreateFromFormRequestTakesNoKeptExpiryFromTheQuery(): void
+    {
+        $_GET = ['formKeptExpiry' => '-infinity'];
+        $_POST = ['formExpires' => ''];
+
+        self::assertNull(DTORole::createFromFormRequest()->Expires);
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -128,6 +136,7 @@ final class RoleTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
+        $_GET = [];
         $_POST = [];
     }
 }

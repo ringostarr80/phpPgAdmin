@@ -99,9 +99,10 @@ abstract readonly class Role
         $connLimit = RequestParameter::getString('formConnLimit') ?? '';
         $expires = RequestParameter::getString('formExpires') ?? '';
 
-        // The checkbox next to the field keeps an expiry that the field cannot show. An entered date replaces it.
+        // The checkbox next to the field keeps an expiry that the field cannot show. An entered date replaces it. A
+        // browser posts nothing for an unchecked checkbox, so a value in the query would count as a checked one.
         if ($expires === '') {
-            $expires = RequestParameter::getString('formKeptExpiry') ?? '';
+            $expires = RequestParameter::getPostedString('formKeptExpiry') ?? '';
         }
 
         $expiry = match ($expires) {

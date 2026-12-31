@@ -8,6 +8,7 @@ use PhpPgAdmin\{Config, TrailSubject, Website, WebsiteComponents};
 use PhpPgAdmin\Application\DTO\Role as DTORole;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Role;
+use PhpPgAdmin\DDD\ValueObjects\Role\Expiry;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
 
@@ -291,15 +292,21 @@ class CreateRole extends Website
         ];
         $trMaxConnections = WebsiteComponents::buildTableRowForInputFormular($dom, $maxConnectionsSpecs);
 
+        $expiry = $role?->Expires;
         $expiresSpecs = [
             'id' => 'formExpires',
             'label-text' => _('Expires'),
             'value' => [
-                'content' => $role?->Expires?->toInputValue(),
+                'content' => $expiry?->toInputValue(),
                 'type' => 'datetime-local',
             ],
         ];
         $trExpires = WebsiteComponents::buildTableRowForInputFormular($dom, $expiresSpecs);
+
+        // The empty field alone would look like a password that never expires.
+        if ($expiry?->toInputValue() === '') {
+            $trExpires->lastElementChild?->appendChild(self::buildKeptExpiryLabel($dom, $expiry));
+        }
 
         $serverSession = Logins::serverSession($serverId, Config::getServers());
         $db = PhpPgAdminConnection::createFromServerSession($serverSession);
@@ -361,5 +368,24 @@ class CreateRole extends Website
         $table->appendChild($tBody);
 
         return $table;
+    }
+
+    /**
+     * A checked checkbox with an expiry that the field for the date cannot show, like -infinity. It posts the expiry,
+     * so the role keeps it, unless the checkbox is unchecked or a date is entered.
+     */
+    private static function buildKeptExpiryLabel(\DOMDocument $dom, Expiry $expiry): \DOMElement
+    {
+        $checkbox = $dom->createElement('input');
+        $checkbox->setAttribute('type', 'checkbox');
+        $checkbox->setAttribute('name', 'formKeptExpiry');
+        $checkbox->setAttribute('value', (string)$expiry);
+        $checkbox->setAttribute('checked', 'checked');
+
+        $label = $dom->createElement('label');
+        $label->appendChild($checkbox);
+        $label->appendChild($dom->createTextNode((string)$expiry));
+
+        return $label;
     }
 }

@@ -66,35 +66,54 @@ final class RoleTest extends TestCase
         self::assertNull(DTORole::createFromFormRequest()->Expires);
     }
 
-    #[TestWith(['2031-12-31T23:59:59.123456+01:00', '2031-12-31T23:59'])]
-    #[TestWith(['-infinity', ''])]
-    #[TestWith(['0044-03-15T00:00:00+00:53:28 BC', ''])]
-    #[TestWith(['12000-01-02T03:04:00+01:00', ''])]
-    public function testCreateFromFormRequestKeepsTheStoredExpiryThatWasNotEdited(string $stored, string $shown): void
+    public function testCreateFromFormRequestKeepsTheStoredExpiryThatWasNotEdited(): void
     {
-        $_POST = ['formExpires' => $shown];
+        $stored = '2031-12-31T23:59:59.123456+01:00';
+        $_POST = ['formExpires' => '2031-12-31T23:59'];
 
         $role = DTORole::createFromFormRequest(storedExpiry: new Expiry($stored));
 
         self::assertSame($stored, (string)$role->Expires);
     }
 
-    #[TestWith(['2031-12-31T23:59:59+01:00'])]
     #[TestWith(['-infinity'])]
-    public function testCreateFromFormRequestReplacesTheStoredExpiryWithTheEnteredOne(string $stored): void
+    #[TestWith(['0044-03-15T00:00:00+00:53:28 BC'])]
+    #[TestWith(['12000-01-02T03:04:00+01:00'])]
+    public function testCreateFromFormRequestKeepsTheExpiryOfTheCheckedCheckbox(string $expiry): void
     {
-        $_POST = ['formExpires' => '2032-02-03T04:05'];
+        $_POST = ['formExpires' => '', 'formKeptExpiry' => $expiry];
+
+        self::assertSame($expiry, (string)DTORole::createFromFormRequest()->Expires);
+        self::assertSame(
+            $expiry,
+            (string)DTORole::createFromFormRequest(storedExpiry: new Expiry($expiry))->Expires,
+        );
+    }
+
+    /**
+     * @param array<string, string> $checkbox What the browser posts for the checkbox next to the field, if any.
+     */
+    #[TestWith(['2031-12-31T23:59:59+01:00', []])]
+    #[TestWith(['-infinity', ['formKeptExpiry' => '-infinity']])]
+    #[TestWith(['-infinity', []])]
+    public function testCreateFromFormRequestReplacesTheStoredExpiryWithTheEnteredOne(
+        string $stored,
+        array $checkbox,
+    ): void {
+        $_POST = ['formExpires' => '2032-02-03T04:05', ...$checkbox];
 
         $role = DTORole::createFromFormRequest(storedExpiry: new Expiry($stored));
 
         self::assertSame('2032-02-03T04:05', (string)$role->Expires);
     }
 
-    public function testCreateFromFormRequestGivesNoExpiryWhenTheShownOneWasCleared(): void
+    #[TestWith(['2031-12-31T23:59:59+01:00'])]
+    #[TestWith(['-infinity'])]
+    public function testCreateFromFormRequestGivesNoExpiryWhenTheShownOneWasClearedOrUnchecked(string $stored): void
     {
         $_POST = ['formExpires' => ''];
 
-        $role = DTORole::createFromFormRequest(storedExpiry: new Expiry('2031-12-31T23:59:59+01:00'));
+        $role = DTORole::createFromFormRequest(storedExpiry: new Expiry($stored));
 
         self::assertNull($role->Expires);
     }

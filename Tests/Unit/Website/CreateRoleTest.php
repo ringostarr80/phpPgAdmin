@@ -12,6 +12,7 @@ use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(CreateRole::class, 'buildHtmlBody')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
+#[CoversMethod(CreateRole::class, 'buildKeptExpiryLabel')]
 #[CoversMethod(CreateRole::class, 'buildUrlAfterCancel')]
 #[CoversMethod(CreateRole::class, 'handlePostRequest')]
 final class CreateRoleTest extends TestCase
@@ -93,6 +94,30 @@ final class CreateRoleTest extends TestCase
 
         self::assertSame('7', PageBody::fieldValue($form, 'formConnLimit'));
         self::assertSame('2031-02-03T04:05', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame([], PageBody::query($form, './/input[@name="formKeptExpiry"]'));
+    }
+
+    /**
+     * Browsers take years after 9999 as well.
+     */
+    #[TestWith(['12000-01-02T03:04', ''])]
+    #[TestWith(['', '12000-01-02T03:04'])]
+    public function testAfterAFailedCreateTheFormKeepsAnExpiryThatTheFieldCannotShow(
+        string $entered,
+        string $kept,
+    ): void {
+        self::postTheForm(['formExpires' => $entered, 'formKeptExpiry' => $kept]);
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame(
+            ['12000-01-02T03:04'],
+            array_map(
+                static fn (\DOMElement $checkbox): string => $checkbox->getAttribute('value'),
+                PageBody::query($form, './/input[@name="formKeptExpiry"][@checked]'),
+            ),
+        );
     }
 
     public function testAfterACreateWithoutANameThePageAsksForOne(): void

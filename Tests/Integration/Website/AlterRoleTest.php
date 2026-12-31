@@ -13,6 +13,7 @@ use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironm
 #[CoversMethod(AlterRole::class, 'buildHtmlBody')]
 #[CoversMethod(AlterRole::class, 'handlePostRequest')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
+#[CoversMethod(CreateRole::class, 'buildKeptExpiryLabel')]
 final class AlterRoleTest extends TestCase
 {
     private const ALTERED_ROLE = 'ppa_test_altered_role';
@@ -85,6 +86,24 @@ final class AlterRoleTest extends TestCase
 
         self::assertSame('7', PageBody::fieldValue($form, 'formConnLimit'));
         self::assertSame('2031-02-03T04:05', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame([], self::keptExpiryLabels($form));
+    }
+
+    public function testTheFormShowsAnExpiryThatTheFieldCannotShowAsACheckedCheckboxNextToIt(): void
+    {
+        self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, 'formExpires'));
+        $labels = PageBody::query($form, './/td[input[@id="formExpires"]]/label');
+        self::assertCount(1, $labels);
+        self::assertSame('-infinity', $labels[0]->textContent);
+        $checkbox = PageBody::onlyElement($labels[0], 'input');
+        self::assertSame('checkbox', $checkbox->getAttribute('type'));
+        self::assertSame('formKeptExpiry', $checkbox->getAttribute('name'));
+        self::assertSame('-infinity', $checkbox->getAttribute('value'));
+        self::assertTrue($checkbox->hasAttribute('checked'));
     }
 
     public function testTheFormSelectsTheMembershipsOfTheRole(): void
@@ -114,6 +133,7 @@ final class AlterRoleTest extends TestCase
         self::assertSame([], self::checkedCheckboxes($form));
         self::assertSame('', PageBody::fieldValue($form, 'formConnLimit'));
         self::assertSame('', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame([], self::keptExpiryLabels($form));
 
         foreach (['memberof[]', 'members[]', 'adminmembers[]'] as $memberships) {
             self::assertSame([], PageBody::selectedValues($form, $memberships));
@@ -254,20 +274,31 @@ final class AlterRoleTest extends TestCase
 
     /**
      * @param string $shown What the field shows of the expiry, which the browser posts.
+     * @param int $checkboxes How many checkboxes next to the field show the expiry instead.
      */
-    #[TestWith(['2031-12-05 04:05', '2031-12-05T04:05'])]
-    #[TestWith(['2031-12-31 23:59:59.123456', '2031-12-31T23:59'])]
-    #[TestWith(['12000-01-02 03:04', ''])]
-    #[TestWith(['0044-03-15 BC', ''])]
-    #[TestWith(['-infinity', ''])]
-    public function testAnAlterKeepsTheExpiryThatWasNotEditedWhateverTheDateStyle(string $expiry, string $shown): void
-    {
+    #[TestWith(['2031-12-05 04:05', '2031-12-05T04:05', 0])]
+    #[TestWith(['2031-12-31 23:59:59.123456', '2031-12-31T23:59', 0])]
+    #[TestWith(['12000-01-02 03:04', '', 1])]
+    #[TestWith(['0044-03-15 BC', '', 1])]
+    #[TestWith(['-infinity', '', 1])]
+    public function testAnAlterKeepsTheExpiryThatWasNotEditedWhateverTheDateStyle(
+        string $expiry,
+        string $shown,
+        int $checkboxes,
+    ): void {
         $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '{$expiry}'");
         $unaltered = RunningServer::connection()->getRole($role);
 
         $form = RunningServer::withDateStyle('sql,dmy', self::form(...));
         self::assertSame($shown, PageBody::fieldValue($form, 'formExpires'));
+        $labels = self::keptExpiryLabels($form);
+        self::assertCount($checkboxes, $labels);
         $_POST = ['formConnLimit' => '7', 'formExpires' => $shown, Role::FORM_ID_NAME => $role];
+
+        foreach ($labels as $label) {
+            $_POST['formKeptExpiry'] = PageBody::onlyElement($label, 'input')->getAttribute('value');
+        }
+
         RunningServer::withDateStyle('sql,dmy', static fn (): ?array => PageRedirect::afterPost(AlterRole::class));
 
         $altered = RunningServer::connection()->getRole($role);
@@ -276,12 +307,16 @@ final class AlterRoleTest extends TestCase
         self::assertEquals($unaltered?->Expires, $altered->Expires);
     }
 
-    #[TestWith(['2031-12-31 23:59:59'])]
+    #[TestWith([''])]
     #[TestWith(['-infinity'])]
-    public function testAnAlterGivesTheRoleTheEnteredExpiry(string $expiry): void
+    public function testAnAlterGivesTheRoleTheEnteredExpiry(string $keptExpiry): void
     {
-        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '{$expiry}'");
-        $_POST = ['formExpires' => '2032-02-03T04:05', Role::FORM_ID_NAME => $role];
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+        $_POST = [
+            'formExpires' => '2032-02-03T04:05',
+            'formKeptExpiry' => $keptExpiry,
+            Role::FORM_ID_NAME => $role,
+        ];
 
         PageRedirect::afterPost(AlterRole::class);
 
@@ -289,6 +324,19 @@ final class AlterRoleTest extends TestCase
             '2032-02-03T04:05:00',
             (string)RunningServer::connection()->getRole($role)?->Expires,
         );
+    }
+
+    public function testAnAlterWithTheExpiryUncheckedLetsThePasswordNeverExpire(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, "VALID UNTIL '-infinity'");
+        // A browser posts nothing for an unchecked checkbox.
+        $_POST = ['formExpires' => '', Role::FORM_ID_NAME => $role];
+
+        PageRedirect::afterPost(AlterRole::class);
+
+        $altered = RunningServer::connection()->getRole($role);
+        self::assertNotNull($altered);
+        self::assertNull($altered->Expires);
     }
 
     public function testAnAlterWithAnExpiryThatIsNoDateFailsAndKeepsTheStoredOne(): void
@@ -376,6 +424,16 @@ final class AlterRoleTest extends TestCase
     private static function form(): \DOMElement
     {
         return PageBody::onlyElement(PageBody::of(AlterRole::class), 'form');
+    }
+
+    /**
+     * The labels with a checkbox for an expiry that the field cannot show.
+     *
+     * @return list<\DOMElement>
+     */
+    private static function keptExpiryLabels(\DOMElement $form): array
+    {
+        return PageBody::query($form, './/label[input[@name="formKeptExpiry"]]');
     }
 
     /**

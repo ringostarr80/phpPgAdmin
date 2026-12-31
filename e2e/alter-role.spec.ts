@@ -83,6 +83,33 @@ test('Alter Role > a new connection limit keeps the seconds of the expiry', asyn
   await expect(detail.getByRole('row', { name: 'Expires' })).toContainText('2031-12-31T23:59:59');
 });
 
+test('Alter Role > an expiry that the field cannot show stays until it is unchecked', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+    form: { formConnLimit: '3', formExpires: '-infinity', name: ROLE },
+  });
+  expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+
+  const detail = await openInDetailFrame(page, `alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator('#formExpires')).toHaveValue('');
+  await expect(detail.getByLabel('-infinity')).toBeChecked();
+  await detail.locator('#formConnLimit').fill('7');
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
+
+  await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+  await detail.getByLabel('-infinity').uncheck();
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
+
+  await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+  await expect(detail.getByLabel('-infinity')).toHaveCount(0);
+});
+
 test('Alter Role > a new connection limit keeps the members', async ({ page }) => {
   await login(page);
   // Removes what an aborted run left behind.

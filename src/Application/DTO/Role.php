@@ -83,8 +83,8 @@ abstract readonly class Role
 
     /**
      * @param string $nameParameter The request parameter with the name of the role.
-     * @param ?Expiry $storedExpiry The expiry that the form showed. The field cannot show all of it, so it stays as it
-     *                              is when the field was not edited.
+     * @param ?Expiry $storedExpiry The expiry that the form showed. The field shows it only to the minute, so it stays
+     *                              as it is when the field was not edited.
      */
     public static function createFromFormRequest(
         string $nameParameter = ValueObjectRole::FORM_ID_NAME,
@@ -99,13 +99,16 @@ abstract readonly class Role
         $connLimit = RequestParameter::getString('formConnLimit') ?? '';
         $expires = RequestParameter::getString('formExpires') ?? '';
 
-        $expiry = $storedExpiry;
-
-        if ($expires !== ($storedExpiry?->toInputValue() ?? '')) {
-            $expiry = $expires !== ''
-                ? new Expiry($expires)
-                : null;
+        // The checkbox next to the field keeps an expiry that the field cannot show. An entered date replaces it.
+        if ($expires === '') {
+            $expires = RequestParameter::getString('formKeptExpiry') ?? '';
         }
+
+        $expiry = match ($expires) {
+            '' => null,
+            $storedExpiry?->toInputValue() => $storedExpiry,
+            default => new Expiry($expires),
+        };
 
         return new ValueObjectRole(
             name: $rolename,

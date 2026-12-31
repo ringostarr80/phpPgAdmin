@@ -1708,7 +1708,12 @@ final class PhpPgAdminConnection extends \PDO
                 p.proisstrict, p.prosecdef, p.procost, p.prorows,
                 pg_catalog.oidvectortypes(p.proargtypes) AS argument_types,
                 pg_catalog.pg_get_function_arguments(p.oid) AS arguments,
-                pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+                COALESCE((
+                    SELECT pg_catalog.string_agg(
+                        pg_catalog.concat('IN ', pg_catalog.format_type(a.type, NULL)), ', ' ORDER BY a.position
+                    )
+                    FROM pg_catalog.unnest(p.proargtypes) WITH ORDINALITY a (type, position)
+                ), '') AS identity_arguments,
                 pg_catalog.pg_get_function_result(p.oid) AS returns,
                 pg_catalog.pg_get_userbyid(p.proowner) AS owner,
                 d.description AS comment,
@@ -1867,11 +1872,11 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * The name with the types of the arguments, which tells the routine from the others with its name.
+     * The name with the types of the input arguments, which tells the routine from the others with its name.
      */
     private static function identify(Routine $routine): string
     {
-        // The arguments are SQL that PostgreSQL wrote, with the names in them quoted.
+        // The types are SQL that PostgreSQL wrote, with the names in them quoted.
         return self::qualifiedName($routine->Signature) . "({$routine->Signature->IdentityArguments})";
     }
 
@@ -1893,9 +1898,7 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
-     * The keyword for the routine in a statement. ROUTINE would do for both kinds, but PostgreSQL also compares the
-     * types with all the arguments of a procedure then, OUT included. So it could find a function and a procedure with
-     * the same name, and refuse the statement.
+     * The kind of the routine, as the keyword for it in a statement.
      *
      * @return 'FUNCTION'|'PROCEDURE'
      */

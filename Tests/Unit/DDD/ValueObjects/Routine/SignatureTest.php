@@ -18,7 +18,7 @@ final class SignatureTest extends TestCase
             name: 'add_numbers',
             argumentTypes: 'integer, integer',
             arguments: 'a integer, b integer DEFAULT 2',
-            identityArguments: 'a integer, b integer',
+            identityArguments: 'IN integer, IN integer',
         );
 
         self::assertSame('add_numbers (integer, integer)', (string)$signature);
@@ -26,7 +26,7 @@ final class SignatureTest extends TestCase
         self::assertSame('add_numbers', $signature->Name);
         self::assertSame('integer, integer', $signature->ArgumentTypes);
         self::assertSame('a integer, b integer DEFAULT 2', $signature->Arguments);
-        self::assertSame('a integer, b integer', $signature->IdentityArguments);
+        self::assertSame('IN integer, IN integer', $signature->IdentityArguments);
     }
 
     public function testTheShortFormWithoutArgumentsHasEmptyParentheses(): void

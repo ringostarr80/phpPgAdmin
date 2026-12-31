@@ -62,7 +62,7 @@ final class RoutinesTest extends TestCase
         self::assertSame('add_numbers', $routine->Signature->Name);
         self::assertSame('integer, integer', $routine->Signature->ArgumentTypes);
         self::assertSame('a integer, "The b" integer DEFAULT 2', $routine->Signature->Arguments);
-        self::assertSame('a integer, "The b" integer', $routine->Signature->IdentityArguments);
+        self::assertSame('IN integer, IN integer', $routine->Signature->IdentityArguments);
         self::assertSame('integer', $routine->Returns);
         self::assertSame('Adds <two> numbers', $routine->Comment);
         self::assertSame('sql', $routine->Implementation->Language);
@@ -208,6 +208,51 @@ final class RoutinesTest extends TestCase
         $this->connection->dropRoutines([$this->routine('refresh', 'integer, integer')]);
 
         self::assertSame(['refresh (integer)'], $this->signatures());
+    }
+
+    /**
+     * @param non-empty-list<string> $argumentTypes Of the routines to drop.
+     * @param list<string> $signaturesLeft
+     */
+    #[TestWith([['integer, integer'], ['total (integer)']])]
+    #[TestWith([['integer'], ['total (integer, integer)']])]
+    #[TestWith([['integer, integer', 'integer'], []])]
+    public function testDropRoutinesTellsAFunctionFromAProcedureWithItsName(
+        array $argumentTypes,
+        array $signaturesLeft,
+    ): void {
+        // Without a mode before the types of the function, PostgreSQL finds both: "routine name is not unique".
+        $this->create(
+            "CREATE FUNCTION total(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT 1';
+            CREATE PROCEDURE total(a integer, OUT b integer) LANGUAGE sql AS 'SELECT 1'",
+        );
+
+        $this->connection->dropRoutines(
+            array_map(fn (string $types): Routine => $this->routine('total', $types), $argumentTypes),
+        );
+
+        self::assertSame($signaturesLeft, $this->signatures());
+    }
+
+    #[TestWith(['FUNCTION sample() RETURNS integer'])]
+    #[TestWith(['FUNCTION sample(a integer) RETURNS TABLE (b integer)'])]
+    #[TestWith(['FUNCTION sample(INOUT a integer, OUT b text)'])]
+    #[TestWith(['FUNCTION sample(a integer, VARIADIC b text[]) RETURNS integer'])]
+    #[TestWith(['FUNCTION sample(a "x, y", b "x, y"[]) RETURNS integer'])]
+    #[TestWith(['PROCEDURE sample()'])]
+    #[TestWith(['PROCEDURE sample(OUT a integer)'])]
+    #[TestWith(['PROCEDURE sample(INOUT a integer, OUT b text)'])]
+    #[TestWith(['PROCEDURE sample(a integer, VARIADIC b text[])'])]
+    public function testDropRoutinesDropsARoutineWithAnyArguments(string $declaration): void
+    {
+        $this->create("CREATE TYPE \"x, y\" AS (x integer, y integer)");
+        $this->create("CREATE {$declaration} LANGUAGE plpgsql AS 'BEGIN END'");
+        $routine = $this->routine('sample');
+        $this->create("CREATE FUNCTION sample(a date) RETURNS integer LANGUAGE sql AS 'SELECT 1'");
+
+        $this->connection->dropRoutines([$routine]);
+
+        self::assertSame(['sample (date)'], $this->signatures());
     }
 
     public function testDropRoutinesDropsRoutinesThatDependOnEachOther(): void

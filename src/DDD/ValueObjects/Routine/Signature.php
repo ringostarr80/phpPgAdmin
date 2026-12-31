@@ -18,8 +18,10 @@ final readonly class Signature implements \Stringable
     /**
      * @param string $argumentTypes Only the types of the arguments that a call passes.
      * @param string $arguments All of them as in CREATE FUNCTION, with their modes, names, types and default values.
-     * @param string $identityArguments The same without the default values, which is SQL that names the routine in
-     *                                  statements like DROP ROUTINE.
+     * @param string $identityArguments The types of the input arguments, which is SQL that names the routine in
+     *                                  statements like DROP ROUTINE. Each has IN before it, as PostgreSQL also
+     *                                  compares types without a mode with the OUT arguments of procedures, and could
+     *                                  find two routines then.
      */
     public function __construct(
         private string $schema,

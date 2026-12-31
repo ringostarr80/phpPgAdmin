@@ -638,7 +638,7 @@ final class AlterRoutinesTest extends TestCase
             $routine->Implementation->Source,
         );
         // The rest is as the search path of the connection has it, which stays.
-        self::assertSame('a amount', $routine->Signature->IdentityArguments);
+        self::assertSame('IN amount', $routine->Signature->IdentityArguments);
         self::assertSame(self::otherSchema(), $statement->fetchColumn());
         self::assertFalse($this->connection->inTransaction());
     }
@@ -669,7 +669,7 @@ final class AlterRoutinesTest extends TestCase
         $routine = $this->create(
             "CREATE FUNCTION %s.total(a {$otherSchema}.amount) RETURNS integer LANGUAGE sql AS 'SELECT 2'",
         );
-        self::assertSame('a amount', $routine->Signature->IdentityArguments);
+        self::assertSame('IN amount', $routine->Signature->IdentityArguments);
 
         $this->alter($routine, implementation: new Implementation('sql', 'SELECT 3'), comment: 'Totals');
 

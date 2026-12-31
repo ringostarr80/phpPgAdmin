@@ -20,7 +20,7 @@ final class RoutineTest extends TestCase
         'arguments' => 'a integer DEFAULT 1',
         'argument_types' => 'integer',
         'comment' => 'Adds one',
-        'identity_arguments' => 'a integer',
+        'identity_arguments' => 'IN integer',
         'lanname' => 'c',
         'nspname' => 'public',
         'oid' => 16_384,
@@ -45,7 +45,7 @@ final class RoutineTest extends TestCase
         self::assertSame('add_one', $routine->Signature->Name);
         self::assertSame('integer', $routine->Signature->ArgumentTypes);
         self::assertSame('a integer DEFAULT 1', $routine->Signature->Arguments);
-        self::assertSame('a integer', $routine->Signature->IdentityArguments);
+        self::assertSame('IN integer', $routine->Signature->IdentityArguments);
         self::assertSame('SETOF integer', $routine->Returns);
         self::assertSame('alice', $routine->Owner);
         self::assertSame('Adds one', $routine->Comment);

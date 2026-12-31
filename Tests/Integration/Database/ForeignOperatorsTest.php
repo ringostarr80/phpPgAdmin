@@ -301,6 +301,23 @@ final class ForeignOperatorsTest extends TestCase
         self::assertTrue($this->connection->isSuperUser($username));
     }
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testGetRoutinesCallsNoFunctionOfAnotherSchemaForTheArguments(string $searchPath): void
+    {
+        // PostgreSQL has the first two for any types, so it prefers those for exactly the types of the arguments.
+        $this->createTrap('unnest(oidvector)', returns: 'SETOF oid');
+        $this->createTrap('concat(text, text)', returns: 'text');
+        $this->createTrap('format_type(oid, integer)', returns: 'text');
+        $this->connection->exec(
+            'CREATE FUNCTION ' . self::quotedSchema() . ".total(a integer, b text) RETURNS integer LANGUAGE sql
+                AS 'SELECT a'",
+        );
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertSame('IN integer, IN text', $this->total()->Signature->IdentityArguments);
+    }
+
     public function testGetRoutinesCallsNoOperatorOfAnotherSchemaForTheCommentBeforePostgreSql14(): void
     {
         $this->connection->exec(

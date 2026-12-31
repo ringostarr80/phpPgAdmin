@@ -891,7 +891,8 @@ final class PhpPgAdminConnection extends \PDO
     {
         // unnest() gives every name as it is, the text of the array would quote a name with a comma or a quote.
         $sql = 'SELECT schema_name
-            FROM unnest(pg_catalog.current_schemas(false)) WITH ORDINALITY AS search_path(schema_name, position)
+            FROM pg_catalog.unnest(pg_catalog.current_schemas(false))
+                WITH ORDINALITY AS search_path(schema_name, position)
             ORDER BY position';
         $statement = $this->prepare($sql);
         $statement->execute();

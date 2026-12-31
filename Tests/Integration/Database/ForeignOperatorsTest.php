@@ -133,6 +133,20 @@ final class ForeignOperatorsTest extends TestCase
         self::assertContains(self::schema(), $this->connection->getSchemaNames());
     }
 
+    /**
+     * @param list<string> $schemas
+     */
+    #[TestWith([self::DEFAULT_SEARCH_PATH, ['public']])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG, ['pg_catalog', 'public']])]
+    public function testGetSearchPathCallsNoFunctionOfAnotherSchema(string $searchPath, array $schemas): void
+    {
+        // PostgreSQL has one for an array of any type, so it prefers one for exactly the type of the names.
+        $this->createTrap('unnest(name[])', returns: 'SETOF name');
+        $this->search(self::quotedSchema() . ", {$searchPath}");
+
+        self::assertSame([self::schema(), ...$schemas], $this->connection->getSearchPath());
+    }
+
     #[TestWith([self::DEFAULT_SEARCH_PATH])]
     #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
     public function testGetTypeNamesCallsNoOperatorOfTheSchema(string $searchPath): void

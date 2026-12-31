@@ -580,15 +580,18 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame(self::COMMENT_WITH_BLANKS, (string)$tablespace->Comment);
     }
 
-    #[TestWith([self::COMMENT_WITH_LF])]
-    #[TestWith(["Line 1\rLine 2"])]
-    public function testUpdateTablespaceKeepsTheLineBreaksOfAnUnchangedComment(string $storedComment): void
-    {
+    #[TestWith([self::COMMENT_WITH_LF, self::COMMENT_AS_POSTED])]
+    #[TestWith(["Line 1\rLine 2", self::COMMENT_AS_POSTED])]
+    #[TestWith([self::COMMENT_AS_POSTED, self::COMMENT_WITH_LF])]
+    public function testUpdateTablespaceKeepsTheLineBreaksOfAnUnchangedComment(
+        string $storedComment,
+        string $comment,
+    ): void {
         $connection = $this->connectionForTablespaces();
         $connection->createTablespace(self::tablespace(self::tablespaceName(), comment: $storedComment));
 
         $connection->updateTablespace(
-            self::tablespace(self::tablespaceName(), comment: self::COMMENT_AS_POSTED),
+            self::tablespace(self::tablespaceName(), comment: $comment),
             self::tablespaceName(),
         );
 

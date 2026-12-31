@@ -7,7 +7,7 @@ namespace Tests\Integration\Website;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\DDD\ValueObjects\Tablespace;
 use PhpPgAdmin\Website\{AlterTablespace, CreateTablespace};
-use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\{CoversMethod, TestWith};
 use PHPUnit\Framework\TestCase;
 use Tests\Support\{OtherOwner, PageBody, PageRedirect, RunningServer, TestEnvironment};
 
@@ -152,6 +152,27 @@ final class AlterTablespaceTest extends TestCase
             self::assertSame('', self::commentOf(self::alteredTablespace()));
         } finally {
             self::dropTablespace($tablespace);
+            self::dropTablespace(self::alteredTablespace());
+        }
+    }
+
+    #[TestWith(["Line 1\nLine 3", "Line 1\nLine 2"])]
+    #[TestWith(["Line 1\r\nLine 2", "Line 1\r\nLine 2"])]
+    public function testAnAlterStoresLineFeedsAndKeepsTheLineBreaksOfAnUnchangedComment(
+        string $stored,
+        string $expected,
+    ): void {
+        self::createTablespace(self::alteredTablespace());
+
+        try {
+            RunningServer::connection()->setCommentForTablespace(self::alteredTablespace(), $stored);
+            $_GET['tablespace'] = self::alteredTablespace();
+            self::postTheForm(name: self::alteredTablespace(), comment: "Line 1\r\nLine 2");
+
+            PageRedirect::afterPost(AlterTablespace::class);
+
+            self::assertSame($expected, self::commentOf(self::alteredTablespace()));
+        } finally {
             self::dropTablespace(self::alteredTablespace());
         }
     }

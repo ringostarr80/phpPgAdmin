@@ -156,6 +156,62 @@ final class AlterRoleTest extends TestCase
         self::assertSame('Entered confirmation', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
     }
 
+    public function testAfterAFailedAlterTheFormChecksOnlyTheCheckedAttributes(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE, 'SUPERUSER CREATEDB NOCREATEROLE INHERIT NOLOGIN');
+        // A browser posts nothing for an unchecked checkbox.
+        $_POST = [
+            'formCanLogin' => 'on',
+            'formCreateDB' => 'on',
+            'formCreateRole' => 'on',
+            Role::FORM_ID_NAME => $role,
+        ];
+
+        self::assertSame(['formCreateDB', 'formCreateRole', 'formCanLogin'], self::checkedCheckboxes(self::form()));
+    }
+
+    #[TestWith(['9', '2033-04-05T06:07'])]
+    // No limit, and a password that never expires.
+    #[TestWith(['-1', ''])]
+    public function testAfterAFailedAlterTheFormKeepsTheEnteredConnectionLimitAndExpiry(
+        string $connectionLimit,
+        string $expiry,
+    ): void {
+        $role = self::createRole(self::ALTERED_ROLE, "CONNECTION LIMIT 7 VALID UNTIL '2031-02-03 04:05'");
+        $_POST = [
+            'formConnLimit' => $connectionLimit,
+            'formExpires' => $expiry,
+            Role::FORM_ID_NAME => $role,
+        ];
+
+        $form = self::form();
+
+        self::assertSame($connectionLimit, PageBody::fieldValue($form, 'formConnLimit'));
+        self::assertSame($expiry, PageBody::fieldValue($form, 'formExpires'));
+    }
+
+    public function testAfterAFailedAlterOfARoleThatIsGoneTheFormKeepsWhatWasEntered(): void
+    {
+        $_GET['rolename'] = self::MISSING_ROLE;
+        $_POST = ['formCanLogin' => 'on', 'formConnLimit' => '9', Role::FORM_ID_NAME => self::MISSING_ROLE];
+
+        $form = self::form();
+
+        self::assertSame(self::MISSING_ROLE, PageBody::fieldValue($form, Role::FORM_ID_NAME));
+        self::assertSame(['formCanLogin'], self::checkedCheckboxes($form));
+        self::assertSame('9', PageBody::fieldValue($form, 'formConnLimit'));
+        self::assertCount(1, PageBody::query($form, './/input[@type="submit"][@name="alter"]'));
+    }
+
+    public function testAfterAFailedAlterTheFormShowsTheNameOfTheUrlAndNotThePostedOne(): void
+    {
+        $role = self::createRole(self::ALTERED_ROLE);
+        // The field only shows the name, so another one does not rename the role.
+        $_POST = [Role::FORM_ID_NAME => 'ppa_test_posted_name'];
+
+        self::assertSame($role, PageBody::fieldValue(self::form(), Role::FORM_ID_NAME));
+    }
+
     public function testAfterAFailedAlterTheFormKeepsTheSelectedMemberships(): void
     {
         $role = self::createRole(self::ALTERED_ROLE);
@@ -298,18 +354,27 @@ final class AlterRoleTest extends TestCase
         $_GET[Role::FORM_ID_NAME] = $role;
 
         self::assertNull(PageRedirect::afterPost(AlterRole::class));
+        $body = PageBody::afterPost(AlterRole::class);
         self::assertSame(
             [
                 'Role alter failed. - The fields of the form did not arrive.'
                     . ' The form may be larger than PHP accepts (post_max_size).',
             ],
-            PageBody::messages(PageBody::afterPost(AlterRole::class)),
+            PageBody::messages($body),
         );
 
         self::assertNotNull($unaltered);
         self::assertEquals($unaltered, $connection->getRole($role));
         self::assertSame([$group], $connection->getMemberOf($role));
         self::assertSame([$member], $connection->getMembers($role));
+
+        // Nothing is known of what was entered, so an empty form would look like a role without attributes.
+        $form = PageBody::onlyElement($body, 'form');
+        self::assertCount(count(self::ATTRIBUTES), self::checkedCheckboxes($form));
+        self::assertSame('7', PageBody::fieldValue($form, 'formConnLimit'));
+        self::assertSame('2031-02-03T04:05', PageBody::fieldValue($form, 'formExpires'));
+        self::assertSame([rawurlencode($group)], PageBody::selectedValues($form, 'memberof[]'));
+        self::assertSame([rawurlencode($member)], PageBody::selectedValues($form, 'members[]'));
     }
 
     /**

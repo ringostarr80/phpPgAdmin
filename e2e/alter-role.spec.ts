@@ -135,6 +135,48 @@ test('Alter Role > the role gets none of the attributes in the URL', async ({ pa
   }
 });
 
+test('Alter Role > a corrected password saves what was entered before', async ({ page }) => {
+  await login(page);
+  // Removes what an aborted run left behind.
+  await dropRole(page);
+  await dropRole(page, MEMBER);
+  const member = encodeURIComponent(MEMBER);
+
+  for (const role of [{ name: MEMBER }, { formInherits: 'on', 'members[]': member, name: ROLE }]) {
+    const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+      form: { formConnLimit: '3', ...role },
+    });
+    expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+  }
+
+  const expectEnteredValues = async (): Promise<void> => {
+    await expect(detail.locator('#formConnLimit')).toHaveValue('7');
+    await expect(detail.locator('#formExpires')).toHaveValue('2031-12-31T23:59');
+    await expect(detail.locator('#formCreateDB')).toBeChecked();
+    await expect(detail.locator('#formInherits')).not.toBeChecked();
+    await expect(detail.locator(MEMBERS_FIELD)).toHaveValues([]);
+  };
+
+  const detail = await openInDetailFrame(page, `alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await detail.locator('#password').fill('Entered password');
+  await detail.locator('#password_confirmation').fill('Mistyped password');
+  await detail.locator('#formConnLimit').fill('7');
+  await detail.locator('#formExpires').fill('2031-12-31T23:59');
+  await detail.locator('#formCreateDB').check();
+  await detail.locator('#formInherits').uncheck();
+  await detail.locator(MEMBERS_FIELD).selectOption([]);
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Password does not match confirmation.');
+  await expectEnteredValues();
+
+  await detail.locator('#password_confirmation').fill('Entered password');
+  await detail.locator('input[name="alter"]').click();
+  await expect(detail.locator('p.message')).toHaveText('Role altered.');
+
+  await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
+  await expectEnteredValues();
+});
+
 test('Alter Role > a new connection limit keeps the members', async ({ page }) => {
   await login(page);
   // Removes what an aborted run left behind.

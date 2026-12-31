@@ -51,6 +51,12 @@ final class AlterRole extends CreateRole
             $serverSession = Logins::serverSession($serverId, Config::getServers());
             $db = PhpPgAdminConnection::createFromServerSession($serverSession);
             $role = $db?->getRole($rolename);
+
+            // After a failed alter, the form shows what was entered, even if the role is gone. Without the name, which
+            // a browser always posts, the fields did not arrive.
+            if (!is_null(RequestParameter::getPostedString(Role::FORM_ID_NAME))) {
+                $role = DTORole::createFromFormRequest(name: $rolename);
+            }
         }
 
         // The field only shows the name, the form cannot rename the role.

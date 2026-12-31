@@ -11,6 +11,7 @@ use PhpPgAdmin\DDD\ValueObjects\Routine;
 use PhpPgAdmin\DDD\ValueObjects\Routine\{Attributes, Implementation, Signature, Volatility};
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
+use PhpPgAdmin\WebsiteComponents\FormVersion;
 
 /**
  * The form that alters a function or a procedure. PostgreSQL changes the arguments, the returned type and the language
@@ -59,7 +60,7 @@ final class AlterFunction extends CreateFunction
 
         // Posts to the URL of the page, which tells the routine.
         $form = self::buildForm($dom, self::buildRoutineRows($dom, $db, $routine), 'alter', _('Alter'));
-        $form->appendChild(self::buildVersionField($dom, $routine));
+        $form->appendChild(FormVersion::buildField($dom, FormVersion::of($routine)));
         $body->appendChild($form);
 
         return $body;
@@ -95,15 +96,7 @@ final class AlterFunction extends CreateFunction
         }
 
         $isProcedure = self::isProcedureRoutine($routine);
-        $refusal = match (RequestParameter::getPostedString('formVersion')) {
-            self::versionOf($routine) => null,
-            // PHP drops all the fields of a form beyond post_max_size, which would look like a form without edits.
-            null => _(
-                'The fields of the form did not arrive. The form may be larger than PHP accepts (post_max_size).',
-            ),
-            // The unedited fields have the values from when the form was opened, which would undo what changed since.
-            default => _('It was changed after this form was opened. Open the form again to see its current values.'),
-        };
+        $refusal = FormVersion::refusal(FormVersion::of($routine));
 
         if (!is_null($refusal)) {
             $this->message = ($isProcedure ? _('Procedure update failed.') : _('Function update failed.'))
@@ -293,20 +286,6 @@ final class AlterFunction extends CreateFunction
         ]);
     }
 
-    /**
-     * The hidden field with the version of the routine that the form shows. After a failed alter, the form still shows
-     * what was entered, so the version stays the one from when the form was opened.
-     */
-    private static function buildVersionField(\DOMDocument $dom, Routine $routine): \DOMElement
-    {
-        $input = $dom->createElement('input');
-        $input->setAttribute('type', 'hidden');
-        $input->setAttribute('name', 'formVersion');
-        $input->setAttribute('value', self::entered('formVersion', self::versionOf($routine)));
-
-        return $input;
-    }
-
     private static function connection(string $serverId, string $database): ?PhpPgAdminConnection
     {
         return PhpPgAdminConnection::createFromServerSession(
@@ -433,15 +412,6 @@ final class AlterFunction extends CreateFunction
         return $oid === false
             ? null
             : $db?->getRoutine($oid);
-    }
-
-    /**
-     * Differs when anything about the routine that the page reads has changed. A change of something else, like a
-     * privilege, does not matter, as an alter keeps it.
-     */
-    private static function versionOf(Routine $routine): string
-    {
-        return hash('sha256', serialize($routine));
     }
 
     /**

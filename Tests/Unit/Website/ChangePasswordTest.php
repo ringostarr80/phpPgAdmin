@@ -49,6 +49,16 @@ final class ChangePasswordTest extends TestCase
         self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
     }
 
+    public function testTheFormShowsNoPasswordOfTheUrl(): void
+    {
+        $_GET += self::passwordsInTheUrl();
+
+        $form = self::form();
+
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD));
+        self::assertSame('', PageBody::fieldValue($form, Role::FORM_ID_PASSWORD_CONFIRMATION));
+    }
+
     public function testThePasswordAndItsConfirmationAreRequiredAndHidden(): void
     {
         $form = self::form();
@@ -146,6 +156,26 @@ final class ChangePasswordTest extends TestCase
         self::assertSame(['Password does not match confirmation.'], self::messagesAfterThePost());
     }
 
+    public function testPasswordsInTheUrlDoNotMakeUpForMissingOnes(): void
+    {
+        $_GET += self::passwordsInTheUrl();
+        $_POST = ['ok' => 'OK', 'server' => self::SERVER_ID];
+
+        self::assertSame(['Password is too short.'], self::messagesAfterThePost());
+    }
+
+    public function testAConfirmationInTheUrlDoesNotMakeUpForAMissingOne(): void
+    {
+        $_GET += self::passwordsInTheUrl();
+        $_POST = [
+            'ok' => 'OK',
+            'server' => self::SERVER_ID,
+            Role::FORM_ID_PASSWORD => self::PASSWORD,
+        ];
+
+        self::assertSame(['Password does not match confirmation.'], self::messagesAfterThePost());
+    }
+
     public function testAfterARefusedChangeTheFormKeepsOnlyThePassword(): void
     {
         self::postTheForm(self::PASSWORD, 'Entered2');
@@ -196,6 +226,17 @@ final class ChangePasswordTest extends TestCase
     private static function messagesAfterThePost(): array
     {
         return PageBody::messages(PageBody::afterPost(ChangePassword::class));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function passwordsInTheUrl(): array
+    {
+        return [
+            Role::FORM_ID_PASSWORD => self::PASSWORD,
+            Role::FORM_ID_PASSWORD_CONFIRMATION => self::PASSWORD,
+        ];
     }
 
     /**

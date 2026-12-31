@@ -81,7 +81,7 @@ final class ChangePassword extends Website
             return 'account.php?' . http_build_query(['server' => $serverId]);
         }
 
-        $password = RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '';
+        $password = RequestParameter::getPostedString(Role::FORM_ID_PASSWORD) ?? '';
 
         // In characters, where the legacy page counted the bytes, in which an umlaut counts twice.
         if (mb_strlen($password) < Config::minPasswordLength()) {
@@ -90,7 +90,7 @@ final class ChangePassword extends Website
             return null;
         }
 
-        if ($password !== RequestParameter::getString(Role::FORM_ID_PASSWORD_CONFIRMATION)) {
+        if ($password !== RequestParameter::getPostedString(Role::FORM_ID_PASSWORD_CONFIRMATION)) {
             $this->message = _('Password does not match confirmation.');
 
             return null;
@@ -154,7 +154,7 @@ final class ChangePassword extends Website
             'label-text' => _('Password'),
             'value' => [
                 // After a failed change, like the legacy page, which left only the confirmation to be entered again.
-                'content' => RequestParameter::getString(Role::FORM_ID_PASSWORD) ?? '',
+                'content' => RequestParameter::getPostedString(Role::FORM_ID_PASSWORD) ?? '',
                 'required' => true,
                 'type' => 'password',
             ],

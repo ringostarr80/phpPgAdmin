@@ -362,6 +362,32 @@ final class AlterTablespaceTest extends TestCase
     }
 
     /**
+     * Like a form that was opened before the page had a version. Next to the current version, the entered values would
+     * undo with the next post what somebody else changed.
+     */
+    public function testAFormThatArrivesWithoutItsVersionAltersNothingAndShowsTheTablespaceAsItIs(): void
+    {
+        $this->otherOwner = OtherOwner::create();
+        $connection = RunningServer::connection();
+        $stored = $connection->getTablespace(self::TABLESPACE);
+        $hiddenFields = PageBody::hiddenFields(self::form());
+        self::postTheForm(name: 'ppa_test_renamed', owner: OtherOwner::name(), comment: 'Entered comment');
+        unset($_POST['formVersion']);
+
+        self::assertNull(PageRedirect::afterPost(AlterTablespace::class));
+        $form = PageBody::onlyElement(PageBody::afterPost(AlterTablespace::class), 'form');
+
+        self::assertEquals($stored, $connection->getTablespace(self::TABLESPACE));
+        self::assertSame(self::TABLESPACE, PageBody::fieldValue($form, Tablespace::FORM_ID_NAME));
+        self::assertSame(
+            [rawurlencode(self::bootstrapSuperuser())],
+            PageBody::selectedValues($form, Tablespace::FORM_ID_OWNER),
+        );
+        self::assertSame(self::commentOf(self::TABLESPACE), PageBody::fieldValue($form, Tablespace::FORM_ID_COMMENT));
+        self::assertSame($hiddenFields, PageBody::hiddenFields($form));
+    }
+
+    /**
      * @return array<string, array{string}>
      */
     public static function changesOfOthers(): array

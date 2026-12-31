@@ -258,6 +258,30 @@ final class AlterDbTest extends TestCase
         self::assertSame($version, PageBody::hiddenFields($body));
     }
 
+    /**
+     * Like a form that was opened before the page had a version. Next to the current version, the entered values would
+     * undo with the next post what somebody else changed.
+     */
+    public function testAFormThatArrivesWithoutItsVersionAltersNothingAndShowsTheDatabaseAsItIs(): void
+    {
+        $hiddenFields = PageBody::hiddenFields(self::form());
+        $_POST = self::posted([
+            'dbcomment' => 'Entered comment',
+            'newname' => self::renamedDatabase(),
+            'owner' => rawurlencode(self::roleWithoutLogin()),
+        ]);
+        unset($_POST['formVersion']);
+
+        self::assertNull(PageRedirect::afterPost(AlterDb::class));
+        $form = PageBody::onlyElement(PageBody::afterPost(AlterDb::class), 'form');
+
+        self::assertSame([self::owner(), self::COMMENT], self::ownerAndComment());
+        self::assertSame(self::database(), PageBody::fieldValue($form, 'newname'));
+        self::assertSame([rawurlencode(self::owner())], PageBody::selectedValues($form, 'owner'));
+        self::assertSame(self::COMMENT, PageBody::fieldValue($form, 'dbcomment'));
+        self::assertSame($hiddenFields, PageBody::hiddenFields($form));
+    }
+
     public function testAnAlterWithoutANameFailsAndKeepsTheDatabaseAsItIs(): void
     {
         $_POST = self::posted(['dbcomment' => 'Entered comment']);

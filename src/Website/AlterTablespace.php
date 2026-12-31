@@ -55,9 +55,17 @@ final class AlterTablespace extends CreateTablespace
         }
 
         // After a failed alter, the form keeps what was entered, like the legacy page did, also when the tablespace was
-        // renamed or dropped after the form was opened.
-        $entered = RequestParameter::getPostedString(...);
-        $enteredName = $entered(Tablespace::FORM_ID_NAME) ?? '';
+        // renamed or dropped after the form was opened. But only with the version that it was posted with. Next to the
+        // current version, it would undo with the next post what somebody else changed.
+        $entered = FormVersion::isPosted()
+            ? [
+                'comment' => RequestParameter::getPostedString(Tablespace::FORM_ID_COMMENT),
+                'location' => RequestParameter::getPostedString(Tablespace::FORM_ID_LOCATION),
+                'name' => RequestParameter::getPostedString(Tablespace::FORM_ID_NAME),
+                'owner' => RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER),
+            ]
+            : [];
+        $enteredName = $entered['name'] ?? '';
 
         $form->appendChild(
             self::buildCreateOrEditTablespaceTable(
@@ -65,12 +73,12 @@ final class AlterTablespace extends CreateTablespace
                 $serverId,
                 // A tablespace needs a name.
                 name: trim($enteredName) === '' ? (string)$tablespace?->Name : $enteredName,
-                owner: RequestParameter::getDecodedString(Tablespace::FORM_ID_OWNER) ?? (string)$tablespace?->Owner,
+                owner: $entered['owner'] ?? (string)$tablespace?->Owner,
                 // PostgreSQL cannot move a tablespace, so the posted location only stands in for a missing one.
                 location: is_null($tablespace)
-                    ? $entered(Tablespace::FORM_ID_LOCATION) ?? ''
+                    ? $entered['location'] ?? ''
                     : (string)$tablespace->Location,
-                comment: $entered(Tablespace::FORM_ID_COMMENT) ?? (string)$tablespace?->Comment,
+                comment: $entered['comment'] ?? (string)$tablespace?->Comment,
                 isLocationReadonly: true,
             ),
         );

@@ -50,8 +50,17 @@ final class AlterDb extends Website
             $body->appendChild(WebsiteComponents::buildMessage($dom, $this->message));
         }
 
-        // Posts to the URL of the page, which tells the database. A field can lose characters of the name. After a
-        // failed alter, the fields keep what was entered.
+        // After a failed alter, the fields keep what was entered, but only with the version that it was posted with.
+        // Next to the current version, it would undo with the next post what somebody else changed.
+        $entered = FormVersion::isPosted()
+            ? [
+                'comment' => RequestParameter::getText('dbcomment'),
+                'name' => RequestParameter::getPostedString('newname'),
+                'owner' => RequestParameter::getDecodedString('owner'),
+            ]
+            : [];
+
+        // Posts to the URL of the page, which tells the database. A field can lose characters of the name.
         $form = $dom->createElement('form');
         $form->setAttribute('method', 'post');
 
@@ -72,7 +81,7 @@ final class AlterDb extends Website
         $inputName->setAttribute('id', 'newname');
         $inputName->setAttribute('size', '32');
         $inputName->setAttribute('maxlength', '63');
-        $inputName->setAttribute('value', RequestParameter::getPostedString('newname') ?? $database);
+        $inputName->setAttribute('value', $entered['name'] ?? $database);
         $tdName->appendChild($inputName);
         $trName->appendChild($thName);
         $trName->appendChild($tdName);
@@ -92,7 +101,7 @@ final class AlterDb extends Website
         $stored = is_null($db)
             ? null
             : self::readStoredValues($db, $database);
-        $selectedOwner = RequestParameter::getDecodedString('owner') ?? $stored['owner'] ?? null;
+        $selectedOwner = $entered['owner'] ?? $stored['owner'] ?? null;
         // Any role can own a database, also one that cannot log in.
         $roleNames = $db?->getRoleNames() ?? [];
 
@@ -127,10 +136,7 @@ final class AlterDb extends Website
         $thComment->appendChild($commentLabel);
         $tdComment = $dom->createElement('td');
         $tdComment->setAttribute('class', 'data1');
-        $textareaComment = WebsiteComponents::buildTextarea(
-            $dom,
-            RequestParameter::getText('dbcomment') ?? $stored['comment'] ?? '',
-        );
+        $textareaComment = WebsiteComponents::buildTextarea($dom, $entered['comment'] ?? $stored['comment'] ?? '');
         $textareaComment->setAttribute('name', 'dbcomment');
         $textareaComment->setAttribute('id', 'dbcomment');
         $textareaComment->setAttribute('rows', '3');

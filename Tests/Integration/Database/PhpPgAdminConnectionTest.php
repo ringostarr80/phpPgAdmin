@@ -108,8 +108,9 @@ final class PhpPgAdminConnectionTest extends TestCase
     public function testTheStackTraceOfAFailedConnectionDoesNotShowThePassword(): void
     {
         $server = self::configuredServer(TestEnvironment::NOT_RUNNING_SERVER_DESC);
-        // When it is on, like in php.ini-production, a stack trace has no arguments at all.
+        // With the values of php.ini-production, a stack trace has no arguments at all, or only "..." for a string.
         $ignoresArguments = (string)ini_set('zend.exception_ignore_args', '0');
+        $maximumStringLength = (string)ini_set('zend.exception_string_param_max_len', '20');
 
         try {
             PhpPgAdminConnection::create(
@@ -125,6 +126,7 @@ final class PhpPgAdminConnectionTest extends TestCase
             $trace = $e->getTraceAsString();
         } finally {
             ini_set('zend.exception_ignore_args', $ignoresArguments);
+            ini_set('zend.exception_string_param_max_len', $maximumStringLength);
         }
 
         self::assertStringContainsString('trace_user', $trace);

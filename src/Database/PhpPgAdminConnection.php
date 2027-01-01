@@ -1151,6 +1151,7 @@ final class PhpPgAdminConnection extends \PDO
         $this->beginTransaction();
 
         $escapedTablespaceName = self::escapeIdentifier((string)$oldTablespaceName);
+        $escapedNewTablespaceName = self::escapeIdentifier((string)$tablespace->Name);
         $escapedTablespaceOwner = self::escapeIdentifier((string)$tablespace->Owner);
 
         // PDO throws when a statement fails, which would leave the connection in the aborted transaction.
@@ -1158,16 +1159,16 @@ final class PhpPgAdminConnection extends \PDO
             // Read before the rename, which takes the old name away.
             $storedComment = (string)$this->getTablespace($oldTablespaceName)?->Comment;
 
-            $this->exec("ALTER TABLESPACE \"{$escapedTablespaceName}\" OWNER TO \"{$escapedTablespaceOwner}\"");
-
             if ($oldTablespaceName !== (string)$tablespace->Name) {
-                $escapedNewTablespaceName = self::escapeIdentifier((string)$tablespace->Name);
                 $this->exec("ALTER TABLESPACE \"{$escapedTablespaceName}\" RENAME TO \"{$escapedNewTablespaceName}\"");
             }
 
             if (!self::differOnlyInLineBreaks((string)$tablespace->Comment, $storedComment)) {
                 $this->setCommentForTablespace((string)$tablespace->Name, (string)$tablespace->Comment);
             }
+
+            // Last, as the user may no longer make the other changes to a tablespace that belongs to another role.
+            $this->exec("ALTER TABLESPACE \"{$escapedNewTablespaceName}\" OWNER TO \"{$escapedTablespaceOwner}\"");
         } catch (\Throwable $e) {
             $this->rollBack();
 

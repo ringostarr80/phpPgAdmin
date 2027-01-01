@@ -50,11 +50,6 @@ final class PhpPgAdminConnectionTest extends TestCase
     private const SQLSTATE_UNDEFINED_FILE = '58P01';
 
     /**
-     * The SQLSTATE of a name that is taken (duplicate_object).
-     */
-    private const SQLSTATE_DUPLICATE_OBJECT = '42710';
-
-    /**
      * The SQLSTATE of a role that does not exist (undefined_object).
      */
     private const SQLSTATE_UNDEFINED_OBJECT = '42704';
@@ -704,6 +699,28 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame(self::paddedOwnerName(), (string)$tablespace->Owner);
     }
 
+    public function testUpdateTablespaceChangesTheOwnerAfterTheChangesThatOnlyTheOwnerMayMake(): void
+    {
+        $connection = $this->connectionForTablespaces();
+        $this->createTheUser();
+        $this->letTheUserGiveWhatItOwnsToTheGroup();
+        $connection->createTablespace(self::tablespace(self::tablespaceName(), owner: self::user()));
+
+        self::logInAs(self::user(), self::USER_PASSWORD)->updateTablespace(
+            self::tablespace(
+                self::renamedTablespaceName(),
+                comment: self::COMMENT_WITH_QUOTES,
+                owner: self::groupName(),
+            ),
+            self::tablespaceName(),
+        );
+
+        $tablespace = $connection->getTablespace(self::renamedTablespaceName());
+        self::assertNotNull($tablespace);
+        self::assertSame(self::groupName(), (string)$tablespace->Owner);
+        self::assertSame(self::COMMENT_WITH_QUOTES, (string)$tablespace->Comment);
+    }
+
     public function testUpdateTablespaceCommitsWhatItChanged(): void
     {
         $connection = $this->connectionForTablespaces();
@@ -723,25 +740,22 @@ final class PhpPgAdminConnectionTest extends TestCase
     public function testUpdateTablespaceThatFailsUndoesWhatItChangedAndKeepsTheConnectionUsable(): void
     {
         $connection = $this->connectionForTablespaces();
-        $this->createTheUser();
         $connection->createTablespace(self::tablespace(self::tablespaceName()));
-        $connection->createTablespace(self::tablespace(self::renamedTablespaceName()));
 
-        // The new name is taken, so the rename fails after the owner has changed.
+        // The rename works, then the owner fails, as there is no such role.
         try {
             $connection->updateTablespace(
-                self::tablespace(self::renamedTablespaceName(), owner: self::user()),
+                self::tablespace(self::renamedTablespaceName(), owner: self::MISSING_ROLE),
                 self::tablespaceName(),
             );
-            self::fail('The tablespace was renamed to a name that is taken.');
+            self::fail('The tablespace got an owner that does not exist.');
         } catch (\PDOException $e) {
-            self::assertSame(self::SQLSTATE_DUPLICATE_OBJECT, $e->errorInfo[0] ?? null);
+            self::assertSame(self::SQLSTATE_UNDEFINED_OBJECT, $e->errorInfo[0] ?? null);
         }
 
         // An aborted transaction would refuse these queries.
-        $tablespace = $connection->getTablespace(self::tablespaceName());
-        self::assertNotNull($tablespace);
-        self::assertSame(self::queryValue($connection, 'SELECT current_user'), (string)$tablespace->Owner);
+        self::assertNotNull($connection->getTablespace(self::tablespaceName()));
+        self::assertNull($connection->getTablespace(self::renamedTablespaceName()));
     }
 
     public function testUpdateTablespaceThatDoesNotExistLeavesTheErrorToPostgreSql(): void

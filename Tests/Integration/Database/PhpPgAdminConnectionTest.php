@@ -105,6 +105,46 @@ final class PhpPgAdminConnectionTest extends TestCase
         ));
     }
 
+    public function testLoginDataIsInvalidForADatabaseWhoseNamePdoWouldChange(): void
+    {
+        $this->expectErrorLog();
+
+        self::assertFalse(self::loginDataIsValid(
+            self::configuredServer(TestEnvironment::RUNNING_SERVER_DESC),
+            database: 'template1;',
+        ));
+    }
+
+    /**
+     * PDO leaves out the user or the password of the login when it finds "user=" or "password=" in the DSN.
+     */
+    #[TestWith(["ppa_test a'b\\c=d"])]
+    #[TestWith(['ppa_test user=a'])]
+    #[TestWith(['ppa_test password=a'])]
+    public function testTheLoginAndThePagesConnectToADatabaseByExactlyItsName(string $name): void
+    {
+        $name = TestEnvironment::perThread($name);
+        $administrator = self::connection();
+        // Removes what an aborted run of this thread left behind.
+        $administrator->exec("DROP DATABASE IF EXISTS \"{$name}\"");
+        $administrator->exec("CREATE DATABASE \"{$name}\" TEMPLATE template0");
+
+        try {
+            $loginDataIsValid = self::loginDataIsValid(
+                self::configuredServer(TestEnvironment::RUNNING_SERVER_DESC),
+                database: $name,
+            );
+            $currentDatabase = self::currentDatabase(self::connection($name));
+            $currentUser = self::queryValue(self::connection($name), 'SELECT current_user');
+        } finally {
+            $administrator->exec("DROP DATABASE \"{$name}\"");
+        }
+
+        self::assertTrue($loginDataIsValid);
+        self::assertSame($name, $currentDatabase);
+        self::assertSame(self::queryValue($administrator, 'SELECT current_user'), $currentUser);
+    }
+
     public function testTheStackTraceOfAFailedConnectionDoesNotShowThePassword(): void
     {
         $server = self::configuredServer(TestEnvironment::NOT_RUNNING_SERVER_DESC);
@@ -142,6 +182,27 @@ final class PhpPgAdminConnectionTest extends TestCase
     public function testCreateFromServerSessionConnectsToTheGivenDatabase(): void
     {
         self::assertSame('template1', self::currentDatabase(self::connection('template1')));
+    }
+
+    public function testCreateFromServerSessionKeepsALineBreakInTheNameOfTheDatabase(): void
+    {
+        // PostgreSQL 19 refuses to create such a database, but names it in the error when it does not exist.
+        $name = "ppa_test_missing\ndatabase";
+
+        $this->expectException(\PDOException::class);
+        $this->expectExceptionMessage($name);
+
+        self::connection($name);
+    }
+
+    #[TestWith(['template1;'])]
+    #[TestWith(["template1\0"])]
+    public function testCreateFromServerSessionRefusesADatabaseWhoseNamePdoWouldChange(string $name): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot open a database with a semicolon or a null byte in its name.');
+
+        self::connection($name);
     }
 
     public function testCreateFromServerSessionConfiguresTheConnection(): void
@@ -1626,10 +1687,15 @@ final class PhpPgAdminConnectionTest extends TestCase
     }
 
     /**
-     * Without a user, the login data of the superuser that runs the tests.
+     * Without a user, the login data of the superuser that runs the tests. Without a database, the default one of the
+     * server.
      */
-    private static function loginDataIsValid(Server $server, ?string $user = null, string $password = ''): bool
-    {
+    private static function loginDataIsValid(
+        Server $server,
+        ?string $user = null,
+        string $password = '',
+        ?string $database = null,
+    ): bool {
         if (is_null($user)) {
             $user = TestEnvironment::getEnvVar('PHPPGADMIN_TEST_SERVER_USERNAME') ?? 'postgres';
             $password = TestEnvironment::getEnvVar('PHPPGADMIN_TEST_SERVER_PASSWORD') ?? '';
@@ -1641,7 +1707,7 @@ final class PhpPgAdminConnectionTest extends TestCase
             sslmode: $server->SslMode,
             user: $user,
             password: $password,
-            database: (string)$server->DefaultDb,
+            database: $database ?? (string)$server->DefaultDb,
         );
     }
 

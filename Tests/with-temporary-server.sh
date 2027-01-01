@@ -66,6 +66,9 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# These variables of libpq would lead the command to another server, although it gets the host name of this one.
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE
+
 # The server checks passwords, like the one in the CI. Otherwise a login with a wrong password would succeed.
 username=postgres
 password=postgres
@@ -82,8 +85,16 @@ fi
 "$postgres" -D "$server_dir/data" -c listen_addresses= -c port=5432 -c "unix_socket_directories=$server_dir" \
     -c fsync=off -c max_connections=200 >"$server_dir/server.log" 2>&1 &
 
+deadline=$(($(date +%s) + 30))
 until "$pg_isready" -q -h "$server_dir" -p 5432; do
     if ! kill -0 "$!" 2>/dev/null; then
+        cat "$server_dir/server.log" >&2
+        exit 1
+    fi
+
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+        echo "The temporary server did not accept connections within 30 seconds:" >&2
+        "$pg_isready" -h "$server_dir" -p 5432 >&2 || true
         cat "$server_dir/server.log" >&2
         exit 1
     fi

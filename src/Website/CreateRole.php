@@ -181,6 +181,8 @@ class CreateRole extends Website
         $inputSubmitCancel->setAttribute('type', 'submit');
         $inputSubmitCancel->setAttribute('name', 'cancel');
         $inputSubmitCancel->setAttribute('value', _('Cancel'));
+        // Otherwise, the browser would refuse to cancel while a field has an invalid number or date.
+        $inputSubmitCancel->setAttribute('formnovalidate', 'formnovalidate');
 
         $p->appendChild($inputAction);
         $p->appendChild($inputServer);

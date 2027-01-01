@@ -13,6 +13,7 @@ use Tests\Support\{NameZero, PageBody, PageRedirect, RunningServer, TestEnvironm
 
 #[CoversMethod(AlterRole::class, 'buildHtmlBody')]
 #[CoversMethod(AlterRole::class, 'handlePostRequest')]
+#[CoversMethod(CreateRole::class, 'buildCreateOrEditFormParagraphButtonsTable')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
 #[CoversMethod(CreateRole::class, 'buildKeptExpiryLabel')]
 final class AlterRoleTest extends TestCase
@@ -142,6 +143,21 @@ final class AlterRoleTest extends TestCase
         foreach (['memberof[]', 'members[]', 'adminmembers[]'] as $memberships) {
             self::assertSame([], PageBody::selectedValues($form, $memberships));
         }
+    }
+
+    public function testTheButtonsAlterOrCancel(): void
+    {
+        self::createRole(self::ALTERED_ROLE);
+
+        $buttons = PageBody::onlyElement(self::form(), 'p');
+
+        self::assertSame(
+            '<p><input type="hidden" name="action" value="save_create">'
+                . '<input type="hidden" name="server" value="' . RunningServer::id() . '">'
+                . '<input type="submit" name="alter" value="Alter">&nbsp;'
+                . '<input type="submit" name="cancel" value="Cancel" formnovalidate="formnovalidate"></p>',
+            $buttons->ownerDocument?->saveHTML($buttons),
+        );
     }
 
     public function testAfterAFailedAlterTheFormKeepsTheEnteredPasswords(): void

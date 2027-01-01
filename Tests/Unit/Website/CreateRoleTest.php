@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\{PageBody, PageRedirect};
 
 #[CoversMethod(CreateRole::class, 'buildHtmlBody')]
+#[CoversMethod(CreateRole::class, 'buildCreateOrEditFormParagraphButtonsTable')]
 #[CoversMethod(CreateRole::class, 'buildCreateOrEditRoleTable')]
 #[CoversMethod(CreateRole::class, 'buildKeptExpiryLabel')]
 #[CoversMethod(CreateRole::class, 'buildUrlAfterCancel')]
@@ -216,6 +217,19 @@ final class CreateRoleTest extends TestCase
         self::assertSame(
             [['action', 'save_create'], ['server', self::SERVER_ID]],
             PageBody::hiddenFields(self::form()),
+        );
+    }
+
+    public function testTheButtonsCreateOrCancel(): void
+    {
+        $buttons = PageBody::onlyElement(self::form(), 'p');
+
+        self::assertSame(
+            '<p><input type="hidden" name="action" value="save_create">'
+                . '<input type="hidden" name="server" value="' . self::SERVER_ID . '">'
+                . '<input type="submit" name="create" value="Create">&nbsp;'
+                . '<input type="submit" name="cancel" value="Cancel" formnovalidate="formnovalidate"></p>',
+            $buttons->ownerDocument?->saveHTML($buttons),
         );
     }
 

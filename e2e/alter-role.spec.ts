@@ -8,6 +8,12 @@ const MEMBER = 'ppa_e2e_\x1Bmember\nrole';
 
 const MEMBERS_FIELD = 'select[name="members[]"]';
 
+/** What the browser refuses to post: a number that is no integer, and a date without its other parts. */
+const INVALID_VALUES = [
+  { field: '#formConnLimit', text: '1.5', value: 'an invalid connection limit' },
+  { field: '#formExpires', text: '12', value: 'a part of an expiry date' },
+];
+
 function serverParams(params: Record<string, string> = {}): string {
   return new URLSearchParams({ server: runningServerId(), ...params }).toString();
 }
@@ -62,6 +68,30 @@ test('Alter Role > Cancel leads back to the roles without altering the role', as
   await detail.goto(`/alter_role.php?${serverParams({ rolename: ROLE })}`);
   await expect(detail.locator('#formConnLimit')).toHaveValue('3');
 });
+
+for (const { field, text, value } of INVALID_VALUES) {
+  test(`Alter Role > Cancel leads back to the roles with ${value}`, async ({ page }) => {
+    await login(page);
+    // Removes what an aborted run left behind.
+    await dropRole(page);
+    // Without an expiry, as typing a part of a date over one leaves a whole date.
+    const created = await page.request.post(`/create_role.php?${serverParams()}`, {
+      form: { formConnLimit: '3', name: ROLE },
+    });
+    expect(new URL(created.url()).searchParams.get('message')).toBe('Role created.');
+
+    const detail = await openInDetailFrame(page, `alter_role.php?${serverParams({ rolename: ROLE })}`);
+    await detail.locator(field).clear();
+    await detail.locator(field).pressSequentially(text);
+    await detail.locator('input[name="alter"]').click();
+    // The browser does not post the form, and moves the focus from the button back to the field.
+    await expect(detail.locator(field)).toBeFocused();
+    await detail.locator('input[name="cancel"]').click();
+
+    await expect.poll(() => pathOf(detail)).toMatch(/^\/roles\.php\?/);
+    await expect(detail.locator('p.message')).toHaveCount(0);
+  });
+}
 
 test('Alter Role > a new connection limit keeps the seconds of the expiry', async ({ page }) => {
   await login(page);

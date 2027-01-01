@@ -115,9 +115,15 @@ final class PhpPgAdminConnectionTest extends TestCase
         ));
     }
 
-    public function testTheLoginAndThePagesConnectToADatabaseByExactlyItsName(): void
+    /**
+     * PDO leaves out the user or the password of the login when it finds "user=" or "password=" in the DSN.
+     */
+    #[TestWith(["ppa_test a'b\\c=d"])]
+    #[TestWith(['ppa_test user=a'])]
+    #[TestWith(['ppa_test password=a'])]
+    public function testTheLoginAndThePagesConnectToADatabaseByExactlyItsName(string $name): void
     {
-        $name = TestEnvironment::perThread("ppa_test a'b\\c=d");
+        $name = TestEnvironment::perThread($name);
         $administrator = self::connection();
         // Removes what an aborted run of this thread left behind.
         $administrator->exec("DROP DATABASE IF EXISTS \"{$name}\"");
@@ -129,12 +135,14 @@ final class PhpPgAdminConnectionTest extends TestCase
                 database: $name,
             );
             $currentDatabase = self::currentDatabase(self::connection($name));
+            $currentUser = self::queryValue(self::connection($name), 'SELECT current_user');
         } finally {
             $administrator->exec("DROP DATABASE \"{$name}\"");
         }
 
         self::assertTrue($loginDataIsValid);
         self::assertSame($name, $currentDatabase);
+        self::assertSame(self::queryValue($administrator, 'SELECT current_user'), $currentUser);
     }
 
     public function testCreateFromServerSessionConnectsToTheDefaultDatabaseOfTheServerByDefault(): void

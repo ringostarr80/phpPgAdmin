@@ -1870,8 +1870,9 @@ final class PhpPgAdminConnection extends \PDO
             throw new \InvalidArgumentException('Cannot open a database with a semicolon or a null byte in its name.');
         }
 
-        // In quotes, as libpq would otherwise end the name at the first whitespace.
-        $quotedDatabase = "'" . addcslashes($database, "'\\") . "'";
+        // In quotes, as libpq would otherwise end the name at the first whitespace. The equals sign is escaped for PDO,
+        // which leaves out the user or the password when it finds "user=" or "password=" in the DSN, even in quotes.
+        $quotedDatabase = "'" . addcslashes($database, "'\\=") . "'";
 
         return "pgsql:host={$host};port={$port};sslmode={$sslmode};dbname={$quotedDatabase}";
     }

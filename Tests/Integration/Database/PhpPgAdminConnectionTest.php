@@ -400,6 +400,26 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame('', $database['datcomment']);
     }
 
+    public function testAlterDatabaseChangesTheOwnerAfterTheChangesThatOnlyTheOwnerMayMake(): void
+    {
+        $this->createTheUser();
+        $this->letTheUserGiveWhatItOwnsToTheGroup();
+        $this->createADatabaseOfTheUser();
+
+        self::logInAs(self::user(), self::USER_PASSWORD)->alterDatabase(
+            dbName: self::databaseOfTheUser(),
+            newName: self::renamedDatabaseOfTheUser(),
+            newOwner: self::groupName(),
+            comment: self::COMMENT_WITH_QUOTES,
+        );
+
+        $databases = array_column(self::connection()->getDatabases(), null, 'datname');
+        $database = $databases[self::renamedDatabaseOfTheUser()] ?? null;
+        self::assertNotNull($database);
+        self::assertSame(self::groupName(), $database['datowner']);
+        self::assertSame(self::COMMENT_WITH_QUOTES, $database['datcomment']);
+    }
+
     #[TestWith([self::COMMENT_WITH_LF, self::COMMENT_AS_POSTED])]
     #[TestWith(["Line 1\rLine 2", self::COMMENT_AS_POSTED])]
     #[TestWith([self::COMMENT_AS_POSTED, self::COMMENT_WITH_LF])]
@@ -1129,6 +1149,26 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::dropTheUser($administrator);
 
         $administrator->exec('CREATE ROLE "' . self::user() . '" LOGIN PASSWORD \'' . self::USER_PASSWORD . '\'');
+    }
+
+    /**
+     * Without the privileges of the group, which the user does not inherit, it can no longer alter what it gave away.
+     * PostgreSQL asks for CREATEDB when a user renames a database or changes its owner.
+     */
+    private function letTheUserGiveWhatItOwnsToTheGroup(): void
+    {
+        self::assertNotNull($this->administrator, 'Create the user first.');
+
+        $this->createsRoles = true;
+        $quotedGroup = self::quoteIdentifier(self::groupName());
+        $quotedUser = self::quoteIdentifier(self::user());
+
+        // Removes what an aborted run of this thread left behind.
+        $this->administrator->exec("DROP ROLE IF EXISTS {$quotedGroup}");
+        $this->administrator->exec("CREATE ROLE {$quotedGroup}");
+        // Before the GRANT, as a membership keeps the INHERIT that the user has at that time.
+        $this->administrator->exec("ALTER ROLE {$quotedUser} NOINHERIT CREATEDB");
+        $this->administrator->exec("GRANT {$quotedGroup} TO {$quotedUser}");
     }
 
     /**

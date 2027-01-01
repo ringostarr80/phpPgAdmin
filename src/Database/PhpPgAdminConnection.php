@@ -146,13 +146,14 @@ final class PhpPgAdminConnection extends \PDO
                 $dbName = $newName;
             }
 
-            if (!is_null($newOwner) && $newOwner !== '') {
-                $this->alterDatabaseOwner($dbName, $newOwner);
-            }
-
             // A comment of null removes the comment.
             if (is_null($comment) || !self::differOnlyInLineBreaks($comment, $this->getDatabaseComment($dbName))) {
                 $this->setDatabaseComment($dbName, $comment);
+            }
+
+            // At the end, as the user may no longer make the other changes to a database that belongs to another role.
+            if (!is_null($newOwner) && $newOwner !== '') {
+                $this->alterDatabaseOwner($dbName, $newOwner);
             }
         } catch (\Throwable $e) {
             $this->rollBack();

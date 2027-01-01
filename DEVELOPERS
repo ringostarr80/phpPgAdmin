@@ -111,6 +111,20 @@ The mutation tests and the coverage report (composer dev:test:coverage:html)
 need the PHP extension PCOV; Xdebug only works if xdebug.mode includes
 coverage.
 
+The integration, mutation and Playwright tests use the PostgreSQL server set in
+.env. Tests that are stopped before they clean up, e.g. by the time limit of
+Infection, leave roles, schemas and other objects on it, which can make later
+tests fail. To keep your server out of it, run them with a temporary one, which
+is removed again afterwards:
+
+    composer dev:test:integration:temporary-server
+    composer dev:test:mutation:temporary-server
+    npm run test:e2e:temporary-server
+
+This needs the PostgreSQL programs initdb, postgres and pg_isready. To choose
+their version, set PHPPGADMIN_TEST_SERVER_BIN_DIR, see .env.sample. Any other
+command can be run the same way with sh Tests/with-temporary-server.sh.
+
 If you are adding a new class function, be sure to use the "clean",
 "fieldClean", "arrayClean" and "fieldArrayClean" functions to properly escape
 odd characters in user input.  Examine existing functions that do similar

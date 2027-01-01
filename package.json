@@ -5,6 +5,7 @@
   },
   "scripts": {
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:temporary-server": "sh Tests/with-temporary-server.sh playwright test"
   }
 }

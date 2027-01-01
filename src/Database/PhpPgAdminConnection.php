@@ -90,6 +90,9 @@ final class PhpPgAdminConnection extends \PDO
         . '(?<gap>(?:\s++|--[^\r\n]*+|(?<comment>/\*(?:[^*/]++|\*(?!/)|/(?!\*)|(?&comment))*+\*/))*+)'
         . '(?:RETURN|BEGIN(?&gap)ATOMIC)\b~i';
 
+    /**
+     * @throws \InvalidArgumentException For a database with a name that PDO would change, see buildDsn().
+     */
     public static function create(
         string $host,
         int $port,
@@ -98,7 +101,7 @@ final class PhpPgAdminConnection extends \PDO
         string $password,
         string $database,
     ): self {
-        $dsn = "pgsql:host={$host};port={$port};sslmode={$sslmode};dbname={$database}";
+        $dsn = self::buildDsn($host, $port, $sslmode, $database);
         $pdo = new self(dsn: $dsn, username: $user, password: $password);
         $pdo->setAttribute(\PDO::ATTR_DEFAULT_FETCH_MODE, \PDO::FETCH_ASSOC);
 
@@ -1190,13 +1193,12 @@ final class PhpPgAdminConnection extends \PDO
         string $password,
         string $database,
     ): bool {
-        $dsn = "pgsql:host={$host};port={$port};sslmode={$sslmode->value};dbname={$database}";
-
         try {
+            $dsn = self::buildDsn($host, $port, $sslmode->value, $database);
             new \PDO(dsn: $dsn, username: $user, password: $password);
 
             return true;
-        } catch (\PDOException $e) {
+        } catch (\InvalidArgumentException | \PDOException $e) {
             error_log($e->getMessage());
 
             return false;
@@ -1855,6 +1857,23 @@ final class PhpPgAdminConnection extends \PDO
         foreach ($adminMembersToRemove as $removeMember) {
             $this->revokeRole($roleName, $removeMember, onlyAdminOption: true, type: RevokeType::Cascade);
         }
+    }
+
+    /**
+     * @throws \InvalidArgumentException For a name with a semicolon or a null byte. PDO replaces the one with a blank,
+     *                                   even in quotes, and ends the DSN at the other, so it could open the database of
+     *                                   another name.
+     */
+    private static function buildDsn(string $host, int $port, string $sslmode, string $database): string
+    {
+        if (strpbrk($database, ";\0") !== false) {
+            throw new \InvalidArgumentException('Cannot open a database with a semicolon or a null byte in its name.');
+        }
+
+        // In quotes, as libpq would otherwise end the name at the first whitespace.
+        $quotedDatabase = "'" . addcslashes($database, "'\\") . "'";
+
+        return "pgsql:host={$host};port={$port};sslmode={$sslmode};dbname={$quotedDatabase}";
     }
 
     /**

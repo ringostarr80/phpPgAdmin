@@ -138,7 +138,7 @@ final class SaslPrep
      * The prepared string, or null if SASLprep refuses it, because it is no UTF-8 or has a character that it
      * prohibits.
      */
-    public static function prepare(string $string): ?string
+    public static function prepare(#[\SensitiveParameter] string $string): ?string
     {
         // Like PostgreSQL, takes ASCII as it is, also with control characters, which SASLprep would prohibit.
         if (mb_check_encoding($string, 'ASCII')) {
@@ -173,7 +173,7 @@ final class SaslPrep
      * RFC 3454, section 6: a string with a character from right to left has none from left to right, and it starts
      * and ends with one from right to left.
      */
-    private static function hasValidDirections(string $string): bool
+    private static function hasValidDirections(#[\SensitiveParameter] string $string): bool
     {
         if (preg_match(self::RIGHT_TO_LEFT, $string) !== 1) {
             return true;
@@ -187,7 +187,7 @@ final class SaslPrep
      * RFC 3454, A.1, has the code points that Unicode 3.2 did not assign. Unicode never changes the age of a code
      * point, so any version of ICU tells them.
      */
-    private static function isAssignedInUnicode32(string $string): bool
+    private static function isAssignedInUnicode32(#[\SensitiveParameter] string $string): bool
     {
         foreach (mb_str_split($string) as $character) {
             $age = \IntlChar::charAge($character);

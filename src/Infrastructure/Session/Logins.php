@@ -67,7 +67,7 @@ final class Logins
     /**
      * Keeps the password that the login changed its own one to, as the pages connect with the password of the session.
      */
-    public static function changePassword(string $serverId, string $password): void
+    public static function changePassword(string $serverId, #[\SensitiveParameter] string $password): void
     {
         $logins = $_SESSION['webdbLogin'] ?? null;
 

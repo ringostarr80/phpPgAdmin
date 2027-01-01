@@ -105,6 +105,32 @@ final class PhpPgAdminConnectionTest extends TestCase
         ));
     }
 
+    public function testTheStackTraceOfAFailedConnectionDoesNotShowThePassword(): void
+    {
+        $server = self::configuredServer(TestEnvironment::NOT_RUNNING_SERVER_DESC);
+        // When it is on, like in php.ini-production, a stack trace has no arguments at all.
+        $ignoresArguments = (string)ini_set('zend.exception_ignore_args', '0');
+
+        try {
+            PhpPgAdminConnection::create(
+                host: (string)$server->Host,
+                port: $server->Port->Value,
+                sslmode: $server->SslMode->value,
+                user: 'trace_user',
+                password: 'trace_password',
+                database: (string)$server->DefaultDb,
+            );
+            self::fail('The server should not be running.');
+        } catch (\PDOException $e) {
+            $trace = $e->getTraceAsString();
+        } finally {
+            ini_set('zend.exception_ignore_args', $ignoresArguments);
+        }
+
+        self::assertStringContainsString('trace_user', $trace);
+        self::assertStringNotContainsString('trace_password', $trace);
+    }
+
     public function testCreateFromServerSessionConnectsToTheDefaultDatabaseOfTheServerByDefault(): void
     {
         // Like the legacy pages and the login check, so a user who may not connect to postgres can use the pages.

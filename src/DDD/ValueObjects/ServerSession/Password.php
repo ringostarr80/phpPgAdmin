@@ -10,7 +10,7 @@ namespace PhpPgAdmin\DDD\ValueObjects\ServerSession;
  */
 final readonly class Password implements \Stringable
 {
-    public function __construct(private string $password)
+    public function __construct(#[\SensitiveParameter] private string $password)
     {
     }
 

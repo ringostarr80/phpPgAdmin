@@ -95,7 +95,7 @@ final class PhpPgAdminConnection extends \PDO
         int $port,
         string $sslmode,
         string $user,
-        string $password,
+        #[\SensitiveParameter] string $password,
         string $database,
     ): self {
         $dsn = "pgsql:host={$host};port={$port};sslmode={$sslmode};dbname={$database}";
@@ -225,7 +225,7 @@ final class PhpPgAdminConnection extends \PDO
      * Sets nothing but the password, like the legacy Postgres::changePassword(). PostgreSQL lets every role do that
      * for itself, while updateRole() sets all the attributes, and only a superuser may set SUPERUSER or NOSUPERUSER.
      */
-    public function changePassword(string $rolename, string $password): void
+    public function changePassword(string $rolename, #[\SensitiveParameter] string $password): void
     {
         $escapedRolename = self::escapeIdentifier($rolename);
         $quotedEncryptedPassword = $this->quote($this->encryptPassword($rolename, $password));
@@ -363,7 +363,7 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function createRole(
         Role $role,
-        string $password,
+        #[\SensitiveParameter] string $password,
         ?array $memberOf = null,
         ?array $members = null,
         ?array $adminMembers = null,
@@ -1095,7 +1095,7 @@ final class PhpPgAdminConnection extends \PDO
      */
     public function updateRole(
         Role $role,
-        ?string $password = null,
+        #[\SensitiveParameter] ?string $password = null,
         array $newMemberOf = [],
         array $newMembers = [],
         array $newAdminMembers = [],
@@ -1187,7 +1187,7 @@ final class PhpPgAdminConnection extends \PDO
         int $port,
         SslMode $sslmode,
         string $user,
-        string $password,
+        #[\SensitiveParameter] string $password,
         string $database,
     ): bool {
         $dsn = "pgsql:host={$host};port={$port};sslmode={$sslmode->value};dbname={$database}";
@@ -1382,7 +1382,7 @@ final class PhpPgAdminConnection extends \PDO
      * Hashes the password with the method that the server sets in password_encryption, like libpq's
      * PQencryptPasswordConn() does, so the password does not reach the server in plain text.
      */
-    private function encryptPassword(string $username, string $password): string
+    private function encryptPassword(string $username, #[\SensitiveParameter] string $password): string
     {
         $statement = $this->query(
             "SELECT pg_catalog.current_setting('password_encryption'), COALESCE((
@@ -1949,7 +1949,7 @@ final class PhpPgAdminConnection extends \PDO
     /**
      * The hash that PostgreSQL stores for a password with MD5, salted with the name of the role.
      */
-    private static function md5Password(string $username, string $password): string
+    private static function md5Password(string $username, #[\SensitiveParameter] string $password): string
     {
         return 'md5' . md5($password . $username);
     }

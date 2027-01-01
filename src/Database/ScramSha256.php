@@ -18,8 +18,11 @@ final class ScramSha256
     /**
      * @param string $salt Only for a secret that is known beforehand, otherwise each one gets a random salt.
      */
-    public static function secret(string $password, int $iterations, ?string $salt = null): string
-    {
+    public static function secret(
+        #[\SensitiveParameter] string $password,
+        int $iterations,
+        ?string $salt = null,
+    ): string {
         if ($iterations < 1) {
             throw new \InvalidArgumentException('A SCRAM secret needs at least one iteration.');
         }

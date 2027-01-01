@@ -69,8 +69,11 @@ final class ServerSession extends Server
      * With extra login security (extra_login_security in conf/config.yml-dist), logins without a password or with
      * one of the well-known superuser names are refused.
      */
-    public static function loginIsAllowed(string $username, string $password, bool $extraLoginSecurity): bool
-    {
+    public static function loginIsAllowed(
+        string $username,
+        #[\SensitiveParameter] string $password,
+        bool $extraLoginSecurity,
+    ): bool {
         if (!$extraLoginSecurity) {
             return true;
         }

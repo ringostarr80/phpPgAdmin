@@ -265,7 +265,7 @@ final class PhpPgAdminConnection extends \PDO
                 throw new \InvalidArgumentException("Invalid LC_COLLATE: {$lcCollate}");
             }
 
-            $sql .= " LC_COLLATE = '{$lcCollate}'";
+            $sql .= ' LC_COLLATE = ' . $this->quote($lcCollate);
         }
 
         if ($lcCType !== '') {
@@ -273,7 +273,7 @@ final class PhpPgAdminConnection extends \PDO
                 throw new \InvalidArgumentException("Invalid LC_CTYPE: {$lcCType}");
             }
 
-            $sql .= " LC_CTYPE = '{$lcCType}'";
+            $sql .= ' LC_CTYPE = ' . $this->quote($lcCType);
         }
 
         if ($tablespace !== '') {

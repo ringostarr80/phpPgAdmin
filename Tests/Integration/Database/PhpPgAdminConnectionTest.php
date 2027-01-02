@@ -59,6 +59,11 @@ final class PhpPgAdminConnectionTest extends TestCase
      */
     private const SQLSTATE_INVALID_DATE = '22007';
 
+    /**
+     * The SQLSTATE of a locale that the server does not have (wrong_object_type).
+     */
+    private const SQLSTATE_INVALID_LOCALE = '42809';
+
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
     /**
@@ -576,6 +581,32 @@ final class PhpPgAdminConnectionTest extends TestCase
         $databases = array_column($connection->getDatabases(), 'datname');
         self::assertContains(self::databaseOfTheUser(), $databases);
         self::assertNotContains(self::renamedDatabaseOfTheUser(), $databases);
+    }
+
+    #[TestWith(['LC_COLLATE'])]
+    #[TestWith(['LC_CTYPE'])]
+    public function testCreateDatabaseHandsALocaleWithASingleQuoteOnToPostgreSql(string $option): void
+    {
+        $connection = self::connection();
+        $locale = "ppa_test_it's.collation";
+        // PostgreSQL drops what is in this schema at the end of the connection.
+        $connection->exec("CREATE COLLATION pg_temp.\"{$locale}\" (PROVIDER = libc, LOCALE = 'C')");
+
+        // This database exists already, so the test creates none, whatever PostgreSQL makes of the locale.
+        try {
+            $connection->createDatabase(
+                database: 'postgres',
+                encoding: '',
+                lcCollate: $option === 'LC_COLLATE' ? $locale : '',
+                lcCType: $option === 'LC_CTYPE' ? $locale : '',
+            );
+            self::fail('The database was created.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_INVALID_LOCALE, $e->errorInfo[0] ?? null);
+            // The rest of the message depends on the language of the server.
+            self::assertStringContainsString($option, $e->getMessage());
+            self::assertStringContainsString($locale, $e->getMessage());
+        }
     }
 
     public function testCreateTablespaceKeepsQuotesInTheNameAndTheComment(): void

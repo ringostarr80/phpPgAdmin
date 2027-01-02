@@ -64,6 +64,11 @@ final class PhpPgAdminConnectionTest extends TestCase
      */
     private const SQLSTATE_INVALID_LOCALE = '42809';
 
+    /**
+     * The SQLSTATE of a grant that other grants depend on (dependent_objects_still_exist).
+     */
+    private const SQLSTATE_DEPENDENT_GRANTS = '2BP01';
+
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
     /**
@@ -1087,12 +1092,98 @@ final class PhpPgAdminConnectionTest extends TestCase
             $connection->getMembers(self::roleName(), onlyAdminMembers: true),
         );
         // If it was granted again, it would be from the administrator, and the grants that depend on it would be gone.
-        self::assertSame(self::grantorName(), self::queryValue(
-            $connection,
-            'SELECT pg_get_userbyid(a.grantor)
-            FROM pg_catalog.pg_auth_members a JOIN pg_catalog.pg_roles m ON m.oid = a.member
-            WHERE a.admin_option AND m.rolname = ' . $connection->quote(self::adminMemberName()),
-        ));
+        self::assertSame(self::grantorName(), self::grantorOf($connection, self::adminMemberName()));
+    }
+
+    public function testUpdateRoleKeepsTheGrantOfAnotherRoleToAMemberThatIsGivenAgain(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::memberName()],
+            newAdminMembers: [self::adminMemberName(), self::grantorName()],
+        );
+
+        self::assertSame([self::memberName()], $connection->getMembers(self::roleName()));
+        // A new grant would be from the administrator, without the options of this one.
+        self::assertSame(self::grantorName(), self::grantorOf($connection, self::memberName()));
+    }
+
+    public function testUpdateRoleThatRemovesAnAdminMemberKeepsTheRolesThatItGranted(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::memberName()],
+            newAdminMembers: [self::adminMemberName()],
+        );
+
+        self::assertSame([self::grantorName(), self::memberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleThatMakesAnAdminMemberAPlainOneGivesItNoOtherPrivileges(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        $connection->exec(
+            'GRANT ' . self::quoteIdentifier(self::roleName()) . ' TO ' . self::quoteIdentifier(self::adminMemberName())
+                . ' WITH INHERIT FALSE, SET FALSE GRANTED BY ' . self::quoteIdentifier(self::grantorName()),
+        );
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::adminMemberName()],
+            newAdminMembers: [self::grantorName()],
+        );
+
+        // It would be listed twice with a second grant.
+        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+
+        foreach (['USAGE', 'SET'] as $privilege) {
+            self::assertFalse(self::queryValue(
+                $connection,
+                'SELECT pg_has_role(' . $connection->quote(self::adminMemberName()) . ', '
+                    . $connection->quote(self::roleName()) . ", '{$privilege}')",
+            ));
+        }
+    }
+
+    public function testUpdateRoleDoesNotRemoveTheRolesThatItAddedToAGroup(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleAsAdminMemberOfTheGroup($connection);
+        self::grantTheGroupByTheRole($connection, self::memberName());
+
+        try {
+            $connection->updateRole(new Role(self::roleName(), canCreateDb: true));
+            self::fail('The role left the group without the member that it added.');
+        } catch (\PDOException $e) {
+            self::assertSame(self::SQLSTATE_DEPENDENT_GRANTS, $e->errorInfo[0] ?? null);
+        }
+
+        self::assertFalse($connection->getRole(self::roleName())?->CanCreateDb);
+        self::assertSame([self::memberName()], $connection->getMembers(self::groupName()));
+        self::assertSame([self::roleName()], $connection->getMembers(self::groupName(), onlyAdminMembers: true));
+    }
+
+    /**
+     * PostgreSQL does this for a role that creates another one, when createrole_self_grant is set.
+     */
+    public function testUpdateRoleRemovesAMembershipThatTheRoleAlsoGrantedToItself(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleAsAdminMemberOfTheGroup($connection);
+        self::grantTheGroupByTheRole($connection, self::roleName());
+
+        $connection->updateRole(new Role(self::roleName()));
+
+        self::assertSame([], $connection->getMemberOf(self::roleName()));
     }
 
     public function testGetMembershipsReadsTheRolesInBothDirections(): void
@@ -1672,6 +1763,40 @@ final class PhpPgAdminConnectionTest extends TestCase
     }
 
     /**
+     * The role that granted the role of the tests to the member, which has no more than one grant of it.
+     */
+    private static function grantorOf(PhpPgAdminConnection $administrator, string $member): mixed
+    {
+        return self::queryValue(
+            $administrator,
+            'SELECT pg_get_userbyid(a.grantor)
+            FROM pg_catalog.pg_auth_members a
+                JOIN pg_catalog.pg_roles r ON r.oid = a.roleid
+                JOIN pg_catalog.pg_roles m ON m.oid = a.member
+            WHERE r.rolname = ' . $administrator->quote(self::roleName())
+                . ' AND m.rolname = ' . $administrator->quote($member),
+        );
+    }
+
+    private static function createTheRoleAsAdminMemberOfTheGroup(PhpPgAdminConnection $administrator): void
+    {
+        $role = self::quoteIdentifier(self::roleName());
+
+        $administrator->exec(
+            "CREATE ROLE {$role};
+            GRANT " . self::quoteIdentifier(self::groupName()) . " TO {$role} WITH ADMIN OPTION",
+        );
+    }
+
+    private static function grantTheGroupByTheRole(PhpPgAdminConnection $administrator, string $member): void
+    {
+        $administrator->exec(
+            'GRANT ' . self::quoteIdentifier(self::groupName()) . ' TO ' . self::quoteIdentifier($member)
+                . ' GRANTED BY ' . self::quoteIdentifier(self::roleName()),
+        );
+    }
+
+    /**
      * PostgreSQL stores a password that it gets as an MD5 hash as it is.
      * The hash that is expected is built with the md5() of PostgreSQL.
      */
@@ -1709,13 +1834,14 @@ final class PhpPgAdminConnectionTest extends TestCase
     private static function dropTheRoles(PhpPgAdminConnection $administrator): void
     {
         $names = [
-            self::roleName(),
+            // PostgreSQL drops no role whose grants are still there. Those of the role go with the group, and those of
+            // the grantor with the roles before it.
             self::groupName(),
+            self::roleName(),
             self::memberName(),
             self::adminMemberName(),
             self::paddedOwnerName(),
             self::paddedUserName(),
-            // PostgreSQL drops no role whose grants are still there. They go with the roles before it.
             self::grantorName(),
         ];
 

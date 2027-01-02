@@ -1136,8 +1136,7 @@ final class PhpPgAdminConnection extends \PDO
             $this->exec($sql);
 
             $this->tryAlterMemberOf($newMemberOf, $role->Name);
-            $this->tryAlterMembers($newMembers, $role->Name);
-            $this->tryAlterAdminMembers($newAdminMembers, $role->Name);
+            $this->tryAlterMembers($newMembers, $newAdminMembers, $role->Name);
         } catch (\Throwable $e) {
             $this->rollBack();
 
@@ -1679,7 +1678,8 @@ final class PhpPgAdminConnection extends \PDO
      *
      * @param bool|null $adminOption Only the grants with the admin option or only those without it, all by default.
      * @return list<string|null> The roles whose grants make the member one of the role, or only NULL before
-     *                           PostgreSQL 16, for a REVOKE without a grantor.
+     *                           PostgreSQL 16, for a REVOKE without a grantor. Those without the admin option come
+     *                           first, as the member can have granted the role to itself with its admin option.
      */
     private function selectGrantors(string $role, string $member, ?bool $adminOption = null): array
     {
@@ -1694,7 +1694,8 @@ final class PhpPgAdminConnection extends \PDO
                 JOIN pg_catalog.pg_roles m ON m.oid OPERATOR(pg_catalog.=) a.member
                 JOIN pg_catalog.pg_roles g ON g.oid OPERATOR(pg_catalog.=) a.grantor
             WHERE r.rolname OPERATOR(pg_catalog.=) :role AND m.rolname OPERATOR(pg_catalog.=) :member
-                AND a.admin_option OPERATOR(pg_catalog.=) COALESCE(:admin_option, a.admin_option)',
+                AND a.admin_option OPERATOR(pg_catalog.=) COALESCE(:admin_option, a.admin_option)
+            ORDER BY a.admin_option',
         );
         $statement->execute([
             'admin_option' => match ($adminOption) {
@@ -1885,49 +1886,47 @@ final class PhpPgAdminConnection extends \PDO
 
         foreach ($memberOfToRemove as $removeMember) {
             foreach ($this->selectGrantors($removeMember, $roleName) as $grantor) {
-                $this->revokeRole($removeMember, $roleName, $grantor, type: RevokeType::Cascade);
+                // CASCADE would also remove the members that the role added with its admin option, without a word, as
+                // the form does not show them.
+                $this->revokeRole($removeMember, $roleName, $grantor, type: RevokeType::Restrict);
             }
         }
     }
 
     /**
+     * Revokes first and then grants what is missing. Since PostgreSQL 16, the grants that an admin member made go with
+     * its admin option, also those to roles that are given again. And an admin member without its admin option is still
+     * a member. A second grant could give it privileges that the first one withholds, e.g. with INHERIT FALSE.
+     *
      * @param array<string> $newMembers Roles which are automatically added as members of the new role
+     * @param array<string> $newAdminMembers Roles which are automatically added as admin members of the new role
      */
-    private function tryAlterMembers(array $newMembers, string $roleName): void
+    private function tryAlterMembers(array $newMembers, array $newAdminMembers, string $roleName): void
     {
-        $oldMembers = $this->getMembers($roleName);
-        $membersToAdd = array_diff($newMembers, $oldMembers);
-        $membersToRemove = array_diff($oldMembers, $newMembers);
-
-        foreach ($membersToAdd as $addMember) {
-            $this->grantRole($roleName, $addMember);
-        }
-
-        foreach ($membersToRemove as $removeMember) {
+        // Before the admin members, as those that are removed there stay members.
+        foreach (array_diff($this->getMembers($roleName), $newMembers) as $removeMember) {
             // The member keeps a grant with the admin option, which the list of the admin members shows.
             foreach ($this->selectGrantors($roleName, $removeMember, adminOption: false) as $grantor) {
                 $this->revokeRole($roleName, $removeMember, $grantor, type: RevokeType::Cascade);
             }
         }
-    }
 
-    /**
-     * @param array<string> $newAdminMembers Roles which are automatically added as admin members of the new role
-     */
-    private function tryAlterAdminMembers(array $newAdminMembers, string $roleName): void
-    {
         $oldAdminMembers = $this->getMembers($roleName, onlyAdminMembers: true);
-        $adminMembersToAdd = array_diff($newAdminMembers, $oldAdminMembers);
-        $adminMembersToRemove = array_diff($oldAdminMembers, $newAdminMembers);
 
-        foreach ($adminMembersToAdd as $addMember) {
-            $this->grantRole($roleName, $addMember, onlyAdminOption: true);
-        }
-
-        foreach ($adminMembersToRemove as $removeMember) {
+        foreach (array_diff($oldAdminMembers, $newAdminMembers) as $removeMember) {
             foreach ($this->selectGrantors($roleName, $removeMember, adminOption: true) as $grantor) {
                 $this->revokeRole($roleName, $removeMember, $grantor, onlyAdminOption: true, type: RevokeType::Cascade);
             }
+        }
+
+        foreach (array_diff($newMembers, $this->getMembers($roleName)) as $addMember) {
+            $this->grantRole($roleName, $addMember);
+        }
+
+        $keptAdminMembers = $this->getMembers($roleName, onlyAdminMembers: true);
+
+        foreach (array_diff($newAdminMembers, $keptAdminMembers) as $addMember) {
+            $this->grantRole($roleName, $addMember, onlyAdminOption: true);
         }
     }
 

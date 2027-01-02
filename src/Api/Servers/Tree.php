@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PhpPgAdmin\Api\Servers;
 
 use PhpPgAdmin\{Config, Session};
+use PhpPgAdmin\Api\XmlText;
 use PhpPgAdmin\Database\PhpPgAdminConnection;
 use PhpPgAdmin\Infrastructure\Http\RequestParameter;
 use PhpPgAdmin\Infrastructure\Session\Logins;
@@ -98,13 +99,13 @@ final class Tree
             ];
 
             $tree = $dom->createElement('tree');
-            $tree->setAttribute('text', $database['datname']);
+            $tree->setAttribute('text', XmlText::replaceForbidden($database['datname']));
             $tree->setAttribute('action', 'redirect.php?' . http_build_query($urlParams));
             // The node of the database loads its own nodes from the page of the database.
             $tree->setAttribute('src', 'database.php?' . http_build_query([...$urlParams, 'action' => 'tree']));
             $tree->setAttribute('icon', $icon);
             $tree->setAttribute('openicon', $icon);
-            $tree->setAttribute('tooltip', $database['datcomment']);
+            $tree->setAttribute('tooltip', XmlText::replaceForbidden($database['datcomment']));
             $root->appendChild($tree);
         }
 

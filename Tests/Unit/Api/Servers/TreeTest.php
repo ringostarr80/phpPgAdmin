@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api\Servers;
 
 use PhpPgAdmin\Api\Servers\Tree;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\{CoversClass, DataProvider};
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Tree::class)]
@@ -68,6 +68,45 @@ final class TreeTest extends TestCase
         $xml = (string)$dom->saveXML();
         self::assertStringContainsString('text="d&lt;&quot;&amp;&gt;"', $xml);
         self::assertStringContainsString('tooltip="a &lt;b&gt; &amp; &quot;c&quot;"', $xml);
+    }
+
+    /**
+     * Checks the values in the document and not only the XML, because newer versions of libxml2 replace some of the
+     * characters themselves when they write it.
+     */
+    #[DataProvider('textsThatXmlForbids')]
+    public function testTextsThatXmlForbidsKeepTheOtherDatabases(string $text, string $shown, string $encoded): void
+    {
+        $dom = Tree::buildDatabasesTree(
+            [
+                ['datname' => $text, 'datcomment' => $text],
+                ['datname' => 'postgres', 'datcomment' => ''],
+            ],
+            self::SERVER_ID,
+        );
+
+        $nodes = self::nodes($dom);
+        self::assertSame([$shown, 'postgres'], array_column($nodes, 'text'));
+        self::assertSame([$shown, ''], array_column($nodes, 'tooltip'));
+        // The links lead to the database, so they keep its exact name.
+        self::assertStringStartsWith("redirect.php?database=$encoded&", $nodes[0]['action']);
+        self::assertStringStartsWith("database.php?database=$encoded&", $nodes[0]['src']);
+
+        $loaded = new \DOMDocument();
+        self::assertTrue($loaded->loadXML((string)$dom->saveXML(), LIBXML_NOBLANKS));
+        self::assertSame($nodes, self::nodes($loaded));
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function textsThatXmlForbids(): array
+    {
+        return [
+            'bytes that are not UTF-8' => ["b\xFCro", "b\u{FFFD}ro", 'b%FCro'],
+            'escape character' => ["na\x1Bme", "na\u{FFFD}me", 'na%1Bme'],
+            'noncharacter' => ["na\u{FFFE}me", "na\u{FFFD}me", 'na%EF%BF%BEme'],
+        ];
     }
 
     /**

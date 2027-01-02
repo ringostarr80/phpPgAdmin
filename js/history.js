@@ -14,7 +14,7 @@ if (window === window.top) {
 function changeServer(evt) {
     const urlParams = new URLSearchParams();
     urlParams.set('server', server.options[server.selectedIndex].value);
-    urlParams.set('database', database.options[database.selectedIndex].value);
 
-    location.href = `history.php?${urlParams.toString()}`;
+    // The page has the names of the databases encoded for the URL already.
+    location.href = `history.php?${urlParams.toString()}&database=${database.options[database.selectedIndex].value}`;
 }

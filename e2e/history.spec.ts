@@ -70,6 +70,18 @@ test.describe('with queries in the history', () => {
     await dropDatabase(page);
   });
 
+  test('History > the page shows the history of exactly the chosen database', async ({ page }) => {
+    await page.goto(`/history.php?${serverParams()}`);
+    await expect(page.getByText('Please, select a database.')).toBeVisible();
+
+    // The values of the options are encoded, so they have all characters of the names.
+    await page.locator('#database').selectOption(encodeURIComponent(DATABASE));
+
+    await expect(queries(page)).toHaveText(QUERIES);
+    expect(new URL(page.url()).searchParams.get('database')).toBe(DATABASE);
+    await expect(page.locator('#database')).toHaveValue(encodeURIComponent(DATABASE));
+  });
+
   test('History > a query is only deleted after the confirmation', async ({ page }) => {
     await page.getByRole('row', { name: QUERIES[1] }).getByRole('link', { name: 'Delete' }).click();
     await expect(page.locator('pre')).toHaveText(QUERIES[1]);

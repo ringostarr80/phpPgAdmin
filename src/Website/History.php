@@ -101,7 +101,8 @@ final class History extends Website
 
         foreach ($databases as $database) {
             $options = $dom->createElement('option');
-            $options->setAttribute('value', $database['datname']);
+            // Encoded, as an attribute can lose characters of the name.
+            $options->setAttribute('value', rawurlencode($database['datname']));
 
             if ($selectedDatabase === $database['datname']) {
                 $options->setAttribute('selected', 'selected');

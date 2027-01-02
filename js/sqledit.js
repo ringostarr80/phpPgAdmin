@@ -32,6 +32,11 @@ function changeServer(evt) {
     location.href = `sqledit.php?${urlParams.toString()}&database=${database.options[database.selectedIndex].value}`;
 }
 
+// The page has the select disabled, as a choice has no effect without this script.
+document.addEventListener('DOMContentLoaded', () => {
+    database.disabled = false;
+});
+
 // The form has the database in its URL, which is the one the page was opened for. After going back in the history, the
 // select can show another one, as browsers restore the choice.
 document.addEventListener('submit', (evt) => {

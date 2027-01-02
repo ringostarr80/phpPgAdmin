@@ -295,12 +295,15 @@ test.describe('with another database', () => {
     await expectSqlInTheOtherDatabase(page);
   });
 
-  test('SQL Editor > without its script, the SQL runs in the database the window is opened for', async ({ page }) => {
+  test('SQL Editor > without its script, the SQL runs in the database that the select is fixed to', async ({ page }) => {
     await page.route('**/js/sqledit.js*', (route) => route.abort());
     await page.goto(
       `/sqledit.php?${new URLSearchParams({ action: 'sql', database: OTHER_DATABASE, server: runningServerId() })}`,
     );
 
+    // A choice would have no effect, so the select only shows the database the window is opened for.
+    await expect(page.locator('#database')).toBeDisabled();
+    await expect(page.locator('#database')).toHaveValue(OTHER_DATABASE_OPTION);
     await expectSqlInTheOtherDatabase(page);
   });
 

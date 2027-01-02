@@ -152,6 +152,9 @@ final class SqlEdit extends Website
         $databaseSelection = $dom->createElement('select');
         $databaseSelection->setAttribute('id', 'database');
         $databaseSelection->setAttribute('onchange', 'changeServer(event)');
+        // Only js/sqledit.js makes a choice take effect, so it enables the select. Without the script, the SQL runs in
+        // the database that the select shows.
+        $databaseSelection->setAttribute('disabled', 'disabled');
         $emptyOption = $dom->createElement('option', '--');
         $emptyOption->setAttribute('value', '');
         $databaseSelection->appendChild($emptyOption);

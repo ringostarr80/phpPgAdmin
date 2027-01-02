@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { executeSql } from './support/functions';
 import { login, RUNNING_SERVER_DESC, runningServerId, UPLOAD_MAX_FILESIZE_MB } from './support/environment';
 
 const DATABASE = 'postgres';
@@ -8,6 +9,15 @@ const QUERY_FIELD = '#query';
 const SCHEMA = 'public';
 const SEARCH_PATH_FIELD = '#search_path';
 const TERM_FIELD = '#term';
+/**
+ * With an escape character, which a field loses, a line break, which a browser posts as CRLF, and characters that have
+ * a meaning in a URL.
+ */
+const OTHER_DATABASE = 'ppa_e2e_\x1Bsqledit\n100%25+database';
+/** The values of the options are encoded, so they have all characters of the names. */
+const OTHER_DATABASE_OPTION = encodeURIComponent(OTHER_DATABASE);
+/** A table that only the other database has. */
+const OTHER_TABLE = 'ppa_e2e_only_in_the_other_database';
 
 /** The tab of each action, and the field of its form. */
 const TABS: Record<string, { field: string; label: string }> = {
@@ -19,14 +29,37 @@ function tabLabels(page: Page) {
   return page.locator('table.tabs td.tab span.label');
 }
 
+/** Submits the form of the window and returns the page with the result. */
+async function submitForm(page: Page): Promise<Page> {
+  // The form shows the result in the window named detail, which is a new one outside of the frames.
+  const popup = page.waitForEvent('popup');
+  await page.locator('input[type="submit"]').click();
+  const result = await popup;
+  await result.waitForLoadState();
+
+  return result;
+}
+
 /** Executes the query from the SQL window, whereupon sql.php stores it in the session. */
 async function executeQuery(page: Page, query: string): Promise<void> {
   await page.goto(`/sqledit.php?${new URLSearchParams({ action: 'sql', database: DATABASE, server: runningServerId() })}`);
   await page.locator(QUERY_FIELD).fill(query);
-  // The form shows the result in the window named detail, which is a new one outside of the frames.
-  const result = page.waitForEvent('popup');
-  await page.locator('input[name="execute"]').click();
-  await (await result).waitForLoadState();
+  await submitForm(page);
+}
+
+/** Executes a query in the open SQL window and expects that it runs in the other database. */
+async function expectSqlInTheOtherDatabase(page: Page): Promise<void> {
+  // In hex, as the result would show a line break as a space.
+  await page.locator(QUERY_FIELD).fill("SELECT encode(convert_to(current_database(), 'UTF8'), 'hex') AS name");
+  const result = await submitForm(page);
+
+  await expect(result.getByRole('cell', { name: Buffer.from(OTHER_DATABASE).toString('hex'), exact: true })).toBeVisible();
+}
+
+async function dropOtherDatabase(page: Page): Promise<void> {
+  await page.request.post(`/drop_db.php?${new URLSearchParams({ server: runningServerId() })}`, {
+    form: { database: OTHER_DATABASE },
+  });
 }
 
 async function expectForm(page: Page, action: string): Promise<void> {
@@ -236,4 +269,63 @@ test('SQL Editor > choosing a database keeps the term and the filter of the Find
   await expectForm(page, 'find');
   await expect(page.locator(TERM_FIELD)).toHaveValue('pg_');
   await expect(page.locator(FILTER_FIELD)).toHaveValue('TABLE');
+});
+
+test.describe('with another database', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+    // Removes what an aborted run left behind.
+    await dropOtherDatabase(page);
+    await page.request.post(`/create_db.php?${new URLSearchParams({ server: runningServerId() })}`, {
+      form: { formName: OTHER_DATABASE },
+    });
+  });
+
+  test.afterEach(async ({ page }) => {
+    await dropOtherDatabase(page);
+  });
+
+  test('SQL Editor > the SQL runs in exactly the chosen database', async ({ page }) => {
+    await page.goto(`/sqledit.php?${new URLSearchParams({ action: 'sql', server: runningServerId() })}`);
+
+    await page.locator('#database').selectOption(OTHER_DATABASE_OPTION);
+
+    await expect.poll(() => new URL(page.url()).searchParams.get('database')).toBe(OTHER_DATABASE);
+    await expect(page.locator('#database')).toHaveValue(OTHER_DATABASE_OPTION);
+    await expectSqlInTheOtherDatabase(page);
+  });
+
+  test('SQL Editor > without its script, the SQL runs in the database the window is opened for', async ({ page }) => {
+    await page.route('**/js/sqledit.js*', (route) => route.abort());
+    await page.goto(
+      `/sqledit.php?${new URLSearchParams({ action: 'sql', database: OTHER_DATABASE, server: runningServerId() })}`,
+    );
+
+    await expectSqlInTheOtherDatabase(page);
+  });
+
+  // The browser restores the choice, but the page is the one for the database before it.
+  test('SQL Editor > after going back, the SQL runs in the database that the select shows', async ({ page }) => {
+    await page.goto(`/sqledit.php?${new URLSearchParams({ action: 'sql', database: DATABASE, server: runningServerId() })}`);
+    await page.locator('#database').selectOption(OTHER_DATABASE_OPTION);
+    await expect.poll(() => new URL(page.url()).searchParams.get('database')).toBe(OTHER_DATABASE);
+
+    await page.goBack();
+
+    expect(new URL(page.url()).searchParams.get('database')).toBe(DATABASE);
+    await expect(page.locator('#database')).toHaveValue(OTHER_DATABASE_OPTION);
+    await expectSqlInTheOtherDatabase(page);
+  });
+
+  test('SQL Editor > the Find form searches exactly the chosen database', async ({ page }) => {
+    await executeSql(page, `CREATE TABLE ${OTHER_TABLE} ()`, OTHER_DATABASE);
+    await page.goto(`/sqledit.php?${new URLSearchParams({ action: 'find', server: runningServerId() })}`);
+    await page.locator('#database').selectOption(OTHER_DATABASE_OPTION);
+    await expect.poll(() => new URL(page.url()).searchParams.get('database')).toBe(OTHER_DATABASE);
+
+    await page.locator(TERM_FIELD).fill(OTHER_TABLE);
+    const result = await submitForm(page);
+
+    await expect(result.getByRole('link', { name: OTHER_TABLE, exact: true })).toBeVisible();
+  });
 });

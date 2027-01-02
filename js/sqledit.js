@@ -15,7 +15,6 @@ function changeServer(evt) {
     const urlParams = new URLSearchParams();
     urlParams.set('action', find ? 'find' : 'sql');
     urlParams.set('server', server.options[server.selectedIndex].value);
-    urlParams.set('database', database.options[database.selectedIndex].value);
 
     // The forms of both actions have fields of their own, as in the legacy page.
     if (find) {
@@ -29,5 +28,15 @@ function changeServer(evt) {
         }
     }
 
-    location.href = `sqledit.php?${urlParams.toString()}`;
+    // The page has the names of the databases encoded for the URL already.
+    location.href = `sqledit.php?${urlParams.toString()}&database=${database.options[database.selectedIndex].value}`;
 }
+
+// The form has the database in its URL, which is the one the page was opened for. After going back in the history, the
+// select can show another one, as browsers restore the choice.
+document.addEventListener('submit', (evt) => {
+    // Not evt.target.action, which is the field of that name in the Find form.
+    const [page] = evt.target.getAttribute('action').split('?');
+
+    evt.target.setAttribute('action', `${page}?database=${database.options[database.selectedIndex].value}`);
+});

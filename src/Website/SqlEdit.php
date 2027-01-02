@@ -77,13 +77,16 @@ final class SqlEdit extends Website
             schema: RequestParameter::getString('schema'),
         ));
 
-        $formAction = match ($actionParam) {
+        $databaseParam = RequestParameter::getString('database');
+        $formPage = match ($actionParam) {
             'find' => 'database.php',
             'sql' => 'sql.php',
         };
 
         $form = $dom->createElement('form');
-        $form->setAttribute('action', $formAction);
+        // The database is in the URL, which has all characters of its name. An attribute can lose some of them, and
+        // browsers post a line break as CRLF. On submit, js/sqledit.js puts the one of the select there.
+        $form->setAttribute('action', $formPage . '?' . http_build_query(['database' => $databaseParam ?? '']));
         $form->setAttribute('method', 'post');
         $form->setAttribute('enctype', 'multipart/form-data');
         $form->setAttribute('target', 'detail');
@@ -147,14 +150,12 @@ final class SqlEdit extends Website
         $labelForDatabase->appendChild($dom->createTextNode(': '));
         $tdDatabaseSelection->appendChild($labelForDatabase);
         $databaseSelection = $dom->createElement('select');
-        $databaseSelection->setAttribute('name', 'database');
         $databaseSelection->setAttribute('id', 'database');
         $databaseSelection->setAttribute('onchange', 'changeServer(event)');
         $emptyOption = $dom->createElement('option', '--');
         $emptyOption->setAttribute('value', '');
         $databaseSelection->appendChild($emptyOption);
         $serverSession = Logins::serverSession($serverId, Config::getServers());
-        $databaseParam = RequestParameter::getString('database');
         // Like the legacy page, it connects to the chosen database, whose search path the SQL form starts with.
         // Every database lists the same databases.
         $db = PhpPgAdminConnection::createFromServerSession(
@@ -167,7 +168,8 @@ final class SqlEdit extends Website
 
             foreach ($dbs as $dbMetaData) {
                 $option = $dom->createElement('option');
-                $option->setAttribute('value', $dbMetaData['datname']);
+                // Encoded, as an attribute can lose characters of the name.
+                $option->setAttribute('value', rawurlencode($dbMetaData['datname']));
 
                 if ($dbMetaData['datname'] === $databaseParam) {
                     $option->setAttribute('selected', 'selected');

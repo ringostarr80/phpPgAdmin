@@ -18,16 +18,9 @@ final class Tree
 
     public function outputXmlTree(): void
     {
-        $domImpl = new \DOMImplementation();
-        $dom = $domImpl->createDocument();
-        $dom->preserveWhiteSpace = false;
-        $dom->formatOutput = true;
-        $dom->encoding = 'utf-8';
-
         $logins = isset($_SESSION['webdbLogin']) && is_array($_SESSION['webdbLogin'])
             ? $_SESSION['webdbLogin']
             : [];
-        $root = $dom->createElement('tree');
 
         $serverIdParam = RequestParameter::getString('server');
         $serverSession = !is_null($serverIdParam)
@@ -36,30 +29,10 @@ final class Tree
         $dbConnection = PhpPgAdminConnection::createFromServerSession($serverSession);
 
         if (!is_null($serverSession) && !is_null($dbConnection)) {
-            $dbs = $dbConnection->getDatabases();
-
-            foreach ($dbs as $dbData) {
-                $actionUrl = 'redirect.php';
-                $actionUrlParams = [
-                    'database' => $dbData['datname'],
-                    'server' => $serverSession->id(),
-                    'subject' => 'database',
-                ];
-                $srcUrl = 'database.php';
-                $srcUrlParams = $actionUrlParams;
-                $srcUrlParams['action'] = 'tree';
-
-                $tree = $dom->createElement('tree');
-                $tree->setAttribute('text', $dbData['datname']);
-                $tree->setAttribute('action', $actionUrl . '?' . http_build_query($actionUrlParams));
-                $tree->setAttribute('src', $srcUrl . '?' . http_build_query($srcUrlParams));
-                $tree->setAttribute('icon', Config::getIcon('Database'));
-                $tree->setAttribute('openicon', Config::getIcon('Database'));
-                $tree->setAttribute('tooltip', $dbData['datcomment']);
-
-                $root->appendChild($tree);
-            }
+            $dom = self::buildDatabasesTree($dbConnection->getDatabases(), $serverSession->id());
         } else {
+            $dom = self::createDocument();
+            $root = $dom->createElement('tree');
             $configuredServers = Config::getServers();
 
             foreach ($configuredServers as $configuredServer) {
@@ -98,11 +71,53 @@ final class Tree
                 $tree->setAttribute('tooltip', $serverId);
                 $root->appendChild($tree);
             }
+
+            $dom->appendChild($root);
+        }
+
+        header('Content-Type: text/xml');
+        echo $dom->saveXML();
+    }
+
+    /**
+     * @param array<array{'datname': string, 'datcomment': string}> $databases
+     * @param string $serverId The server of the databases, which their pages need.
+     */
+    public static function buildDatabasesTree(array $databases, string $serverId): \DOMDocument
+    {
+        $dom = self::createDocument();
+
+        $root = $dom->createElement('tree');
+
+        foreach ($databases as $database) {
+            $icon = Config::getIcon('Database');
+            $urlParams = [
+                'database' => $database['datname'],
+                'server' => $serverId,
+                'subject' => 'database',
+            ];
+
+            $tree = $dom->createElement('tree');
+            $tree->setAttribute('text', $database['datname']);
+            $tree->setAttribute('action', 'redirect.php?' . http_build_query($urlParams));
+            // The node of the database loads its own nodes from the page of the database.
+            $tree->setAttribute('src', 'database.php?' . http_build_query([...$urlParams, 'action' => 'tree']));
+            $tree->setAttribute('icon', $icon);
+            $tree->setAttribute('openicon', $icon);
+            $tree->setAttribute('tooltip', $database['datcomment']);
+            $root->appendChild($tree);
         }
 
         $dom->appendChild($root);
 
-        header('Content-Type: text/xml');
-        echo $dom->saveXML();
+        return $dom;
+    }
+
+    private static function createDocument(): \DOMDocument
+    {
+        $dom = new \DOMDocument('1.0', 'utf-8');
+        $dom->formatOutput = true;
+
+        return $dom;
     }
 }

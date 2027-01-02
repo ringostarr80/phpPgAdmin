@@ -1145,13 +1145,60 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
         self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
 
-        foreach (['USAGE', 'SET'] as $privilege) {
-            self::assertFalse(self::queryValue(
-                $connection,
-                'SELECT pg_has_role(' . $connection->quote(self::adminMemberName()) . ', '
-                    . $connection->quote(self::roleName()) . ", '{$privilege}')",
-            ));
-        }
+        self::assertFalse(self::hasTheRolePrivilege($connection, self::adminMemberName(), 'USAGE'));
+        self::assertFalse(self::hasTheRolePrivilege($connection, self::adminMemberName(), 'SET'));
+    }
+
+    public function testUpdateRoleThatRemovesAnAdminMemberKeepsTheOptionsOfTheGrantsThatItMade(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        $role = self::quoteIdentifier(self::roleName());
+        $grantedBy = 'GRANTED BY ' . self::quoteIdentifier(self::grantorName());
+        $connection->exec(
+            "GRANT {$role} TO " . self::quoteIdentifier(self::memberName())
+                . " WITH INHERIT FALSE, SET TRUE {$grantedBy}",
+        );
+        $connection->exec(
+            "GRANT {$role} TO " . self::quoteIdentifier(self::adminMemberName())
+                . " WITH INHERIT TRUE, SET FALSE {$grantedBy}",
+        );
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::memberName()],
+            newAdminMembers: [self::adminMemberName()],
+        );
+
+        self::assertSame([self::grantorName(), self::memberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+        self::assertFalse(self::hasTheRolePrivilege($connection, self::memberName(), 'USAGE'));
+        self::assertTrue(self::hasTheRolePrivilege($connection, self::memberName(), 'SET'));
+        self::assertTrue(self::hasTheRolePrivilege($connection, self::adminMemberName(), 'USAGE'));
+        self::assertFalse(self::hasTheRolePrivilege($connection, self::adminMemberName(), 'SET'));
+    }
+
+    public function testUpdateRoleThatMakesAMemberAnAdminMemberKeepsWhatItsGrantsAllowTogether(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        $role = self::quoteIdentifier(self::roleName());
+        $member = self::quoteIdentifier(self::memberName());
+        $grantor = self::quoteIdentifier(self::grantorName());
+        $connection->exec("GRANT {$role} TO {$member} WITH INHERIT TRUE, SET FALSE");
+        $connection->exec("GRANT {$role} TO {$member} WITH INHERIT FALSE, SET FALSE GRANTED BY {$grantor}");
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newAdminMembers: [self::memberName(), self::grantorName()],
+        );
+
+        self::assertSame(
+            [self::grantorName(), self::memberName()],
+            $connection->getMembers(self::roleName(), onlyAdminMembers: true),
+        );
+        self::assertTrue(self::hasTheRolePrivilege($connection, self::memberName(), 'USAGE'));
+        self::assertFalse(self::hasTheRolePrivilege($connection, self::memberName(), 'SET'));
     }
 
     public function testUpdateRoleDoesNotRemoveTheRolesThatItAddedToAGroup(): void
@@ -1775,6 +1822,21 @@ final class PhpPgAdminConnectionTest extends TestCase
                 JOIN pg_catalog.pg_roles m ON m.oid = a.member
             WHERE r.rolname = ' . $administrator->quote(self::roleName())
                 . ' AND m.rolname = ' . $administrator->quote($member),
+        );
+    }
+
+    /**
+     * @param 'SET'|'USAGE' $privilege USAGE for the privileges that the member inherits, SET for the use of SET ROLE.
+     */
+    private static function hasTheRolePrivilege(
+        PhpPgAdminConnection $administrator,
+        string $member,
+        string $privilege,
+    ): mixed {
+        return self::queryValue(
+            $administrator,
+            'SELECT pg_has_role(' . $administrator->quote($member) . ', '
+                . $administrator->quote(self::roleName()) . ", '{$privilege}')",
         );
     }
 

@@ -1430,16 +1430,25 @@ final class PhpPgAdminConnection extends \PDO
      *
      * @param $role The name of the target role
      * @param $rolename The name of the role that will belong to the target role
+     * @param list<string> $options Further options of the grant, see selectMemberOptions()
      */
-    private function grantRole(string $role, string $rolename, bool $onlyAdminOption = false): void
-    {
+    private function grantRole(
+        string $role,
+        string $rolename,
+        bool $onlyAdminOption = false,
+        array $options = [],
+    ): void {
         $escapedRole = self::escapeIdentifier($role);
         $escapedRolename = self::escapeIdentifier($rolename);
 
         $sql = "GRANT \"{$escapedRole}\" TO \"{$escapedRolename}\"";
 
         if ($onlyAdminOption) {
-            $sql .= ' WITH ADMIN OPTION';
+            $options[] = 'ADMIN OPTION';
+        }
+
+        if ($options !== []) {
+            $sql .= ' WITH ' . implode(', ', $options);
         }
 
         $this->exec($sql);
@@ -1718,6 +1727,46 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Since PostgreSQL 16, a grant says whether the member inherits the privileges of the role and whether it can use
+     * SET ROLE. With several grants, it is enough that one of them allows it.
+     *
+     * @return array<list<string>> What the grants of each member allow together, by its name and as the options of a
+     *                             GRANT. Empty before PostgreSQL 16, which does not know these options.
+     */
+    private function selectMemberOptions(string $role): array
+    {
+        if (!$this->hasGrantsPerGrantor()) {
+            return [];
+        }
+
+        $statement = $this->prepare(
+            'SELECT m.rolname, pg_catalog.bool_or(a.inherit_option) AS inherit_option,
+                pg_catalog.bool_or(a.set_option) AS set_option
+            FROM pg_catalog.pg_auth_members a
+                JOIN pg_catalog.pg_roles r ON r.oid OPERATOR(pg_catalog.=) a.roleid
+                JOIN pg_catalog.pg_roles m ON m.oid OPERATOR(pg_catalog.=) a.member
+            WHERE r.rolname OPERATOR(pg_catalog.=) :role
+            GROUP BY m.rolname',
+        );
+        $statement->execute(['role' => $role]);
+
+        $options = [];
+
+        while ($row = $statement->fetch()) {
+            if (!is_array($row) || !isset($row['rolname']) || !is_string($row['rolname'])) {
+                continue;
+            }
+
+            $options[$row['rolname']] = [
+                'INHERIT ' . ($row['inherit_option'] === true ? 'TRUE' : 'FALSE'),
+                'SET ' . ($row['set_option'] === true ? 'TRUE' : 'FALSE'),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
      * The body in standard SQL as PostgreSQL writes it with the schema of the routine first in the search path.
      */
     private function selectImplementationForItsSchema(Routine $routine): Implementation
@@ -1896,13 +1945,17 @@ final class PhpPgAdminConnection extends \PDO
     /**
      * Revokes first and then grants what is missing. Since PostgreSQL 16, the grants that an admin member made go with
      * its admin option, also those to roles that are given again. And an admin member without its admin option is still
-     * a member. A second grant could give it privileges that the first one withholds, e.g. with INHERIT FALSE.
+     * a member. A second grant could give it privileges that the first one withholds, e.g. with INHERIT FALSE. For the
+     * same reason, a role that is granted again keeps the options that it had.
      *
      * @param array<string> $newMembers Roles which are automatically added as members of the new role
      * @param array<string> $newAdminMembers Roles which are automatically added as admin members of the new role
      */
     private function tryAlterMembers(array $newMembers, array $newAdminMembers, string $roleName): void
     {
+        // The revokes below remove the grants that have them.
+        $memberOptions = $this->selectMemberOptions($roleName);
+
         // Before the admin members, as those that are removed there stay members.
         foreach (array_diff($this->getMembers($roleName), $newMembers) as $removeMember) {
             // The member keeps a grant with the admin option, which the list of the admin members shows.
@@ -1920,13 +1973,13 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         foreach (array_diff($newMembers, $this->getMembers($roleName)) as $addMember) {
-            $this->grantRole($roleName, $addMember);
+            $this->grantRole($roleName, $addMember, options: $memberOptions[$addMember] ?? []);
         }
 
         $keptAdminMembers = $this->getMembers($roleName, onlyAdminMembers: true);
 
         foreach (array_diff($newAdminMembers, $keptAdminMembers) as $addMember) {
-            $this->grantRole($roleName, $addMember, onlyAdminOption: true);
+            $this->grantRole($roleName, $addMember, onlyAdminOption: true, options: $memberOptions[$addMember] ?? []);
         }
     }
 

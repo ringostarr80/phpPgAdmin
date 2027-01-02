@@ -89,7 +89,7 @@ final class CreateDb extends Website
         $dbs = $db?->getDatabases();
 
         if (is_iterable($dbs)) {
-            $formTemplate = RequestParameter::getPostedString('formTemplate') ?? '';
+            $formTemplate = RequestParameter::getDecodedString('formTemplate') ?? '';
             $optionTemplate0 = $dom->createElement('option', 'template0');
             $optionTemplate0->setAttribute('value', 'template0');
 
@@ -105,7 +105,7 @@ final class CreateDb extends Website
                 $optionTemplate1->setAttribute('selected', 'selected');
             }
 
-            $formTemplate1 = RequestParameter::getPostedString('formTemplate') ?? '';
+            $formTemplate1 = RequestParameter::getDecodedString('formTemplate') ?? '';
 
             if ($formTemplate1 === 'template1') {
                 $optionTemplate1->setAttribute('selected', 'selected');
@@ -122,7 +122,8 @@ final class CreateDb extends Website
 
                 $optionTemplate = $dom->createElement('option');
                 $optionTemplate->appendChild($dom->createTextNode($dbName));
-                $optionTemplate->setAttribute('value', $dbName);
+                // Encoded, as an attribute can lose characters of the name.
+                $optionTemplate->setAttribute('value', rawurlencode($dbName));
 
                 if ($formTemplate === $dbName) {
                     $optionTemplate->setAttribute('selected', 'selected');
@@ -334,7 +335,7 @@ final class CreateDb extends Website
                 encoding: RequestParameter::getPostedString('formEncoding') ?? '',
                 tablespace: RequestParameter::getPostedString('formTablespace') ?? '',
                 comment: RequestParameter::getText('formComment') ?? '',
-                template: RequestParameter::getPostedString('formTemplate') ?? 'template1',
+                template: RequestParameter::getDecodedString('formTemplate') ?? 'template1',
                 lcCollate: RequestParameter::getPostedString('formCollate') ?? '',
                 lcCType: RequestParameter::getPostedString('formCType') ?? '',
             );

@@ -86,6 +86,14 @@ final class CreateDbTest extends TestCase
         self::assertStringContainsString($value, self::errorOfPostgreSql());
     }
 
+    public function testACreateHandsEveryCharacterOfTheTemplateOnToPostgreSql(): void
+    {
+        $template = "ppa_test_\x1Bmissing\n100%25+template";
+        $_POST['formTemplate'] = rawurlencode($template);
+
+        self::assertStringContainsString("\"{$template}\"", self::errorOfPostgreSql());
+    }
+
     #[DataProvider('choicesPostgreSqlRejects')]
     public function testACreateTakesNoChoiceFromTheUrl(string $field, string $value): void
     {
@@ -134,8 +142,8 @@ final class CreateDbTest extends TestCase
 
         self::assertSame(['template0', 'template1'], array_slice($values, 0, 2));
         // Besides the database of the tests, the server has the databases of the tests running at the same time.
-        self::assertContains(self::database(), array_slice($values, 2));
-        self::assertSame($values, self::textsOf($options));
+        self::assertContains(rawurlencode(self::database()), array_slice($values, 2));
+        self::assertSame($values, array_map(rawurlencode(...), self::textsOf($options)));
     }
 
     public function testWithoutAChosenTemplateTheFormChoosesTemplate1(): void
@@ -153,9 +161,9 @@ final class CreateDbTest extends TestCase
     #[DataProvider('templates')]
     public function testAfterAFailedCreateTheFormShowsTheChosenTemplate(string $template): void
     {
-        $_POST['formTemplate'] = $template;
+        $_POST['formTemplate'] = rawurlencode($template);
 
-        self::assertSame([$template], PageBody::selectedValues(self::form(), 'db-template'));
+        self::assertSame([rawurlencode($template)], PageBody::selectedValues(self::form(), 'db-template'));
     }
 
     #[TestWith(['db-collation'])]

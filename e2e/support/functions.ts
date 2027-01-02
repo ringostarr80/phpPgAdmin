@@ -35,8 +35,8 @@ export function schemaParams(params: Record<string, string> = {}): string {
 }
 
 /** Runs the SQL through the app, like the SQL window, and expects no error. */
-export async function executeSql(page: Page, query: string): Promise<void> {
-  const params = new URLSearchParams({ database: DATABASE, server: runningServerId() });
+export async function executeSql(page: Page, query: string, database = DATABASE): Promise<void> {
+  const params = new URLSearchParams({ database, server: runningServerId() });
   const response = await page.request.post(`/sql.php?${params}`, { form: { nohistory: '1', query } });
 
   // The page shows the error of PostgreSQL with the status of a success.

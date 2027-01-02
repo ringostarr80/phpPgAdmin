@@ -1462,6 +1462,21 @@ final class PhpPgAdminConnection extends \PDO
     }
 
     /**
+     * Tells whether a member can have several grants of the same role, one from each grantor, which came with
+     * PostgreSQL 16.
+     */
+    private function hasGrantsPerGrantor(): bool
+    {
+        // No row for an older server.
+        $statement = $this->prepare(
+            "SELECT 1 WHERE pg_catalog.current_setting('server_version_num')::integer OPERATOR(pg_catalog.>=) 160000",
+        );
+        $statement->execute();
+
+        return is_int($statement->fetchColumn());
+    }
+
+    /**
      * Tells whether the routine has something that only a superuser may set: LEAKPROOF, or a SET for a parameter that
      * not every user may set. PostgreSQL checks this again when it replaces the code, even if nothing of it changes.
      */
@@ -1555,10 +1570,12 @@ final class PhpPgAdminConnection extends \PDO
      *
      * @param string $role The name of the target role
      * @param string $rolename The name of the role that will not belong to the target role
+     * @param string|null $grantor The role whose grant is revoked, or NULL to name none, see selectGrantors()
      */
     private function revokeRole(
         string $role,
         string $rolename,
+        ?string $grantor,
         bool $onlyAdminOption = false,
         RevokeType $type = RevokeType::Restrict,
     ): void {
@@ -1571,7 +1588,14 @@ final class PhpPgAdminConnection extends \PDO
             $sql .= 'ADMIN OPTION FOR ';
         }
 
-        $sql .= "\"{$escapedRole}\" FROM \"{$escapedRolename}\" {$type->value}";
+        $sql .= "\"{$escapedRole}\" FROM \"{$escapedRolename}\"";
+
+        if (!is_null($grantor)) {
+            $escapedGrantor = self::escapeIdentifier($grantor);
+            $sql .= " GRANTED BY \"{$escapedGrantor}\"";
+        }
+
+        $sql .= " {$type->value}";
 
         $this->exec($sql);
     }
@@ -1647,6 +1671,49 @@ final class PhpPgAdminConnection extends \PDO
         $statement->execute(['oid' => $routine->Oid]);
 
         return (string)$statement->fetchColumn();
+    }
+
+    /**
+     * Since PostgreSQL 16, a REVOKE that does not name the grantor leaves the grants of other roles as they are, with
+     * no more than a warning. Before, a membership has only one grant, and a REVOKE removes it whoever granted it.
+     *
+     * @param bool|null $adminOption Only the grants with the admin option or only those without it, all by default.
+     * @return list<string|null> The roles whose grants make the member one of the role, or only NULL before
+     *                           PostgreSQL 16, for a REVOKE without a grantor.
+     */
+    private function selectGrantors(string $role, string $member, ?bool $adminOption = null): array
+    {
+        if (!$this->hasGrantsPerGrantor()) {
+            return [null];
+        }
+
+        $statement = $this->prepare(
+            'SELECT g.rolname
+            FROM pg_catalog.pg_auth_members a
+                JOIN pg_catalog.pg_roles r ON r.oid OPERATOR(pg_catalog.=) a.roleid
+                JOIN pg_catalog.pg_roles m ON m.oid OPERATOR(pg_catalog.=) a.member
+                JOIN pg_catalog.pg_roles g ON g.oid OPERATOR(pg_catalog.=) a.grantor
+            WHERE r.rolname OPERATOR(pg_catalog.=) :role AND m.rolname OPERATOR(pg_catalog.=) :member
+                AND a.admin_option OPERATOR(pg_catalog.=) COALESCE(:admin_option, a.admin_option)',
+        );
+        $statement->execute([
+            'admin_option' => match ($adminOption) {
+                true => 't',
+                false => 'f',
+                null => null,
+            },
+            'member' => $member,
+            'role' => $role,
+        ]);
+
+        $grantors = [];
+
+        // fetchColumn() gives false after the last row.
+        while (is_string($grantor = $statement->fetchColumn())) {
+            $grantors[] = $grantor;
+        }
+
+        return $grantors;
     }
 
     /**
@@ -1817,7 +1884,9 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         foreach ($memberOfToRemove as $removeMember) {
-            $this->revokeRole($removeMember, $roleName, onlyAdminOption: false, type: RevokeType::Cascade);
+            foreach ($this->selectGrantors($removeMember, $roleName) as $grantor) {
+                $this->revokeRole($removeMember, $roleName, $grantor, type: RevokeType::Cascade);
+            }
         }
     }
 
@@ -1835,7 +1904,10 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         foreach ($membersToRemove as $removeMember) {
-            $this->revokeRole($roleName, $removeMember, onlyAdminOption: false, type: RevokeType::Cascade);
+            // The member keeps a grant with the admin option, which the list of the admin members shows.
+            foreach ($this->selectGrantors($roleName, $removeMember, adminOption: false) as $grantor) {
+                $this->revokeRole($roleName, $removeMember, $grantor, type: RevokeType::Cascade);
+            }
         }
     }
 
@@ -1853,7 +1925,9 @@ final class PhpPgAdminConnection extends \PDO
         }
 
         foreach ($adminMembersToRemove as $removeMember) {
-            $this->revokeRole($roleName, $removeMember, onlyAdminOption: true, type: RevokeType::Cascade);
+            foreach ($this->selectGrantors($roleName, $removeMember, adminOption: true) as $grantor) {
+                $this->revokeRole($roleName, $removeMember, $grantor, onlyAdminOption: true, type: RevokeType::Cascade);
+            }
         }
     }
 

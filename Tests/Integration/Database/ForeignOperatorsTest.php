@@ -414,6 +414,28 @@ final class ForeignOperatorsTest extends TestCase
         self::assertSame('sum', $altered->Signature->Name);
     }
 
+    #[TestWith([self::DEFAULT_SEARCH_PATH])]
+    #[TestWith([self::SEARCH_PATH_WITH_PG_CATALOG])]
+    public function testUpdateRoleCallsNoOperatorOrFunctionOfAnotherSchemaToRevokeAMembership(string $searchPath): void
+    {
+        $this->createTrap('current_setting(text)', returns: 'text');
+        $this->createNamesakes();
+        $role = TestEnvironment::perThread('ppa_test_foreign_operators');
+        // updateRole() has a transaction of its own, so an aborted run of this thread can have left the role behind.
+        $this->connection->exec("DROP ROLE IF EXISTS \"{$role}\"");
+        $this->connection->exec("CREATE ROLE \"{$role}\" IN ROLE " . self::ROLE);
+
+        try {
+            $this->search(self::quotedSchema() . ", {$searchPath}");
+
+            $this->connection->updateRole(new Role($role));
+
+            self::assertSame([], $this->connection->getMemberOf($role));
+        } finally {
+            $this->connection->exec("DROP ROLE \"{$role}\"");
+        }
+    }
+
     #[\Override]
     protected function setUp(): void
     {
@@ -440,7 +462,7 @@ final class ForeignOperatorsTest extends TestCase
                             {$schema}, left_type, right_type
                         );
 
-                        FOREACH operator IN ARRAY ARRAY['=', '<>', '>', '!~', '||'] LOOP
+                        FOREACH operator IN ARRAY ARRAY['=', '<>', '>', '>=', '!~', '||'] LOOP
                             EXECUTE pg_catalog.format(
                                 'CREATE OPERATOR %I.%s (FUNCTION = %1\$I.trap, LEFTARG = %3\$s, RIGHTARG = %4\$s)',
                                 {$schema}, operator, left_type, right_type
@@ -523,6 +545,7 @@ final class ForeignOperatorsTest extends TestCase
         $this->connection->exec(
             'CREATE VIEW ' . self::quotedSchema() . '.pg_auth_members AS SELECT 1;
             CREATE VIEW ' . self::quotedSchema() . '.pg_database AS SELECT 1;
+            CREATE VIEW ' . self::quotedSchema() . '.pg_roles AS SELECT 1;
             CREATE VIEW ' . self::quotedSchema() . '.pg_tablespace AS SELECT 1;
             CREATE VIEW ' . self::quotedSchema() . '.pg_user AS SELECT 1;
             CREATE DOMAIN ' . self::quotedSchema() . '.regclass AS integer',

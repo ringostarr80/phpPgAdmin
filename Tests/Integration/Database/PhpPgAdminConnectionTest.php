@@ -1038,6 +1038,63 @@ final class PhpPgAdminConnectionTest extends TestCase
         self::assertSame([], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
     }
 
+    public function testUpdateRoleRemovesTheMembershipsThatAnotherRoleGranted(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+
+        // Without the admin option of the grantor, its grants would go with it.
+        $connection->updateRole(role: new Role(self::roleName()), newAdminMembers: [self::grantorName()]);
+
+        self::assertSame([], $connection->getMemberOf(self::roleName()));
+        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleRemovesTheMembershipsThatSeveralRolesGranted(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        $role = self::quoteIdentifier(self::roleName());
+        $connection->exec('GRANT ' . self::quoteIdentifier(self::groupName()) . " TO {$role}");
+        $connection->exec("GRANT {$role} TO " . self::quoteIdentifier(self::memberName()));
+        $connection->exec("GRANT {$role} TO " . self::quoteIdentifier(self::adminMemberName()) . ' WITH ADMIN OPTION');
+
+        $connection->updateRole(role: new Role(self::roleName()), newAdminMembers: [self::grantorName()]);
+
+        self::assertSame([], $connection->getMemberOf(self::roleName()));
+        // Since PostgreSQL 16, it is listed once for each grant.
+        self::assertSame([self::adminMemberName()], array_unique($connection->getMembers(self::roleName())));
+        self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleThatRemovesAMemberKeepsItsGrantWithTheAdminOption(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        // Since PostgreSQL 16, this is a second grant, and the role is a member with and without the admin option.
+        $role = self::quoteIdentifier(self::roleName());
+        $connection->exec("GRANT {$role} TO " . self::quoteIdentifier(self::adminMemberName()));
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newAdminMembers: [self::adminMemberName(), self::grantorName()],
+        );
+
+        self::assertSame([], $connection->getMembers(self::roleName()));
+        self::assertSame(
+            [self::adminMemberName(), self::grantorName()],
+            $connection->getMembers(self::roleName(), onlyAdminMembers: true),
+        );
+        // If it was granted again, it would be from the administrator, and the grants that depend on it would be gone.
+        self::assertSame(self::grantorName(), self::queryValue(
+            $connection,
+            'SELECT pg_get_userbyid(a.grantor)
+            FROM pg_catalog.pg_auth_members a JOIN pg_catalog.pg_roles m ON m.oid = a.member
+            WHERE a.admin_option AND m.rolname = ' . $connection->quote(self::adminMemberName()),
+        ));
+    }
+
     public function testGetMembershipsReadsTheRolesInBothDirections(): void
     {
         $connection = $this->connectionForRoles();
@@ -1546,6 +1603,11 @@ final class PhpPgAdminConnectionTest extends TestCase
         return TestEnvironment::perThread('ppa_test_"admin"');
     }
 
+    private static function grantorName(): string
+    {
+        return TestEnvironment::perThread('ppa_test_"grantor"');
+    }
+
     /**
      * PostgreSQL keeps blanks around a quoted role name.
      */
@@ -1585,6 +1647,27 @@ final class PhpPgAdminConnectionTest extends TestCase
                 . ' IN ROLE ' . self::quoteIdentifier(self::groupName())
                 . ' ROLE ' . self::quoteIdentifier(self::memberName())
                 . ' ADMIN ' . self::quoteIdentifier(self::adminMemberName()),
+        );
+    }
+
+    /**
+     * Like createTheRoleWithItsRoles(), but the roles are granted by another one, which needs the admin option for it.
+     */
+    private static function createTheRoleWithTheGrantsOfAnotherRole(PhpPgAdminConnection $administrator): void
+    {
+        $role = self::quoteIdentifier(self::roleName());
+        $group = self::quoteIdentifier(self::groupName());
+        $member = self::quoteIdentifier(self::memberName());
+        $adminMember = self::quoteIdentifier(self::adminMemberName());
+        $grantor = self::quoteIdentifier(self::grantorName());
+
+        $administrator->exec(
+            "CREATE ROLE {$grantor};
+            CREATE ROLE {$role} ADMIN {$grantor};
+            GRANT {$group} TO {$grantor} WITH ADMIN OPTION;
+            GRANT {$group} TO {$role} GRANTED BY {$grantor};
+            GRANT {$role} TO {$member} GRANTED BY {$grantor};
+            GRANT {$role} TO {$adminMember} WITH ADMIN OPTION GRANTED BY {$grantor}",
         );
     }
 
@@ -1632,6 +1715,8 @@ final class PhpPgAdminConnectionTest extends TestCase
             self::adminMemberName(),
             self::paddedOwnerName(),
             self::paddedUserName(),
+            // PostgreSQL drops no role whose grants are still there. They go with the roles before it.
+            self::grantorName(),
         ];
 
         foreach ($names as $name) {

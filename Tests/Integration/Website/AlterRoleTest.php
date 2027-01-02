@@ -34,6 +34,8 @@ final class AlterRoleTest extends TestCase
 
     private const MISSING_ROLE = 'ppa_test_missing_role';
 
+    private const PASSWORD_OF_THE_ALTERED_ROLE = 'ppa_test_altered';
+
     private const REFUSAL = 'Role alter failed. - It was changed after this form was opened.'
         . ' Open the form again to see its current values.';
 
@@ -644,6 +646,32 @@ final class AlterRoleTest extends TestCase
         self::assertSame([$adminMember], $connection->getMembers($role, onlyAdminMembers: true));
     }
 
+    /**
+     * Since PostgreSQL 16, the grants of another role need its privileges, which a superuser has until this form takes
+     * the attribute away.
+     */
+    public function testAnAlterThatMayNotRevokeAGrantOfAnotherRoleFailsAndLeavesTheRoleAsItIs(): void
+    {
+        $role = self::createRole(
+            self::ALTERED_ROLE,
+            "SUPERUSER LOGIN PASSWORD '" . self::PASSWORD_OF_THE_ALTERED_ROLE . "'",
+        );
+        $group = self::createRole(self::GROUP_ROLE);
+        $grantor = self::createRole(self::ADMIN_MEMBER_ROLE);
+        $connection = RunningServer::connection();
+        $connection->exec("GRANT \"{$group}\" TO \"{$grantor}\" WITH ADMIN OPTION");
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\" GRANTED BY \"{$grantor}\"");
+        // With the admin option of its own, a REVOKE that does not name the grantor gives no more than a warning.
+        $connection->exec("GRANT \"{$group}\" TO \"{$role}\" WITH ADMIN OPTION");
+        $stored = self::stored($connection, $role);
+        RunningServer::logInAs($role, self::PASSWORD_OF_THE_ALTERED_ROLE);
+        self::postTheForm(['formCanLogin' => 'on', 'formInherits' => 'on']);
+
+        self::assertSame(['Role alter failed.'], PageBody::messages(PageBody::afterPost(AlterRole::class)));
+
+        self::assertEquals($stored, self::stored($connection, $role));
+    }
+
     public function testAnAlterTakesNoAttributesAndNoPasswordFromTheUrl(): void
     {
         $role = self::createRole(self::ALTERED_ROLE, 'NOINHERIT');
@@ -722,6 +750,9 @@ final class AlterRoleTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
+        // A test can have logged in as one of the roles.
+        RunningServer::logIn();
+
         // Dropping a role revokes its memberships as well.
         $roles = [
             self::ALTERED_ROLE,

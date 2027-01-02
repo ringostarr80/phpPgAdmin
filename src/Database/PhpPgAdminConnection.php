@@ -248,7 +248,6 @@ final class PhpPgAdminConnection extends \PDO
         $escapedDatabase = self::escapeIdentifier($database);
         $escapedTemplate = self::escapeIdentifier($template);
         $sql = "CREATE DATABASE \"{$escapedDatabase}\" WITH TEMPLATE = \"{$escapedTemplate}\"";
-        $sqlParams = [];
 
         if ($encoding !== '') {
             if (!in_array(needle: $encoding, haystack: array_keys(self::CODEMAP), strict: true)) {
@@ -281,8 +280,7 @@ final class PhpPgAdminConnection extends \PDO
             $sql .= " TABLESPACE \"{$escapedTablespace}\"";
         }
 
-        $statement = $this->prepare($sql);
-        $statement->execute($sqlParams);
+        $this->exec($sql);
 
         if ($comment !== '') {
             $this->setDatabaseComment($database, $comment);

@@ -588,7 +588,8 @@ final class PhpPgAdminConnectionTest extends TestCase
     public function testCreateDatabaseHandsALocaleWithASingleQuoteOnToPostgreSql(string $option): void
     {
         $connection = self::connection();
-        $locale = "ppa_test_it's.collation";
+        // Before PHP 8.4, PDO would take the question mark after a backslash and a quote for a placeholder.
+        $locale = "ppa_test_it\\'s?.collation";
         // PostgreSQL drops what is in this schema at the end of the connection.
         $connection->exec("CREATE COLLATION pg_temp.\"{$locale}\" (PROVIDER = libc, LOCALE = 'C')");
 

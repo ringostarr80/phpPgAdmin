@@ -1038,8 +1038,7 @@ final class PhpPgAdminConnectionTest extends TestCase
         $connection->updateRole(new Role(self::roleName()));
 
         self::assertSame([], $connection->getMemberOf(self::roleName()));
-        // An admin member that is removed loses only the admin option and stays a member.
-        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([], $connection->getMembers(self::roleName()));
         self::assertSame([], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
     }
 
@@ -1052,7 +1051,7 @@ final class PhpPgAdminConnectionTest extends TestCase
         $connection->updateRole(role: new Role(self::roleName()), newAdminMembers: [self::grantorName()]);
 
         self::assertSame([], $connection->getMemberOf(self::roleName()));
-        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([], $connection->getMembers(self::roleName()));
         self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
     }
 
@@ -1068,8 +1067,21 @@ final class PhpPgAdminConnectionTest extends TestCase
         $connection->updateRole(role: new Role(self::roleName()), newAdminMembers: [self::grantorName()]);
 
         self::assertSame([], $connection->getMemberOf(self::roleName()));
-        // Since PostgreSQL 16, it is listed once for each grant.
-        self::assertSame([self::adminMemberName()], array_unique($connection->getMembers(self::roleName())));
+        self::assertSame([], $connection->getMembers(self::roleName()));
+        self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleRemovesAMemberWithAndWithoutTheAdminOption(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        // Since PostgreSQL 16, this is a second grant, and the role is a member with and without the admin option.
+        $role = self::quoteIdentifier(self::roleName());
+        $connection->exec("GRANT {$role} TO " . self::quoteIdentifier(self::adminMemberName()));
+
+        $connection->updateRole(role: new Role(self::roleName()), newAdminMembers: [self::grantorName()]);
+
+        self::assertSame([], $connection->getMembers(self::roleName()));
         self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
     }
 
@@ -1122,8 +1134,41 @@ final class PhpPgAdminConnectionTest extends TestCase
             newAdminMembers: [self::adminMemberName()],
         );
 
+        self::assertSame([self::memberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleThatMakesAnAdminMemberAPlainOneKeepsTheRolesThatItGranted(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::grantorName(), self::memberName()],
+            newAdminMembers: [self::adminMemberName()],
+        );
+
         self::assertSame([self::grantorName(), self::memberName()], $connection->getMembers(self::roleName()));
         self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
+    }
+
+    public function testUpdateRoleThatMakesAnAdminMemberAPlainOneTakesTheAdminOptionOfAllItsGrants(): void
+    {
+        $connection = $this->connectionForRoles();
+        self::createTheRoleWithTheGrantsOfAnotherRole($connection);
+        $role = self::quoteIdentifier(self::roleName());
+        $connection->exec("GRANT {$role} TO " . self::quoteIdentifier(self::adminMemberName()) . ' WITH ADMIN OPTION');
+
+        $connection->updateRole(
+            role: new Role(self::roleName()),
+            newMembers: [self::adminMemberName()],
+            newAdminMembers: [self::grantorName()],
+        );
+
+        // Since PostgreSQL 16, it is listed once for each grant.
+        self::assertSame([self::adminMemberName()], array_unique($connection->getMembers(self::roleName())));
+        self::assertSame([self::grantorName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
     }
 
     public function testUpdateRoleThatMakesAnAdminMemberAPlainOneGivesItNoOtherPrivileges(): void
@@ -1170,7 +1215,7 @@ final class PhpPgAdminConnectionTest extends TestCase
             newAdminMembers: [self::adminMemberName()],
         );
 
-        self::assertSame([self::grantorName(), self::memberName()], $connection->getMembers(self::roleName()));
+        self::assertSame([self::memberName()], $connection->getMembers(self::roleName()));
         self::assertSame([self::adminMemberName()], $connection->getMembers(self::roleName(), onlyAdminMembers: true));
         self::assertFalse(self::hasTheRolePrivilege($connection, self::memberName(), 'USAGE'));
         self::assertTrue(self::hasTheRolePrivilege($connection, self::memberName(), 'SET'));

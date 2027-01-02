@@ -708,8 +708,7 @@ final class AlterRoleTest extends TestCase
         self::assertNotNull(PageRedirect::afterPost(AlterRole::class));
 
         self::assertSame([], $connection->getMemberOf($role));
-        // An admin member that is not selected any more loses only the admin option and stays a member.
-        self::assertSame([$adminMember], $connection->getMembers($role));
+        self::assertSame([], $connection->getMembers($role));
         self::assertSame([], $connection->getMembers($role, onlyAdminMembers: true));
     }
 

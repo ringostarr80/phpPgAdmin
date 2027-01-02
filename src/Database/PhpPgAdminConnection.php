@@ -1956,19 +1956,19 @@ final class PhpPgAdminConnection extends \PDO
         // The revokes below remove the grants that have them.
         $memberOptions = $this->selectMemberOptions($roleName);
 
-        // Before the admin members, as those that are removed there stay members.
+        $oldAdminMembers = $this->getMembers($roleName, onlyAdminMembers: true);
+
+        // First, as these roles lose only the admin option. The next loop removes those that are not given as members.
+        foreach (array_diff($oldAdminMembers, $newAdminMembers) as $removeMember) {
+            foreach ($this->selectGrantors($roleName, $removeMember, adminOption: true) as $grantor) {
+                $this->revokeRole($roleName, $removeMember, $grantor, onlyAdminOption: true, type: RevokeType::Cascade);
+            }
+        }
+
         foreach (array_diff($this->getMembers($roleName), $newMembers) as $removeMember) {
             // The member keeps a grant with the admin option, which the list of the admin members shows.
             foreach ($this->selectGrantors($roleName, $removeMember, adminOption: false) as $grantor) {
                 $this->revokeRole($roleName, $removeMember, $grantor, type: RevokeType::Cascade);
-            }
-        }
-
-        $oldAdminMembers = $this->getMembers($roleName, onlyAdminMembers: true);
-
-        foreach (array_diff($oldAdminMembers, $newAdminMembers) as $removeMember) {
-            foreach ($this->selectGrantors($roleName, $removeMember, adminOption: true) as $grantor) {
-                $this->revokeRole($roleName, $removeMember, $grantor, onlyAdminOption: true, type: RevokeType::Cascade);
             }
         }
 

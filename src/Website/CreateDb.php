@@ -105,12 +105,6 @@ final class CreateDb extends Website
                 $optionTemplate1->setAttribute('selected', 'selected');
             }
 
-            $formTemplate1 = RequestParameter::getDecodedString('formTemplate') ?? '';
-
-            if ($formTemplate1 === 'template1') {
-                $optionTemplate1->setAttribute('selected', 'selected');
-            }
-
             $selectTemplate->appendChild($optionTemplate1);
 
             foreach ($dbs as $dbData) {
